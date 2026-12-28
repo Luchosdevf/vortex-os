@@ -36,6 +36,10 @@ jobs:
         run: |
           command -v xvfb-run
           runuser -u prueba -- env HOME=/home/prueba CI=true bash pruebas/bloqueo-contrasena.sh
+      - name: Bloqueo y permisos (Qt sin pantalla)
+        run: runuser -u prueba -- env HOME=/home/prueba CI=true bash pruebas/bloqueo-teclas.sh
+      - name: Avisos y widgets del bloqueo (Qt sin pantalla)
+        run: runuser -u prueba -- env HOME=/home/prueba CI=true bash pruebas/bloqueo-avisos.sh
       - name: Hyprland --verify-config
         run: runuser -u prueba -- env HOME=/home/prueba bash pruebas/hyprland-config.sh
       - name: Aviso de actualizaciones al entrar
