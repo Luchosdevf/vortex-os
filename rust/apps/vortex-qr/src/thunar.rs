@@ -36,5 +36,23 @@ pub fn accion(uca: &Path) -> std::io::Result<()> {
     if let Some(d) = uca.parent() {
         std::fs::create_dir_all(d)?;
     }
-    std::fs::write(uca, format!("{}{ACCION}{}", &xml[..i], &xml[i..]))
+    vortex_core::config::escribir_seguro(uca, format!("{}{ACCION}{}", &xml[..i], &xml[i..]))
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    /// Se reemplaza entero: escribir encima, con el disco lleno, dejaba tus acciones a medias.
+    #[test]
+    fn no_escribe_encima_del_tuyo() {
+        let t = tempfile::tempdir().unwrap();
+        let (uca, otro) = (t.path().join("uca.xml"), t.path().join("el de antes"));
+        let antes = "<actions><action><unique-id>mia</unique-id></action></actions>";
+        std::fs::write(&uca, antes).unwrap();
+        std::fs::hard_link(&uca, &otro).unwrap();
+        accion(&uca).unwrap();
+        assert!(std::fs::read_to_string(&uca).unwrap().contains("vortex-qr"));
+        assert_eq!(std::fs::read_to_string(&otro).unwrap(), antes);
+    }
 }

@@ -328,6 +328,9 @@ Item {
             ? inst.launcher + " · " + inst.nombre : inst.launcher === "Tuya" ? inst.nombre : inst.launcher;
     }
 
+    // Para lo que se pinta con StyledText: nombres y títulos de fuera se ven tal cual, nunca como etiquetas.
+    function escapar(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
     function nombreLoader(l) {
         return l === "fabric" ? "Fabric" : l === "neoforge" ? "NeoForge" : l === "forge" ? "Forge"
              : l === "quilt" ? "Quilt" : window.t("any_loader", "Any loader");
@@ -426,6 +429,7 @@ Item {
                 height: window.s(16)
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: boton.texto
                 font.family: ThemeBackend.fontFamily
@@ -434,6 +438,7 @@ Item {
                 color: boton.letra
             }
         }
+        FocoTeclado { onActivado: boton.pulsado() }
         MouseArea {
             id: zonaBoton
             anchors.fill: parent
@@ -480,6 +485,7 @@ Item {
                     radius: width / 2
                     color: Qt.alpha(ThemeBackend.green, 0.2)
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: window.instalando !== "" || window.buscando ? "󰔟" : "󰍳"
                         font.family: ThemeBackend.iconFont
@@ -492,6 +498,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("title", "Minecraft mods")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(22)
@@ -499,6 +506,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: window.t("intro", "Pick your Minecraft first: each launcher has its own folder.")
@@ -532,6 +540,7 @@ Item {
                 spacing: window.s(8)
 
                 Text {
+                    textFormat: Text.PlainText
                     height: window.s(34)
                     verticalAlignment: Text.AlignVCenter
                     text: window.t("install_to", "Install to:")
@@ -557,13 +566,14 @@ Item {
                             id: chipTexto
                             anchors.centerIn: parent
                             textFormat: Text.StyledText
-                            text: "<b>" + window.nombreInstancia(chip.modelData) + "</b>"
-                                  + (chip.modelData.version !== "" && chip.modelData.version !== chip.modelData.nombre ? "  ·  " + chip.modelData.version : "")
+                            text: "<b>" + window.escapar(window.nombreInstancia(chip.modelData)) + "</b>"
+                                  + (chip.modelData.version !== "" && chip.modelData.version !== chip.modelData.nombre ? "  ·  " + window.escapar(chip.modelData.version) : "")
                                   + (chip.modelData.loader !== "" ? " " + window.nombreLoader(chip.modelData.loader) : "")
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: window.s(12)
                             color: chip.esta ? ThemeBackend.green : ThemeBackend.text
                         }
+                        FocoTeclado { onActivado: window.elegir(chip.modelData) }
                         MouseArea {
                             id: chipMa
                             anchors.fill: parent
@@ -584,6 +594,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: window.instanciasCargadas && window.instancias.length === 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -595,6 +606,7 @@ Item {
 
             // Mensaje de lo último que pasó
             Text {
+                textFormat: Text.PlainText
                 visible: window.mensaje !== ""
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -632,6 +644,7 @@ Item {
                         spacing: window.s(2)
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: window.categorias.length === 0
                             width: parent.width
                             wrapMode: Text.WordWrap
@@ -653,6 +666,7 @@ Item {
                                 width: columnaFiltros.width
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: filtro.grupoNuevo
                                     topPadding: filtro.index === 0 ? window.s(4) : window.s(14)
                                     bottomPadding: window.s(6)
@@ -682,6 +696,7 @@ Item {
                                             source: window.iconoCategoria(filtro.modelData.icono, filtro.marcado ? ThemeBackend.green : ThemeBackend.subtext0)
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: window.nombreCategoria(filtro.modelData.nombre)
                                             font.family: ThemeBackend.fontFamily
@@ -690,6 +705,7 @@ Item {
                                             color: filtro.marcado ? ThemeBackend.green : ThemeBackend.subtext1
                                         }
                                     }
+                                    FocoTeclado { onActivado: window.alternar(filtro.modelData.nombre) }
                                     MouseArea {
                                         id: filtroMa
                                         anchors.fill: parent
@@ -702,6 +718,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: window.elegidas.length > 0
                             topPadding: window.s(12)
                             leftPadding: window.s(6)
@@ -710,6 +727,7 @@ Item {
                             font.pixelSize: window.s(12)
                             font.weight: Font.Bold
                             color: ThemeBackend.peach
+                            FocoTeclado { onActivado: { window.elegidas = []; window.buscar(); } }
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
@@ -739,6 +757,7 @@ Item {
 
                         TextInput {
                             id: busquedaInput
+                            activeFocusOnTab: true
                             anchors.fill: parent
                             anchors.leftMargin: window.s(16)
                             anchors.rightMargin: window.s(16)
@@ -750,6 +769,7 @@ Item {
                             onTextChanged: esperaBusqueda.restart()
                             onAccepted: window.buscar()
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: busquedaInput.text === ""
                                 text: window.t("search_placeholder", "Search Modrinth: sodium, create, jei…")
@@ -781,6 +801,7 @@ Item {
                             text: window.version
                             onEditingFinished: if (text.trim() !== window.version) { window.version = text.trim(); window.buscar(); }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 visible: versionInput.text === ""
                                 text: window.t("version", "Version")
@@ -834,6 +855,7 @@ Item {
                         spacing: window.s(8)
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: !window.buscando && window.resultados.length === 0 && window.instanciasCargadas
                             width: lista.width
                             horizontalAlignment: Text.AlignHCenter
@@ -891,13 +913,14 @@ Item {
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
                                             textFormat: Text.StyledText
-                                            text: "<b>" + fila.modelData.titulo + "</b>  <font color=\"" + ThemeBackend.overlay1 + "\">"
-                                                  + window.t("by", "by") + " " + fila.modelData.autor + " · 󰇚 " + window.cifra(fila.modelData.descargas) + "</font>"
+                                            text: "<b>" + window.escapar(fila.modelData.titulo) + "</b>  <font color=\"" + ThemeBackend.overlay1 + "\">"
+                                                  + window.t("by", "by") + " " + window.escapar(fila.modelData.autor) + " · 󰇚 " + window.cifra(fila.modelData.descargas) + "</font>"
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: window.s(14)
                                             color: ThemeBackend.text
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
                                             maximumLineCount: 2
@@ -960,6 +983,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: window.s(4)
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: window.t("cf_title", "1. Download the mod from CurseForge")
@@ -969,6 +993,7 @@ Item {
                                 color: ThemeBackend.text
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: window.t("cf_help", "CurseForge doesn't let other apps install, so it opens in your browser. Pick the file for your version; when it lands in Downloads it shows up below.")
@@ -989,6 +1014,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: window.t("cf_downloads", "2. Move what you downloaded to") + " " + window.nombreInstancia(window.elegida)
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(15)
@@ -1009,6 +1035,7 @@ Item {
                         spacing: window.s(8)
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: window.descargas.length === 0
                             width: listaDescargas.width
                             horizontalAlignment: Text.AlignHCenter
@@ -1036,12 +1063,14 @@ Item {
                                     anchors.rightMargin: window.s(12)
                                     spacing: window.s(12)
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: filaDescarga.modelData.nombre.toLowerCase().endsWith(".jar") ? "󰏗" : "󰗄"
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: window.s(20)
                                         color: ThemeBackend.peach
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         elide: Text.ElideMiddle
                                         text: filaDescarga.modelData.nombre

@@ -55,7 +55,54 @@ pub fn falta_motor(ctx: &Contexto) -> Vec<String> {
     falta
 }
 
-/// Resultado de instalar el motor: el código de salida y la última línea de error.
+/// Por qué no se instaló, a partir de lo que escribió pacman (en inglés o en español). Su última línea suele
+/// ser «no packages were upgraded», que no dice nada.
+pub fn causa(errores: &str) -> String {
+    let e = errores.to_lowercase();
+    let hay = |marcas: &[&str]| marcas.iter().any(|m| e.contains(m));
+    let conocida = if hay(&[
+        "unable to lock database",
+        "no se pudo bloquear la base de datos",
+        "db.lck",
+    ]) {
+        "otra instalación o actualización está usando el sistema. Espera a que termine y vuelve a intentarlo."
+    } else if hay(&[
+        "no space left",
+        "too full",
+        "not enough free disk space",
+        "demasiado llena",
+        "suficiente espacio",
+    ]) {
+        "no queda espacio en el disco. Libera un poco y vuelve a intentarlo."
+    } else if hay(&[
+        "could not resolve",
+        "couldn't resolve",
+        "failed to connect",
+        "couldn't connect",
+        "network is unreachable",
+        "temporary failure in name resolution",
+        "timed out",
+        "operation too slow",
+    ]) {
+        "no hay conexión a internet (o el servidor no responde). Revisa la red y vuelve a intentarlo."
+    } else if hay(&["error: 404", "target not found", "no se encontró el objetivo"]) {
+        "la lista de paquetes está vieja. Actualiza el sistema (vortex actualizar) y vuelve a intentarlo."
+    } else {
+        ""
+    };
+    if !conocida.is_empty() {
+        return conocida.to_string();
+    }
+    // Sin causa conocida: la primera línea de error dice más que la última.
+    let lineas = || errores.lines().map(str::trim).filter(|l| !l.is_empty());
+    lineas()
+        .find(|l| l.starts_with("error:"))
+        .or_else(|| lineas().next_back())
+        .unwrap_or("")
+        .to_string()
+}
+
+/// Resultado de instalar el motor: el código de salida y, si falló, la causa.
 pub struct SalidaMotor {
     pub codigo: i32,
     pub detalle: String,
@@ -75,10 +122,9 @@ pub fn instalar_motor(ctx: &Contexto) -> io::Result<SalidaMotor> {
         .args(&falta)
         .stdin(Stdio::null())
         .output()?;
-    let err = String::from_utf8_lossy(&r.stderr);
     Ok(SalidaMotor {
         codigo: r.status.code().unwrap_or(-1),
-        detalle: err.lines().last().unwrap_or("").trim().to_string(),
+        detalle: causa(&String::from_utf8_lossy(&r.stderr)),
     })
 }
 
@@ -213,38 +259,70 @@ fn uid_propio() -> u32 {
     std::fs::metadata("/proc/self").map(|m| m.uid()).unwrap_or(0)
 }
 
-fn prefijo_de(pid: u32) -> Option<String> {
-    let crudo = std::fs::read(format!("/proc/{pid}/environ")).ok()?;
-    crudo
-        .split(|b| *b == 0)
-        .find_map(|v| v.strip_prefix(b"WINEPREFIX="))
-        .map(|v| String::from_utf8_lossy(v).into_owned())
+/// `None`: todavía no se sabe. A media `execve` (umu y Proton encadenan muchas) el kernel enseña el entorno vacío o
+/// niega el permiso un instante, y «detener» daba por cerrado un programa que seguía abierto.
+fn prefijo_de(pid: u32) -> Option<Option<String>> {
+    prefijo_leido(std::fs::read(format!("/proc/{pid}/environ")))
 }
 
-/// `{prefijo: [pids]}` de todos tus procesos con WINEPREFIX (una sola pasada por /proc).
+fn prefijo_leido(leido: io::Result<Vec<u8>>) -> Option<Option<String>> {
+    let crudo = match leido {
+        Ok(c) if !c.is_empty() => c,
+        Ok(_) => return None,
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return None,
+        Err(_) => return Some(None), // ya no existe
+    };
+    Some(
+        crudo
+            .split(|b| *b == 0)
+            .find_map(|v| v.strip_prefix(b"WINEPREFIX="))
+            .map(|v| String::from_utf8_lossy(v).into_owned()),
+    )
+}
+
+/// `{prefijo: [pids]}` de todos tus procesos con WINEPREFIX. Los que todavía no se saben se vuelven a mirar un momento
+/// después (los zombis lo están siempre: en total no pasa de 10 ms).
 pub fn todos() -> BTreeMap<String, Vec<u32>> {
     let (yo, mio) = (std::process::id(), uid_propio());
     let mut salida: BTreeMap<String, Vec<u32>> = BTreeMap::new();
     let Ok(rd) = std::fs::read_dir("/proc") else {
         return salida;
     };
-    for d in rd.flatten() {
-        let Some(pid) = d.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else {
-            continue;
-        };
-        if pid == yo || d.metadata().map(|m| m.uid()).ok() != Some(mio) {
-            continue;
+    let mut pendientes: Vec<u32> = rd
+        .flatten()
+        .filter_map(|d| {
+            let pid = d.file_name().to_str()?.parse::<u32>().ok()?;
+            (pid != yo && d.metadata().map(|m| m.uid()).ok() == Some(mio)).then_some(pid)
+        })
+        .collect();
+    for vuelta in 0..6 {
+        if vuelta > 0 {
+            if pendientes.is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(2));
         }
-        if let Some(pref) = prefijo_de(pid) {
-            salida.entry(normalizar(&pref)).or_default().push(pid);
-        }
+        pendientes.retain(|&pid| match prefijo_de(pid) {
+            None => true,
+            Some(pref) => {
+                if let Some(pref) = pref {
+                    salida.entry(normalizar(&pref)).or_default().push(pid);
+                }
+                false
+            }
+        });
     }
     salida
 }
 
 /// Los procesos tuyos que corren en ese prefijo.
 pub fn procesos(prefijo: &str) -> Vec<u32> {
-    todos().remove(&normalizar(prefijo)).unwrap_or_default()
+    let p = normalizar(prefijo);
+    // «Ninguno» se confirma: en pleno cambio de programa el entorno también puede salir incompleto.
+    todos()
+        .remove(&p)
+        .or_else(|| todos().remove(&p))
+        .unwrap_or_default()
 }
 
 pub fn prefijos_abiertos() -> std::collections::BTreeSet<String> {
@@ -334,5 +412,22 @@ mod pruebas {
         assert_eq!(dividir_argumentos("''"), [""]);
         assert!(dividir_argumentos("   ").is_empty());
         assert_eq!(dividir_argumentos("a 'b c"), ["a", "'b", "c"]); // comillas sin cerrar: por espacios
+    }
+}
+
+#[cfg(test)]
+mod pruebas_entorno {
+    use super::*;
+    use std::io::{Error, ErrorKind};
+
+    #[test]
+    fn permiso_negado_no_es_cerrado() {
+        assert_eq!(prefijo_leido(Err(Error::from(ErrorKind::PermissionDenied))), None);
+        assert_eq!(prefijo_leido(Ok(Vec::new())), None);
+        assert_eq!(prefijo_leido(Err(Error::from(ErrorKind::NotFound))), Some(None));
+        assert_eq!(
+            prefijo_leido(Ok(b"A=1\0WINEPREFIX=/j\0".to_vec())),
+            Some(Some("/j".into()))
+        );
     }
 }

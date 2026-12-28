@@ -9,6 +9,7 @@
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QThread>
+#include <QtCore/QStringList>
 #include <QtCore/QTimer>
 #include <QtCore/QUrl>
 #include <QtGui/QClipboard>
@@ -20,7 +21,9 @@
 #include <QtGui/QImage>
 #include <QtNetwork/QNetworkInformation>
 #include <QtQml/QQmlApplicationEngine>
+#include <QtQml/QJSValue>
 #include <QtQml/QQmlContext>
+#include <QtQml/QQmlExpression>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtQuickControls2/QQuickStyle>
@@ -45,7 +48,14 @@ QVariant json_a_variante(rust::Str texto)
 
 rust::String variante_a_json(const QVariant &valor)
 {
-    const QByteArray j = QJsonDocument(QJsonArray{QJsonValue::fromVariant(valor)}).toJson(QJsonDocument::Compact);
+    // Desde QML un objeto o una lista pueden llegar como QJSValue, y lo que dan el selector de archivos y
+    // arrastrar es una list<url>: QJsonValue no sabe leer ninguna de las dos (salía null).
+    QVariant v = valor;
+    if (v.metaType() == QMetaType::fromType<QJSValue>())
+        v = v.value<QJSValue>().toVariant();
+    if (v.metaType() == QMetaType::fromType<QList<QUrl>>())
+        v = QUrl::toStringList(v.value<QList<QUrl>>());
+    const QByteArray j = QJsonDocument(QJsonArray{QJsonValue::fromVariant(v)}).toJson(QJsonDocument::Compact);
     const QByteArray sin = j.mid(1, j.size() - 2); // «[valor]» → «valor»
     return rust::String(sin.constData(), static_cast<std::size_t>(sin.size()));
 }
@@ -127,6 +137,17 @@ template <typename... Args> static void llamar(QObject *o, const char *metodo, A
     QMetaObject::invokeMethod(o, metodo, Qt::DirectConnection, std::forward<Args>(args)...);
 }
 
+// Lo que manda la interfaz de verdad: desde QML un objeto o una lista llegan como QJSValue, no como el
+// QVariantMap que se arma a mano en C++.
+static QVariant desde_qml(QObject *ventana, const QString &codigo)
+{
+    QQmlExpression e(qmlContext(ventana), ventana, codigo);
+    const QVariant r = e.evaluate();
+    if (e.hasError())
+        std::printf("QML: %s\n", qPrintable(e.error().toString()));
+    return r;
+}
+
 static void prueba(QGuiApplication &app, QQmlApplicationEngine &motor, QObject *vp, QObject *rep,
                    const QStringList &errores)
 {
@@ -193,6 +214,23 @@ static void prueba(QGuiApplication &app, QQmlApplicationEngine &motor, QObject *
     d["playlists"] = nombres;
     llamar(vp, "buscarParaPlaylist", Q_ARG(int, pid), Q_ARG(QString, QString()));
     d["para_agregar"] = vp->property("paraAgregar").toList().size();
+    // «Borrar playlist» se ve entero a 1366, con la ventana de fábrica y con la mínima.
+    llamar(vp, "verPlaylist", Q_ARG(int, pid));
+    v->setProperty("pagina", QStringLiteral("canciones"));
+    QJsonArray cortes;
+    for (int ancho : {1366, 1240, 940}) {
+        v->resize(ancho, 768);
+        dormir(400);
+        auto *boton = v->findChild<QQuickItem *>(QStringLiteral("botonBorrarPlaylist"));
+        auto *cabeza = v->findChild<QQuickItem *>(QStringLiteral("encabezadoCanciones"));
+        const QRectF b = boton && cabeza
+            ? boton->mapRectToItem(cabeza, QRectF(0, 0, boton->width(), boton->height()))
+            : QRectF();
+        cortes.append(QJsonArray{boton && boton->isVisible(), b.right(), b.bottom(),
+                                 cabeza ? cabeza->width() : 0, cabeza ? cabeza->height() : 0});
+    }
+    d["borrar_playlist"] = cortes;
+    v->resize(1240, 800);
     llamar(vp, "verPlaylist", Q_ARG(int, -1));
 
     // todas las páginas cargan sin errores; con VORTEX_PLAYER_CAPTURAS=<carpeta>, de cada una se guarda un PNG
@@ -443,6 +481,18 @@ static void prueba(QGuiApplication &app, QQmlApplicationEngine &motor, QObject *
         cel.disconnectFromHost();
     }
     d["mejoras"] = n;
+    // Desde QML: el despertador (un objeto) y agregar archivos (la list<url> del selector y de arrastrar).
+    const QString extra = qEnvironmentVariable("VORTEX_PLAYER_PRUEBA_EXTRA");
+    if (!extra.isEmpty()) {
+        desde_qml(v, QStringLiteral("vp.ponerDespertador({activo: true, hora: '07:31'})"));
+        d["despertador_qml"] =
+            QJsonObject::fromVariantMap(vp->property("ajustes").toMap().value("despertador").toMap());
+        desde_qml(v, QStringLiteral("(function () { var p = Qt.createQmlObject("
+                                    "'import QtQml; QtObject { property list<url> u }', contentItem);"
+                                    " p.u = ['%1']; vp.agregarArchivos(p.u); })()")
+                         .arg(QUrl::fromLocalFile(extra).toString()));
+        d["agregado_qml"] = esperar([&] { return vp->property("totales").toMap().value("cuantas").toInt() == 4; }, 8000);
+    }
     v->setProperty("pagina", QStringLiteral("inicio"));
 
     QString color;

@@ -3,6 +3,7 @@ import QtQuick.Window
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import "../"
+import "../reusables" as Comun
 
 FocusScope {
     id: lockScreenRoot
@@ -23,6 +24,9 @@ FocusScope {
 
     anchors.fill: parent
     focus: true
+
+    // Lo que se enseña aquí se ve sin contraseña: los avisos y widgets miran esto y no abren ni aceptan nada.
+    readonly property bool esBloqueo: true
 
     Rectangle {
         anchors.fill: parent
@@ -491,25 +495,25 @@ FocusScope {
 
 
     property real rawCpu: isNaN(SysData.cpu) ? 0.0 : SysData.cpu / 100.0
-    property real cpuUsage: rawCpu
-    Behavior on cpuUsage { enabled: lockScreenRoot.wingsReveal > 0.98; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Comun.Suave suaveCpuUsage: Comun.Suave { destino: lockScreenRoot.rawCpu; activo: lockScreenRoot.wingsReveal > 0.98 }
+    readonly property real cpuUsage: suaveCpuUsage.valor
 
     property real rawTemp: isNaN(SysData.temp) ? 0.0 : SysData.temp
-    property real tempC: rawTemp
-    Behavior on tempC { enabled: lockScreenRoot.wingsReveal > 0.98; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Comun.Suave suaveTempC: Comun.Suave { destino: lockScreenRoot.rawTemp; activo: lockScreenRoot.wingsReveal > 0.98; umbral: 0.5 }
+    readonly property real tempC: suaveTempC.valor
 
     property real rawRam: isNaN(SysData.ramPercent) ? 0.0 : SysData.ramPercent / 100.0
-    property real ramUsage: rawRam
-    Behavior on ramUsage { enabled: lockScreenRoot.wingsReveal > 0.98; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Comun.Suave suaveRamUsage: Comun.Suave { destino: lockScreenRoot.rawRam; activo: lockScreenRoot.wingsReveal > 0.98 }
+    readonly property real ramUsage: suaveRamUsage.valor
 
     property real rawRamGb: isNaN(SysData.ramGb) ? 0.0 : SysData.ramGb
-    property real ramUsedGb: rawRamGb
-    Behavior on ramUsedGb { enabled: lockScreenRoot.wingsReveal > 0.98; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Comun.Suave suaveRamUsedGb: Comun.Suave { destino: lockScreenRoot.rawRamGb; activo: lockScreenRoot.wingsReveal > 0.98; umbral: 0.05 }
+    readonly property real ramUsedGb: suaveRamUsedGb.valor
 
-    property real netRx: isNaN(SysData.netRx) ? 0 : SysData.netRx
-    Behavior on netRx { enabled: lockScreenRoot.wingsReveal > 0.98; NumberAnimation { duration: 1200; easing.type: Easing.OutCubic } }
-    property real netTx: isNaN(SysData.netTx) ? 0 : SysData.netTx
-    Behavior on netTx { enabled: lockScreenRoot.wingsReveal > 0.98; NumberAnimation { duration: 1200; easing.type: Easing.OutCubic } }
+    property Comun.Suave suaveNetRx: Comun.Suave { destino: isNaN(SysData.netRx) ? 0 : SysData.netRx; activo: lockScreenRoot.wingsReveal > 0.98; umbral: 1024; ms: 1000 }
+    readonly property real netRx: suaveNetRx.valor
+    property Comun.Suave suaveNetTx: Comun.Suave { destino: isNaN(SysData.netTx) ? 0 : SysData.netTx; activo: lockScreenRoot.wingsReveal > 0.98; umbral: 1024; ms: 1000 }
+    readonly property real netTx: suaveNetTx.valor
     function formatBytes(bytes) {
         if (!(bytes >= 1)) return "0 B/s";
         let k = 1024, sizes = ["B/s", "KB/s", "MB/s", "GB/s"];
@@ -520,8 +524,8 @@ FocusScope {
     property string txSpeedStr: formatBytes(netTx)
 
     property real rawDisk: isNaN(SysData.diskPercent) ? 0.0 : SysData.diskPercent / 100.0
-    property real diskUsagePercent: rawDisk
-    Behavior on diskUsagePercent { enabled: lockScreenRoot.wingsReveal > 0.98; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Comun.Suave suaveDiskUsagePercent: Comun.Suave { destino: lockScreenRoot.rawDisk; activo: lockScreenRoot.wingsReveal > 0.98 }
+    readonly property real diskUsagePercent: suaveDiskUsagePercent.valor
 
     property string diskUsedText: SysData.diskGb > 0 ? (SysData.diskGb.toFixed(1) + "G") : "..."
     property string diskTotalText: SysData.diskTotalGb > 0 ? (SysData.diskTotalGb.toFixed(1) + "G") : ""

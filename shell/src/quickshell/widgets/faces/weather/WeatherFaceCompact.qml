@@ -65,6 +65,7 @@ Item {
             Layout.preferredHeight: parent.isHorizontal ? parent.height : parent.height * 0.5
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: -6
                 text: Weather.currentIcon !== "" ? Weather.currentIcon : ""
@@ -83,6 +84,7 @@ Item {
             Layout.preferredHeight: parent.isHorizontal ? parent.height : parent.height * 0.5
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: Weather.currentTemp !== "" ? Math.round(parseFloat(Weather.currentTemp)) + "°" : "--°"
                 font.family: ThemeBackend.fontFamily

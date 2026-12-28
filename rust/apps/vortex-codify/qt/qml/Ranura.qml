@@ -24,6 +24,7 @@ DropArea {
         border.width: 1.5
     }
     Text {
+        textFormat: Text.PlainText
         visible: r.vacia && !r.containsDrag && r.rutaLista !== ""
         anchors.verticalCenter: parent.verticalCenter
         x: 4

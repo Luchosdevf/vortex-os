@@ -89,6 +89,7 @@ Popup {
         RowLayout {
             Layout.fillWidth: true
             Text {
+                textFormat: Text.PlainText
                 text: typeof I18n !== "undefined" ? I18n.t("guide.general.location.popup_title") : "Location Information"
                 color: ThemeBackend.text
                 font.pixelSize: locationInfoRoot.s(16)
@@ -148,6 +149,7 @@ Popup {
                                 spacing: locationInfoRoot.s(12)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: modelData.label
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: locationInfoRoot.s(12)
@@ -157,6 +159,7 @@ Popup {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: modelData.value
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: locationInfoRoot.s(12)

@@ -78,6 +78,17 @@ pub fn correr(orden: &mut Command, limite: Duration) -> Option<Output> {
     None
 }
 
+/// Lanza la orden sin esperarla y la recoge en un hilo: en una app que sigue abierta no queda un zombi por cada
+/// vez. Devuelve su número de proceso.
+pub fn soltar(orden: &mut Command) -> std::io::Result<u32> {
+    let mut hijo = orden.spawn()?;
+    let id = hijo.id();
+    std::thread::spawn(move || {
+        let _ = hijo.wait();
+    });
+    Ok(id)
+}
+
 #[cfg(all(test, unix))]
 mod pruebas {
     use super::*;
@@ -94,6 +105,17 @@ mod pruebas {
             (Some(3), &b"hola\n"[..], &b"mal\n"[..])
         );
         assert!(correr(&mut Command::new("/no/existe"), Duration::from_secs(1)).is_none());
+    }
+
+    #[test]
+    fn lo_soltado_no_queda_zombi() {
+        let pid = soltar(&mut Command::new("true")).unwrap();
+        let vive = || std::path::Path::new(&format!("/proc/{pid}")).exists();
+        let fin = Instant::now() + Duration::from_secs(5);
+        while vive() && Instant::now() < fin {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!vive(), "quedó zombi");
     }
 
     #[test]

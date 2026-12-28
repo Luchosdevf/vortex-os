@@ -19,6 +19,29 @@ archivo="$dir/${nombre}_$(date +%Y-%m-%d_%H-%M-%S).png"
 n=2
 while [[ -e "$archivo" ]]; do archivo="${archivo%.png}"; archivo="${archivo%_[0-9]}_$((n++)).png"; done
 
+# Textos de ventanas y avisos en el idioma de Ajustes o, sin él, del sistema (C y sin idioma: español).
+# txt CLAVE "en español" [nombre=valor…]. Sin el shell instalado o sin la clave, sale el español.
+txt() {
+  local clave="$1" texto="$2" idioma dir nuevo="" par
+  shift 2
+  dir="${SERPANTINUM_DIR:-/usr/share/serpantinum/src}/assets/languages"
+  [[ -d "$dir" ]] || dir="${VORTEX_DIR:-}/shell/src/assets/languages"
+  idioma="$(jq -r '.general.language // empty' "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" 2>/dev/null)" || idioma=""
+  [[ -n "$idioma" ]] || idioma="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+  case "$idioma" in
+    "" | C | C.* | POSIX) idioma=es ;;
+    zh_TW* | zh_HK* | zh_MO* | zh_tw) idioma=zh_tw ;;
+    uk*) idioma=ua ;;
+    *) idioma="${idioma%%[_.@]*}"; idioma="${idioma,,}" ;;
+  esac
+  if [[ "$idioma" != es ]]; then
+    [[ -f "$dir/$idioma.json" ]] || idioma=en
+    nuevo="$(jq -r --arg k "$clave" '.sistema[$k] // empty | strings' "$dir/$idioma.json" 2>/dev/null)" || nuevo=""
+    [[ -z "$nuevo" ]] || texto="$nuevo"
+  fi
+  for par; do texto="${texto//"{${par%%=*}}"/"${par#*=}"}"; done
+  printf '%s' "$texto"
+}
 avisar() { command -v notify-send >/dev/null && notify-send -a "Vortexine's OS" "$@" || true; }
 
 # hyprpicker -r -z congela la imagen de todas las pantallas (sin cursor) mientras se elige la
@@ -49,7 +72,7 @@ temporal="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/vortex-captura-XXXXXX.png")" || exi
 trap 'rm -f "$temporal"' EXIT
 
 tomar() {
-  grim "$@" "$temporal" || { avisar -u critical "Captura" "No se pudo tomar la captura"; exit 1; }
+  grim "$@" "$temporal" || { avisar -u critical "$(txt captura "Captura")" "$(txt captura_no "No se pudo tomar la captura")"; exit 1; }
 }
 
 case "$modo" in
@@ -64,7 +87,7 @@ case "$modo" in
   ventana)
     # Sin ventana activa, «hyprctl activewindow -j» da {} y jq -e no imprime nada.
     g="$(hyprctl activewindow -j 2>/dev/null | jq -er 'select(.at) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')" ||
-      { avisar -u low "Captura de la ventana" "No hay ninguna ventana activa"; exit 0; }
+      { avisar -u low "$(txt captura_ventana "Captura de la ventana")" "$(txt captura_ventana_no "No hay ninguna ventana activa")"; exit 0; }
     tomar -g "$g"
     ;;
   *)
@@ -75,8 +98,8 @@ esac
 
 wl-copy --type image/png <"$temporal"
 if mkdir -p "$dir" 2>/dev/null && cp "$temporal" "$archivo" 2>/dev/null; then
-  avisar -i "$archivo" "Captura copiada" "Pégala con Ctrl+V. También quedó en Imágenes/Capturas."
+  avisar -i "$archivo" "$(txt captura_ok "Captura copiada")" "$(txt captura_ok_c "Pégala con Ctrl+V. También quedó en {carpeta}." carpeta="${dir/#"$HOME"/\~}")"
 else
   rm -f "$archivo" 2>/dev/null
-  avisar -u critical "Captura copiada, pero no se guardó" "Pégala con Ctrl+V. No se pudo escribir en $dir: revisa que haya espacio en el disco."
+  avisar -u critical "$(txt captura_sin "Captura copiada, pero no se guardó")" "$(txt captura_sin_c "Pégala con Ctrl+V. No se pudo escribir en {carpeta}: revisa que haya espacio en el disco." carpeta="$dir")"
 fi

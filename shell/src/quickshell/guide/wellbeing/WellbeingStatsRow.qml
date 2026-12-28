@@ -47,6 +47,7 @@ RowLayout {
             spacing: rootObj.s(2)
 
             Text {
+                textFormat: Text.PlainText
                 font.family: ThemeBackend.fontFamily
                 font.weight: Font.Black
                 font.pixelSize: rootObj.s(38)
@@ -58,6 +59,7 @@ RowLayout {
                 spacing: rootObj.s(6)
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: !stats.noData && stats.diff !== 0
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: rootObj.s(15)
@@ -66,6 +68,7 @@ RowLayout {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     font.family: ThemeBackend.fontFamily
@@ -105,6 +108,7 @@ RowLayout {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     font.family: ThemeBackend.fontFamily

@@ -3,6 +3,7 @@ import QtQuick.Window
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import "../"
+import "../singletons/theme/Contraste.js" as Contraste
 
 Item {
     id: root
@@ -244,7 +245,7 @@ Item {
         if (rawCol) {
             var c = String(rawCol).trim();
             var match = c.match(/^(#[0-9a-fA-F]{6})/);
-            if (match) return match[1];
+            if (match) return ThemeBackend.liquidGlass ? match[1] : Contraste.seLee(Qt.color(match[1]), ThemeBackend.base, ThemeBackend.text);
         }
         return ThemeBackend.text || "#cdd6f4";
     }

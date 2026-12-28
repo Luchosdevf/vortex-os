@@ -30,6 +30,23 @@ pub fn cargar_crudo(ruta: &Path) -> Map<String, Value> {
         .unwrap_or_default()
 }
 
+/// Si el archivo está ahí pero no se entiende (no es un objeto JSON), deja una copia `.danado` antes de que
+/// un guardado lo pise: se arranca de cero, pero lo de la persona no se pierde. No pisa una copia anterior.
+pub fn apartar_danado(ruta: &Path) {
+    let Ok(bytes) = fs::read(ruta) else { return };
+    if bytes.iter().all(u8::is_ascii_whitespace)
+        || serde_json::from_slice::<Value>(&bytes).is_ok_and(|v| v.is_object())
+    {
+        return;
+    }
+    let mut copia = ruta.as_os_str().to_owned();
+    copia.push(".danado");
+    let copia = PathBuf::from(copia);
+    if !copia.exists() {
+        let _ = fs::copy(ruta, copia); // copia también los permisos (600)
+    }
+}
+
 /// La configuración efectiva: cada clave con su valor de fábrica si falta o viene mal.
 pub fn cargar<T: Serialize + DeserializeOwned + Default>(ruta: &Path) -> T {
     let Ok(Value::Object(mut mezcla)) = serde_json::to_value(T::default()) else {
@@ -51,6 +68,7 @@ pub fn cargar<T: Serialize + DeserializeOwned + Default>(ruta: &Path) -> T {
 
 /// Pone las claves de `cambios` sin tocar las demás (crea la carpeta y el archivo si faltan).
 pub fn guardar(ruta: &Path, cambios: &Map<String, Value>) -> io::Result<()> {
+    apartar_danado(ruta);
     let mut datos = cargar_crudo(ruta);
     for (k, v) in cambios {
         datos.insert(k.clone(), v.clone());
@@ -143,6 +161,22 @@ pub fn leer_para_editar(ruta: &Path) -> io::Result<String> {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn un_json_danado_se_aparta_antes_de_pisarlo() {
+        let d = std::env::temp_dir().join(format!("vortex-danado-{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let r = d.join("c.json");
+        fs::write(&r, "{\"lo mío\": ").unwrap();
+        let mut cambios = Map::new();
+        cambios.insert("x".into(), Value::from(1));
+        guardar(&r, &cambios).unwrap();
+        assert_eq!(
+            fs::read_to_string(d.join("c.json.danado")).unwrap(),
+            "{\"lo mío\": "
+        );
+        let _ = fs::remove_dir_all(&d);
+    }
     use serde::Deserialize;
     use serde_json::json;
 

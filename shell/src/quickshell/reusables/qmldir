@@ -1,5 +1,9 @@
 ScreenPositionSelector 1.0 behavior/ScreenPositionSelector.qml
 Draggable 1.0 behavior/Draggable.qml
+FocoTeclado 1.0 behavior/FocoTeclado.qml
+Vuelta 1.0 behavior/Vuelta.qml
+Rato 1.0 behavior/Rato.qml
+Suave 1.0 behavior/Suave.qml
 SubscriptionGate 1.0 behavior/SubscriptionGate.qml
 SpringProgress 1.0 behavior/SpringProgress.qml
 
@@ -61,3 +65,4 @@ SettingsBlob 1.0 guide/SettingsBlob.qml
 CollapsibleSection 1.0 guide/CollapsibleSection.qml
 RevealableSettingsRow 1.0 guide/RevealableSettingsRow.qml
 DragChipEditor 1.0 guide/DragChipEditor.qml
+FotoEntera 1.0 FotoEntera.qml

@@ -23,11 +23,12 @@ Flickable {
             anchors.fill: parent
             anchors.margins: 20
             spacing: 12
-            Text { text: parent.parent.titulo; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
+            Text { textFormat: Text.PlainText; text: parent.parent.titulo; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
         }
     }
 
     component Explicacion: Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         color: Tema.suave
         font.pixelSize: 13
@@ -41,7 +42,7 @@ Flickable {
         width: Math.min(raiz.width - 56, 860)
         spacing: 18
 
-        Text { text: "Ajustes"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold }
+        Text { textFormat: Text.PlainText; text: "Ajustes"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold }
 
         // 1.4: «Tu resumen»: lo que escuchaste esta semana o la pasada, siempre aquí arriba
         Tarjeta {
@@ -77,8 +78,8 @@ Flickable {
                     ColumnLayout {
                         required property var modelData
                         spacing: 0
-                        Text { text: modelData.n; color: Tema.azul; font.pixelSize: 28; font.weight: Font.Bold }
-                        Text { text: modelData.t; color: Tema.tenue; font.pixelSize: 12 }
+                        Text { textFormat: Text.PlainText; text: modelData.n; color: Tema.azul; font.pixelSize: 28; font.weight: Font.Bold }
+                        Text { textFormat: Text.PlainText; text: modelData.t; color: Tema.tenue; font.pixelSize: 12 }
                     }
                 }
             }
@@ -91,7 +92,7 @@ Flickable {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
                     spacing: 8
-                    Text { text: "Lo que más escuchaste"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; text: "Lo que más escuchaste"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold }
                     Repeater {
                         model: tarjetaResumen.r.canciones || []
                         RowLayout {
@@ -99,15 +100,15 @@ Flickable {
                             required property int index
                             Layout.fillWidth: true
                             spacing: 12
-                            Text { Layout.preferredWidth: 16; text: index + 1; color: Tema.tenue; font.pixelSize: 13; horizontalAlignment: Text.AlignRight }
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 16; text: index + 1; color: Tema.tenue; font.pixelSize: 13; horizontalAlignment: Text.AlignRight }
                             Portada { Layout.preferredWidth: 40; Layout.preferredHeight: 40; ruta: modelData.ruta || "" }
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 1
-                                Text { Layout.fillWidth: true; text: modelData.titulo; color: Tema.texto; font.pixelSize: 13; font.weight: Font.Medium; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.artista || "Artista desconocido"; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.titulo; color: Tema.texto; font.pixelSize: 13; font.weight: Font.Medium; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.artista || "Artista desconocido"; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
                             }
-                            Text { text: modelData.veces + (modelData.veces === 1 ? " vez" : " veces"); color: Tema.tenue; font.pixelSize: 12 }
+                            Text { textFormat: Text.PlainText; text: modelData.veces + (modelData.veces === 1 ? " vez" : " veces"); color: Tema.tenue; font.pixelSize: 12 }
                         }
                     }
                 }
@@ -115,7 +116,7 @@ Flickable {
                     Layout.preferredWidth: 230
                     Layout.alignment: Qt.AlignTop
                     spacing: 8
-                    Text { text: "Tus artistas"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; text: "Tus artistas"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold }
                     Repeater {
                         model: tarjetaResumen.r.artistas || []
                         RowLayout {
@@ -123,9 +124,9 @@ Flickable {
                             required property int index
                             Layout.fillWidth: true
                             spacing: 10
-                            Text { Layout.preferredWidth: 16; text: index + 1; color: Tema.tenue; font.pixelSize: 13; horizontalAlignment: Text.AlignRight }
-                            Text { Layout.fillWidth: true; text: modelData.artista; color: Tema.texto; font.pixelSize: 13; elide: Text.ElideRight }
-                            Text { text: Tema.minutos(modelData.minutos); color: Tema.tenue; font.pixelSize: 12 }
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 16; text: index + 1; color: Tema.tenue; font.pixelSize: 13; horizontalAlignment: Text.AlignRight }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.artista; color: Tema.texto; font.pixelSize: 13; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; text: Tema.minutos(modelData.minutos); color: Tema.tenue; font.pixelSize: 12 }
                         }
                     }
                 }
@@ -149,6 +150,7 @@ Flickable {
                     : "Inicia sesión con tu cuenta de Google y tendrás las mismas canciones y playlists en Vortex Player de tu teléfono; cada uno baja solo lo que le falte. Se guardan en una carpeta oculta de tu Google Drive que solo ve Vortex Player."
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: text !== ""
                 text: vp.nube.error ? vp.nube.error
@@ -188,7 +190,7 @@ Flickable {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { text: "LDAC a 990 kbps"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.Medium }
+                    Text { textFormat: Text.PlainText; text: "LDAC a 990 kbps"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.Medium }
                     Explicacion { text: "Con audífonos LDAC (como los SOUNDPEATS Air6 HS) siempre en la calidad más alta, en vez de «automático», que baja hasta 330 kbps cuando hay poca señal. Si se corta seguido, apágalo." }
                 }
                 Switch {
@@ -203,7 +205,7 @@ Flickable {
                 spacing: 4
                 RowLayout {
                     spacing: 8
-                    Text { text: "Frecuencia nativa"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.Medium }
+                    Text { textFormat: Text.PlainText; text: "Frecuencia nativa"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.Medium }
                     Etiqueta { texto: "Siempre activa"; nivel: "cd" }
                 }
                 Explicacion { text: "Cada canción suena a su frecuencia original (44,1, 88,2, 96, 176,4 o 192 kHz) sin pasar todo a 48 kHz, y sin tocar el volumen ni normalizarlo." }
@@ -221,6 +223,7 @@ Flickable {
                 spacing: 8
                 Icono { Layout.preferredWidth: 17; Layout.preferredHeight: 17; nombre: vp.salida.bluetooth ? "audifonos" : "bocina"; color: Tema.suave }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: !vp.salida.nombre ? "No encuentro la salida de audio"
                         : "Ahora suena por " + vp.salida.nombre
@@ -331,7 +334,7 @@ Flickable {
                     currentIndex: parseInt(despertador.hora.split(":")[0], 10)
                     onActivated: (i) => vp.ponerDespertador({ hora: model[i] + ":" + despertador.hora.split(":")[1] })
                 }
-                Text { text: ":"; color: Tema.texto; font.pixelSize: 16 }
+                Text { textFormat: Text.PlainText; text: ":"; color: Tema.texto; font.pixelSize: 16 }
                 Selector {
                     Layout.preferredWidth: 88
                     model: Array.from({ length: 12 }, (_, i) => despertador.dos(i * 5))
@@ -369,8 +372,8 @@ Flickable {
             RowLayout {
                 spacing: 10
                 Icono { Layout.preferredWidth: 18; Layout.preferredHeight: 18; nombre: "carpeta"; color: Tema.azul }
-                Text { Layout.fillWidth: true; text: vp.ajustes.musica; color: Tema.texto; font.pixelSize: 13; elide: Text.ElideMiddle }
-                Text { text: "Música"; color: Tema.tenue; font.pixelSize: 12 }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: vp.ajustes.musica; color: Tema.texto; font.pixelSize: 13; elide: Text.ElideMiddle }
+                Text { textFormat: Text.PlainText; text: "Música"; color: Tema.tenue; font.pixelSize: 12 }
             }
             Repeater {
                 model: vp.ajustes.carpetas || []
@@ -378,7 +381,7 @@ Flickable {
                     required property string modelData
                     spacing: 10
                     Icono { Layout.preferredWidth: 18; Layout.preferredHeight: 18; nombre: "carpeta"; color: Tema.azul }
-                    Text { Layout.fillWidth: true; text: modelData; color: Tema.texto; font.pixelSize: 13; elide: Text.ElideMiddle }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData; color: Tema.texto; font.pixelSize: 13; elide: Text.ElideMiddle }
                     Boton { text: "Quitar"; tipo: "peligro"; onClicked: vp.quitarCarpeta(modelData) }
                 }
             }
@@ -395,8 +398,8 @@ Flickable {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                Explicacion { text: "Tu 2026: lo que más escuchaste este año, en pantallas tipo historias. Sale solo en diciembre y enero, pero aquí lo puedes ver cuando toque." }
-                Boton { objectName: "botonTu2026"; text: "Tu 2026"; icono: "chispa"; tipo: "secundario"; enabled: !!(vp.inicio.wrapped && vp.inicio.wrapped.disponible); onClicked: Nav.wrapped() }
+                Explicacion { text: "Tu año: lo que más escuchaste, en pantallas tipo historias. Sale solo en diciembre y enero, pero aquí lo puedes ver cuando toque." }
+                Boton { objectName: "botonTu2026"; text: vp.inicio.wrapped && vp.inicio.wrapped.anio ? "Tu " + vp.inicio.wrapped.anio : "Tu año"; icono: "chispa"; tipo: "secundario"; enabled: !!(vp.inicio.wrapped && vp.inicio.wrapped.disponible); onClicked: Nav.wrapped() }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -417,8 +420,9 @@ Flickable {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
-            text: "Vortex Player 1.2 · para uso personal. Lo que bajas de YouTube es para escucharlo tú."
+            text: "Vortex Player · para uso personal. Lo que bajas de YouTube es para escucharlo tú."
             color: Tema.tenue
             font.pixelSize: 12
         }

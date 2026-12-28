@@ -337,6 +337,7 @@ Item {
                                 Layout.preferredHeight: root.s(14)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     visible: !freqInput.visible
                                     text: root.formatoFrecuencia(sliderDelegate.banda.f)
@@ -419,6 +420,7 @@ Item {
                             Behavior on opacity { NumberAnimation { duration: 150 } }
                             color: quitarZona.containsMouse ? (ThemeBackend.red || "#f38ba8") : Qt.alpha(ThemeBackend.surface1 || "#45475a", 0.95)
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: "×"
                                 color: quitarZona.containsMouse ? (ThemeBackend.base || "#1e1e2e") : (ThemeBackend.text || "#cdd6f4")
@@ -457,6 +459,7 @@ Item {
                         border.color: Qt.alpha(root.eqAccentColor, 0.6)
                         Behavior on color { ColorAnimation { duration: 150 } }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: "+"
                             color: masZona.containsMouse ? (ThemeBackend.base || "#1e1e2e") : (ThemeBackend.text || "#cdd6f4")
@@ -478,6 +481,7 @@ Item {
 
             // Qué hace lo que tienes bajo el mouse
             Text {
+                textFormat: Text.PlainText
                 z: 4
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
@@ -576,6 +580,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             width: parent.width
             horizontalAlignment: Text.AlignHCenter

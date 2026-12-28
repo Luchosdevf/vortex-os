@@ -27,6 +27,7 @@ Popup {
     contentItem: ColumnLayout {
         spacing: 10
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: raiz.nombre
             color: Tema.texto
@@ -35,6 +36,7 @@ Popup {
             elide: Text.ElideRight
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: raiz.instalador
                 ? "Parece un instalador. Lo instalo en su propio espacio y, al terminar, el programa queda en tu biblioteca."

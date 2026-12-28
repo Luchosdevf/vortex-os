@@ -859,6 +859,7 @@ PanelWindow {
                     color: avisoMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0
 
                     Text {
+                        textFormat: Text.PlainText
                         id: avisoTexto
                         anchors.centerIn: parent
                         width: Math.min(implicitWidth, parent.width - clipboardWindow.s(16))
@@ -1030,6 +1031,7 @@ PanelWindow {
                             width: ListView.view ? ListView.view.width : 0
                             height: clipboardWindow.s(22)
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.fill: parent
                                 anchors.leftMargin: clipboardWindow.s(4)
                                 anchors.rightMargin: clipboardWindow.s(4)
@@ -1471,6 +1473,7 @@ PanelWindow {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         id: delegateFontIcon
                                         anchors.centerIn: parent
                                         font.family: ThemeBackend.iconFont

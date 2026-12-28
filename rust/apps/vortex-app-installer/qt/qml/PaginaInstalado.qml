@@ -21,6 +21,7 @@ Item {
             lado: 84
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: raiz.t.instalado_vacio_titulo
@@ -30,6 +31,7 @@ Item {
             wrapMode: Text.WordWrap
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: raiz.t.instalado_vacio_texto
@@ -52,6 +54,7 @@ Item {
         model: instalador.instalados
         ScrollBar.vertical: Barra {}
         header: Text {
+            textFormat: Text.PlainText
             width: lista.width
             text: raiz.t.instalado_ayuda
             color: Tema.tenue
@@ -88,6 +91,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 3
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: modelData.nombre
                         color: Tema.texto
@@ -96,6 +100,7 @@ Item {
                         elide: Text.ElideRight
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: [modelData.tipoTexto, modelData.fecha, modelData.detalle]
                               .filter(function (x) { return x }).join("  ·  ")

@@ -139,6 +139,7 @@ Item {
             anchors.centerIn: parent
             spacing: window.s(7)
             Text {
+                textFormat: Text.PlainText
                 visible: boton.icono !== ""
                 text: boton.icono
                 font.family: ThemeBackend.iconFont
@@ -147,6 +148,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
+                textFormat: Text.PlainText
                 text: boton.texto
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: window.s(12)
@@ -156,6 +158,7 @@ Item {
             }
         }
 
+        FocoTeclado { onActivado: boton.pulsado() }
         MouseArea {
             id: zona
             anchors.fill: parent
@@ -166,6 +169,7 @@ Item {
     }
 
     component Parrafo: Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         font.family: ThemeBackend.fontFamily
@@ -204,6 +208,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: window.s(12)
                 Text {
+                    textFormat: Text.PlainText
                     text: "󰏊"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: window.s(32)
@@ -213,6 +218,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: "OneDrive"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(20)
@@ -220,6 +226,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: window.conectando ? window.t("connecting", "Connecting…")
@@ -245,6 +252,7 @@ Item {
                 border.width: 1
                 border.color: Qt.alpha(ThemeBackend.red, 0.4)
                 Text {
+                    textFormat: Text.PlainText
                     id: textoError
                     anchors.fill: parent
                     anchors.margins: window.s(10)
@@ -307,6 +315,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(6)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("space", "{u} of {t} used").replace("{u}", window.gb(window.e.usado || 0)).replace("{t}", window.gb(window.e.total || 1))
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(12)
@@ -362,6 +371,7 @@ Item {
                         width: parent.width - window.s(24)
                         spacing: window.s(4)
                         Text {
+                            textFormat: Text.PlainText
                             text: "󰉌  " + window.t("shared_title", "Did someone share something with you?")
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: window.s(13)
@@ -378,12 +388,14 @@ Item {
                 Item { Layout.fillHeight: true }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: window.t("disconnect", "Disconnect OneDrive from this computer")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(12)
                     font.underline: zonaDesc.containsMouse
                     color: ThemeBackend.tenue
+                    FocoTeclado { onActivado: window.correr("desconectar") }
                     MouseArea {
                         id: zonaDesc
                         anchors.fill: parent

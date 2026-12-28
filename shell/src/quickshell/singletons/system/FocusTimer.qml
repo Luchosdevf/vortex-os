@@ -200,6 +200,8 @@ Item {
 
     FileView {
         id: stateFile
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         path: root.getStorageDir() + "/saved_state.json"
         onLoaded: root.restoreState(text())

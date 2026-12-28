@@ -245,6 +245,7 @@ Item {
                         Behavior on opacity { NumberAnimation { duration: 400 } }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: "󰝚"
                             font.pixelSize: parent.width * 0.26

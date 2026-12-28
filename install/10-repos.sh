@@ -19,7 +19,8 @@ else
   # soporta ni v3 (sin AVX2), no agrega nada y sale sin error: más abajo se
   # completa con el repo genérico para que también sirva en PCs viejas.
   tmp="$(mktemp -d)"
-  run curl -fsSL -o "$tmp/cachyos-repo.tar.xz" https://mirror.cachyos.org/cachyos-repo.tar.xz
+  # Con reintentos: un corte justo aquí tumbaba toda la instalación.
+  con_reintentos run curl -fsSL --connect-timeout 15 -o "$tmp/cachyos-repo.tar.xz" https://mirror.cachyos.org/cachyos-repo.tar.xz
   run tar -xf "$tmp/cachyos-repo.tar.xz" -C "$tmp"
   if [[ "$VORTEX_SI" == 1 ]]; then
     run bash -c "cd '$tmp/cachyos-repo' && yes | sudo ./cachyos-repo.sh --install"

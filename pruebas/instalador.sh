@@ -85,6 +85,57 @@ probar "uno vacío (de un intento que falló) se rehace" "jq -e .wallpaperDir '$
 jq '.mio = 1' "$A" >"$T/u/x" && mv "$T/u/x" "$A"; usuario
 probar "los tuyos se respetan" "jq -e '.mio == 1' '$A' >/dev/null"
 
+echo "== La entrada de systemd-boot"
+mkdir -p "$T/sd/bin"
+cat >"$T/sd/bin/sudo" <<'F'
+#!/usr/bin/env bash
+if [[ "$1" == bootctl ]]; then
+  echo "bootctl ${*:2}" >>"$LOG_FALSO"
+  [[ "$2" == -p ]] && echo "$ESP"
+  [[ "$2" == -x ]] && exit 1
+  exit 0
+fi
+exec "$@"
+F
+chmod +x "$T/sd/bin/sudo"
+export ESP="$T/sd/esp"
+arranque() { # arranque sí|no (¿está el initramfs de cachyos?)
+  rm -rf "$ESP"; mkdir -p "$ESP/loader/entries"
+  : >"$LOG_FALSO"
+  echo n >"$ESP/vmlinuz-linux"; echo n >"$ESP/initramfs-linux.img"; echo n >"$ESP/vmlinuz-linux-cachyos"
+  [[ "$1" == sí ]] && echo n >"$ESP/initramfs-linux-cachyos.img"
+  printf 'title Windows\nefi /EFI/x.efi\n' >"$ESP/loader/entries/a-windows.conf"
+  printf 'title Arch\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=X rw\n' >"$ESP/loader/entries/arch.conf"
+}
+entrada() { HOME="$T/casa" PATH="$T/sd/bin:$PATH" bash -Eeuo pipefail -c "source '$AQUI/install/lib.sh'; entrada_cachyos" >"$T/sale" 2>&1; }
+arranque sí; entrada
+probar "copia la entrada de Arch (no la de Windows) y la pone por defecto" \
+  "grep -q '^initrd /initramfs-linux-cachyos.img' '$ESP/loader/entries/vortex-os.conf' && grep -q '^bootctl set-default vortex-os.conf' '$LOG_FALSO'"
+: >"$LOG_FALSO"; entrada
+probar "repetido, la reconoce" "grep -q 'ya tiene una entrada' '$T/sale'"
+arranque no; entrada
+probar "sin initramfs no cambia el arranque y lo dice" \
+  "! grep -q set-default '$LOG_FALSO' && [[ ! -e '$ESP/loader/entries/vortex-os.conf' ]] && grep -q 'sigue arrancando como antes' '$T/sale'"
+# Ya arranca linux-cachyos con una entrada de kernel-install o con una imagen unificada: no se toca nada.
+arranque no; rm "$ESP/loader/entries/arch.conf"; V=6.18.1-2-cachyos; M=0123456789abcdef
+mkdir -p "$ESP/$M/$V"; echo k >"$ESP/$M/$V/linux"; echo i >"$ESP/$M/$V/initrd"
+printf 'title Arch\nlinux /%s/%s/linux\ninitrd /%s/%s/initrd\noptions root=X rw\n' "$M" "$V" "$M" "$V" >"$ESP/loader/entries/$M-$V.conf"
+entrada
+probar "reconoce la entrada de kernel-install" "grep -q 'ya tiene una entrada' '$T/sale' && ! grep -q 'a mano' '$T/sale'"
+arranque no; rm "$ESP/loader/entries/arch.conf"; mkdir -p "$ESP/EFI/Linux"; echo u >"$ESP/EFI/Linux/arch-linux-cachyos.efi"
+entrada
+probar "reconoce una imagen unificada con cachyos" "grep -q 'imagen unificada con linux-cachyos' '$T/sale' && ! grep -q 'a mano' '$T/sale'"
+
+echo "== Qué hacer cuando algo falla"
+mkdir -p "$T/pi/bin"
+printf '#!/bin/sh\nprintf "Avail\\n%%s\\n" "${LIBRE:-90000}M"\n' >"$T/pi/bin/df"
+printf '#!/bin/sh\nexit ${SINRED:-0}\n' >"$T/pi/bin/curl"
+chmod +x "$T/pi/bin/"*
+pista() { HOME="$T/casa" PATH="$T/pi/bin:$PATH" bash -Eeuo pipefail -c "source '$AQUI/install/lib.sh'; pista_fallo" >"$T/sale" 2>&1; }
+LIBRE=12 pista; probar "con el disco lleno pide liberar espacio" "grep -q 'casi lleno' '$T/sale' && grep -q 'vuelve a correr' '$T/sale'"
+SINRED=6 pista; probar "sin internet pide reconectarse" "grep -q 'internet' '$T/sale'"
+pista; probar "y si no, manda al mensaje del comando" "grep -q 'Mira arriba' '$T/sale'"
+
 echo "== El orden"
 probar "greetd se enciende al final de 30-escritorio.sh, no antes de tener escritorio" \
   "! grep -q 'enable greetd' '$AQUI/install/20-sistema.sh' && [[ \$(grep -n 'enable greetd' '$AQUI/install/30-escritorio.sh' | head -1 | cut -d: -f1) -gt \$(grep -n 'instalar_shell_incompleto' '$AQUI/install/30-escritorio.sh' | cut -d: -f1) ]]"

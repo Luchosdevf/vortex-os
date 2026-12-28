@@ -388,3 +388,20 @@ fn tocar_tu_top_crea_y_actualiza_la_playlist() {
     let vacio = wrapped::wrapped(&b, 2020).unwrap();
     assert_eq!(wrapped::crear_top(&b, &vacio).unwrap(), None);
 }
+
+// Abrir un audio dañado no decía nada: se avisa, y una sola vez aunque sean varios.
+#[test]
+fn un_solo_aviso_por_los_audios_ilegibles() {
+    use std::path::PathBuf;
+    use vortex_player::biblioteca::Biblioteca;
+    let una = PathBuf::from("/m/dañada d'Ana.mp3");
+    assert_eq!(Biblioteca::aviso_ilegibles(&[]), None);
+    assert_eq!(
+        Biblioteca::aviso_ilegibles(std::slice::from_ref(&una)).as_deref(),
+        Some("«dañada d'Ana.mp3» está dañado o no es audio: no se agregó")
+    );
+    assert_eq!(
+        Biblioteca::aviso_ilegibles(&[una.clone(), una]).as_deref(),
+        Some("2 archivos están dañados o no son audio: no se agregaron")
+    );
+}

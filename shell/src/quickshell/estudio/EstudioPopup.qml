@@ -116,6 +116,7 @@ Item {
             anchors.centerIn: parent
             spacing: window.s(7)
             Text {
+                textFormat: Text.PlainText
                 visible: boton.icono !== ""
                 text: boton.icono
                 font.family: ThemeBackend.iconFont
@@ -124,6 +125,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
+                textFormat: Text.PlainText
                 visible: boton.texto !== ""
                 text: boton.texto
                 font.family: ThemeBackend.fontFamily
@@ -174,6 +176,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: window.s(12)
                 Text {
+                    textFormat: Text.PlainText
                     text: "󰔛"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: window.s(30)
@@ -183,6 +186,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("title", "Study timer")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(18)
@@ -190,6 +194,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: window.t("subtitle", "Study in blocks with breaks in between. It keeps counting in the bar.")
@@ -238,6 +243,7 @@ Item {
                     anchors.centerIn: parent
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: Estudio.activo ? Estudio.texto(Estudio.restante) : Estudio.minutosEstudio + ":00"
                         font.family: ThemeBackend.titleFont
@@ -246,6 +252,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: !Estudio.activo ? window.t("ready", "Ready")
                             : Estudio.pausado ? window.t("paused", "Paused")
@@ -304,6 +311,7 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: window.t("option", "minutes of study / break")
                     font.family: ThemeBackend.fontFamily
@@ -326,12 +334,14 @@ Item {
                     anchors.margins: window.s(10)
                     spacing: window.s(10)
                     Text {
+                        textFormat: Text.PlainText
                         text: "󰂛"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: window.s(18)
                         color: Estudio.noMolestar ? window.tinte : ThemeBackend.tenue
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: window.t("dnd", "Silence notifications while you study")
@@ -365,6 +375,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 text: Estudio.sesionesHoy === 0 ? window.t("today_none", "No study blocks yet today")
                     : Estudio.sesionesHoy === 1 ? window.t("today_one", "Today: 1 study block")

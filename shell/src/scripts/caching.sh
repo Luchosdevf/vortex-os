@@ -15,6 +15,23 @@ export QS_RUN_DIR="${XDG_RUNTIME_DIR:-/tmp}/serpantinum"
 export QS_LOG_DIR="$QS_RUN_DIR/logs"
 export QS_SETTINGS="$HOME/.config/serpantinum/settings.json"
 
+# pid y candado del daemon: en la carpeta privada de tu sesión. En /tmp con nombre fijo, el de otra
+# cuenta de la PC dejaba a la tuya sin escritorio («ya está corriendo»).
+export SERPANTINUMD_PID="${XDG_RUNTIME_DIR:-$QS_CACHE_DIR}/serpantinumd.pid"
+export SERPANTINUMD_LOCK="${XDG_RUNTIME_DIR:-$QS_CACHE_DIR}/serpantinumd.lock"
+
+# serpantinumd_pid: imprime el pid anotado. El de /tmp es de un daemon arrancado antes de actualizar:
+# solo vale si el archivo es tuyo y ese proceso de verdad es serpantinumd.
+serpantinumd_pid() {
+    local pid
+    if [ -f "$SERPANTINUMD_PID" ]; then
+        cat "$SERPANTINUMD_PID" 2>/dev/null
+    elif [ -f /tmp/serpantinumd.pid ] && [ ! -L /tmp/serpantinumd.pid ] && [ -O /tmp/serpantinumd.pid ]; then
+        pid="$(cat /tmp/serpantinumd.pid 2>/dev/null)"
+        grep -qa serpantinumd "/proc/$pid/cmdline" 2>/dev/null && echo "$pid"
+    fi
+}
+
 [[ -d "$QS_LOG_DIR" && -d "$QS_CACHE_DIR" && -d "$QS_STATE_DIR" ]] || mkdir -p "$QS_CACHE_DIR" "$QS_STATE_DIR" "$QS_RUN_DIR" "$QS_LOG_DIR"
 
 qs_ensure_cache() {

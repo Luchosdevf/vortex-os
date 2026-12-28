@@ -68,14 +68,15 @@ pub fn mandar(ctx: &Contexto, ruta: &Path) -> std::io::Result<bool> {
         };
     };
     let ahora = crate::util::ahora();
-    write!(
+    let escrito = write!(
         fd,
         "[Trash Info]\nPath={}\nDeletionDate={}\n",
         escapar_url(&ruta.to_string_lossy()),
         ahora.iso()
-    )?;
+    );
     drop(fd);
-    if let Err(e) = mover(&ruta, &archivos.join(&nombre)) {
+    // Sin espacio en el disco la ficha queda vacía: se quita, igual que si no se pudo mover.
+    if let Err(e) = escrito.and_then(|()| mover(&ruta, &archivos.join(&nombre))) {
         let _ = std::fs::remove_file(&trashinfo);
         return Err(e);
     }

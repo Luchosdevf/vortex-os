@@ -61,6 +61,45 @@ ShellRoot {
     FontLoader { id: unbounded; source: "file:///usr/share/serpantinum/src/assets/fonts/Unbounded-SemiBold.ttf" }
     readonly property string letraTitulos: unbounded.status === FontLoader.Ready ? unbounded.name : "Sans"
 
+    // --- Idioma: el del sistema (/etc/locale.conf; este usuario no puede leer los ajustes de cada persona), con
+    // los textos de textos.json. Si el archivo falta o está roto, o el idioma es español o C: en español. ---
+    FileView {
+        id: localeConf
+        path: "/etc/locale.conf"
+        blockLoading: true
+        printErrors: false
+    }
+    FileView {
+        id: tabla
+        path: raiz.dir + "/textos.json"
+        blockLoading: true
+        printErrors: false
+    }
+    readonly property var textos: leerTextos()
+    function leerTextos() {
+        try {
+            const conf = {};
+            for (const linea of localeConf.text().split("\n")) {
+                const m = linea.match(/^\s*(LC_MESSAGES|LANG)\s*=\s*["']?([^"'\s#]*)/);
+                if (m) conf[m[1]] = m[2];
+            }
+            const locale = conf.LC_MESSAGES || conf.LANG || Quickshell.env("LANG") || "";
+            if (locale === "" || /^(C|POSIX)($|\.)/.test(locale)) return {};
+            let id = locale.split(/[_.@]/)[0].toLowerCase();
+            if (id === "es") return {};
+            if (id === "uk") id = "ua";
+            if (/^zh_(TW|HK|MO)/i.test(locale)) id = "zh_tw";
+            const todos = JSON.parse(tabla.text());
+            return todos[id] || todos["en"] || {};
+        } catch (e) {
+            return {};
+        }
+    }
+    function tx(clave, enEspanol) {
+        const v = textos[clave];
+        return typeof v === "string" && v !== "" ? v : enEspanol;
+    }
+
     // --- Usuarios: los de /etc/passwd con uid de persona y una shell de verdad. ---
     FileView {
         id: passwd
@@ -207,13 +246,13 @@ ShellRoot {
         }
         function onAuthFailure(message) {
             raiz.falloEn = Date.now();
-            raiz.fallar("Contraseña incorrecta");
+            raiz.fallar(raiz.tx("mala", "Contraseña incorrecta"));
         }
         function onError(error) {
             // Tras una contraseña mala, greetd corta la conexión y llega un «Connection refused»: ya se
             // dijo «Contraseña incorrecta», no se tapa con el error técnico.
             if (Date.now() - raiz.falloEn < 5000) return;
-            raiz.fallar("No se pudo iniciar sesión. Inténtalo otra vez.");
+            raiz.fallar(raiz.tx("fallo", "No se pudo iniciar sesión. Inténtalo otra vez."));
             console.warn("greetd:", error);
             if (Greetd.state !== GreetdState.Inactive) Greetd.cancelSession();
         }
@@ -286,6 +325,7 @@ ShellRoot {
                     }
                     Item { width: 1; height: 26 * ventana.u }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Qt.formatTime(raiz.ahora, "HH:mm")
                         color: raiz.blanco
@@ -296,9 +336,10 @@ ShellRoot {
                     }
                     Item { width: 1; height: 4 * ventana.u }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
-                        // Todo aquí está en español: con la región de otro país salía «Thursday, 24 de December».
-                        text: Qt.locale("es_MX").toString(raiz.ahora, "dddd, d 'de' MMMM")
+                        // La fecha va en el idioma de los textos, no en el de la región (salía «Thursday, 24 de December»).
+                        text: Qt.locale(raiz.tx("locale", "es_MX")).toString(raiz.ahora, raiz.tx("fecha", "dddd, d 'de' MMMM"))
                         color: raiz.gris
                         font.pixelSize: Math.round(20 * ventana.u)
                     }
@@ -319,6 +360,7 @@ ShellRoot {
                                 width: 76 * ventana.u; height: width; radius: width / 2
                                 color: raiz.blanco
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     text: raiz.usuario ? raiz.usuario.real.charAt(0).toUpperCase() : ""
                                     color: raiz.negro
@@ -330,8 +372,9 @@ ShellRoot {
                             Flecha { texto: "›"; visible: raiz.usuarios.length > 1; onPulsado: raiz.cambiarUsuario(1); u: ventana.u }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: raiz.usuario ? raiz.usuario.real : "Sin usuarios"
+                            text: raiz.usuario ? raiz.usuario.real : raiz.tx("sin_usuarios", "Sin usuarios")
                             color: raiz.blanco
                             font.pixelSize: Math.round(19 * ventana.u)
                             font.weight: Font.Medium
@@ -392,9 +435,12 @@ ShellRoot {
                                     }
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: campo.text === ""
-                                    text: raiz.estado === "pregunta" ? "Escribe la respuesta" : "Contraseña"
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                    text: raiz.estado === "pregunta" ? raiz.tx("respuesta", "Escribe la respuesta") : raiz.tx("contrasena", "Contraseña")
                                     color: raiz.grisOscuro
                                     font.pixelSize: campo.font.pixelSize
                                 }
@@ -414,6 +460,7 @@ ShellRoot {
                                 color: campo.text !== "" || raiz.estado === "revisando" ? raiz.blanco : "#1E1E1E"
                                 Behavior on color { ColorAnimation { duration: 150 } }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     visible: raiz.estado !== "revisando"
                                     text: "→"
@@ -452,6 +499,7 @@ ShellRoot {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 380 * ventana.u
                             horizontalAlignment: Text.AlignHCenter
@@ -472,9 +520,9 @@ ShellRoot {
                     anchors.bottom: parent.bottom
                     anchors.margins: 32 * ventana.u
                     spacing: 8 * ventana.u
-                    Boton { texto: "Suspender"; u: ventana.u; onPulsado: raiz.apagar("suspend") }
-                    Boton { texto: "Reiniciar"; u: ventana.u; onPulsado: raiz.apagar("reboot") }
-                    Boton { texto: "Apagar"; u: ventana.u; onPulsado: raiz.apagar("poweroff") }
+                    Boton { texto: raiz.tx("suspender", "Suspender"); u: ventana.u; onPulsado: raiz.apagar("suspend") }
+                    Boton { texto: raiz.tx("reiniciar", "Reiniciar"); u: ventana.u; onPulsado: raiz.apagar("reboot") }
+                    Boton { texto: raiz.tx("apagar", "Apagar"); u: ventana.u; onPulsado: raiz.apagar("poweroff") }
                 }
                 // El escritorio (solo si hay más de uno): un botón que abre la lista hacia arriba.
                 Column {
@@ -512,6 +560,7 @@ ShellRoot {
                                     radius: height / 2
                                     color: zonaOpcion.containsMouse ? "#1E1E1E" : "transparent"
                                     Text {
+                                        textFormat: Text.PlainText
                                         id: nombreOpcion
                                         anchors.left: parent.left
                                         anchors.leftMargin: 18 * ventana.u
@@ -547,6 +596,7 @@ ShellRoot {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: ventana.esPrincipal && !selector.visible
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
@@ -573,6 +623,7 @@ ShellRoot {
         border.color: raiz.borde
         Behavior on color { ColorAnimation { duration: 120 } }
         Text {
+            textFormat: Text.PlainText
             id: etiqueta
             anchors.centerIn: parent
             text: b.texto
@@ -590,7 +641,7 @@ ShellRoot {
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         width: 36 * u; height: width; radius: width / 2
         color: zf.containsMouse ? "#1E1E1E" : "transparent"
-        Text { anchors.centerIn: parent; text: f.texto; color: zf.containsMouse ? raiz.blanco : raiz.grisOscuro; font.pixelSize: Math.round(26 * f.u) }
+        Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: f.texto; color: zf.containsMouse ? raiz.blanco : raiz.grisOscuro; font.pixelSize: Math.round(26 * f.u) }
         MouseArea { id: zf; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.pulsado() }
     }
 }

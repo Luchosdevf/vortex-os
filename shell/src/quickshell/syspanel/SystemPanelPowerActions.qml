@@ -160,6 +160,7 @@ RowLayout {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 font.family: ThemeBackend.iconFont
                 font.pixelSize: panel.s(19)
@@ -177,6 +178,7 @@ RowLayout {
                 clip: true
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: (actionCapsule.height / 2) - (height / 2) - (actionCapsule.height - parent.height)
                     font.family: ThemeBackend.iconFont

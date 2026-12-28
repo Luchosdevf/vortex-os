@@ -123,7 +123,7 @@ pub fn cuentas(v: &Rc<Ventana>) -> gtk::Popover {
             return;
         }
         let id = app.perfiles.borrow_mut().crear(&texto);
-        let _ = app.perfiles.borrow().guardar();
+        app.guardar_perfiles();
         if let Some(p) = pw.upgrade() {
             p.popdown();
         }
@@ -140,7 +140,7 @@ pub fn cuentas(v: &Rc<Ventana>) -> gtk::Popover {
         };
         let Some(app) = v.app.upgrade() else { return };
         if app.perfiles.borrow_mut().renombrar(&v.perfil, &n.text()) {
-            let _ = app.perfiles.borrow().guardar();
+            app.guardar_perfiles();
             // El chip se repinta al abrir otra ventana; esta lo dice en el título.
             n.set_text("");
             n.set_placeholder_text(Some("Listo: el nombre nuevo sale en la próxima ventana"));
@@ -198,7 +198,7 @@ fn confirmar_quitar(v: &Rc<Ventana>) {
         let Some(app) = v.app.upgrade() else { return };
         let id = v.perfil.clone();
         if app.perfiles.borrow_mut().quitar(&id) {
-            let _ = app.perfiles.borrow().guardar();
+            app.guardar_perfiles();
             let _ = std::fs::remove_file(vortex_web::carpeta_datos().join(format!("sesion-{id}.json")));
             // Se cierran sus ventanas y, ya sin páginas abiertas, se borran sus datos.
             for x in app
@@ -581,7 +581,7 @@ pub fn traer_como_cuentas(v: &Rc<Ventana>, fuentes: Vec<Fuente>, listo: impl Fn(
                     f.perfil.clone()
                 };
                 let id = p.crear(&nombre);
-                let _ = p.guardar();
+                app.revisar_guardado("tus cuentas", p.guardar());
                 nombres.push(nombre);
                 id
             };

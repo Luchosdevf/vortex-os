@@ -15,8 +15,7 @@
 
 use std::fs::{self, File, TryLockError};
 use std::hash::{BuildHasher, RandomState};
-use std::io::{self, Read, Write};
-use std::os::unix::fs::OpenOptionsExt;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::SystemTime;
@@ -187,32 +186,10 @@ fn poner_tema(ajustes: &mut J, fuente: J, radio: J) {
     ajustes.poner("theme", tema);
 }
 
-/// Escribe en el mismo archivo (no con un renombrado): el shell vigila `settings.json` y, si se reemplaza por otro, deja
-/// de enterarse de los cambios (el selector de fondos se quedaba con la carpeta vieja). Antes se escribe entero en un
-/// temporal de al lado; si luego falla el de verdad (disco lleno), se intenta dejar el de antes y el temporal se queda.
+/// A un temporal y de ahí con un renombrado (`escribir_seguro`): el disco lleno o un corte no dejan `settings.json` a
+/// medias. El shell lo sigue viendo después del renombrado.
 fn guardar_ajustes(p: &Path, j: &J) -> io::Result<()> {
-    let contenido = dumps(j, Some(2)) + "\n";
-    let antes = fs::read(p)?;
-    let tmp = p.with_file_name(format!(".settings_vortex_{}", std::process::id()));
-    let escrito = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&tmp)
-        .and_then(|mut f| f.write_all(contenido.as_bytes()).and_then(|()| f.sync_all()));
-    if let Err(e) = escrito {
-        let _ = fs::remove_file(&tmp);
-        return Err(e);
-    }
-    if let Err(e) = fs::write(p, &contenido) {
-        if fs::write(p, antes).is_ok() {
-            let _ = fs::remove_file(&tmp);
-        }
-        return Err(e);
-    }
-    let _ = fs::remove_file(&tmp);
-    Ok(())
+    vortex_core::config::escribir_seguro(p, dumps(j, Some(2)) + "\n")
 }
 
 /// Lo que ya se dijo o falta decir antes de salir con 1.
@@ -398,6 +375,31 @@ impl Otaku {
             .collect()
     }
 
+    /// La lista de lo que bajó Vortex (una línea por archivo). `fuentes.json` se reescribe en cada pasada; esta
+    /// solo crece, para no confundir un resto nuestro con un fondo que puso la persona.
+    fn registro(&self) -> PathBuf {
+        self.destino.join(".vortex-bajados")
+    }
+
+    /// Los archivos que puso este comando.
+    fn nuestros(&self) -> Vec<String> {
+        let mut l = self.listados();
+        let registro = fs::read_to_string(self.registro()).unwrap_or_default();
+        l.extend(registro.lines().filter(|n| !n.is_empty()).map(str::to_string));
+        l.sort();
+        l.dedup();
+        l
+    }
+
+    /// Se anota antes de que el archivo aparezca: una pasada cortada no lo deja sin dueño.
+    fn anotar(&self, nombre: &str) {
+        let mut l = self.nuestros();
+        if !l.iter().any(|n| n == nombre) {
+            l.push(nombre.to_string());
+        }
+        let _ = fs::write(self.registro(), l.join("\n") + "\n");
+    }
+
     fn escribir_fuentes(&self, fuente: &str, nota: &str, fondos: Vec<J>) -> bool {
         let j = obj([
             ("fuente", v(fuente)),
@@ -420,6 +422,7 @@ impl Otaku {
             return false;
         };
         let (mut fondos, mut fallos) = (Vec::new(), 0);
+        let antes = self.nuestros();
         for (id, pagina, imagen) in lista_wallhaven(&j) {
             if fondos.len() >= self.cuantos || fallos >= 3 {
                 break;
@@ -429,6 +432,11 @@ impl Otaku {
                 continue;
             }
             let archivo = self.destino.join(nombre);
+            // Ya está y no lo bajó Vortex: es de la persona, no entra en la lista.
+            if no_vacio(&archivo) && !antes.iter().any(|n| n == nombre) {
+                continue;
+            }
+            self.anotar(nombre);
             if !no_vacio(&archivo) {
                 let tmp = self.destino.join(format!(".{nombre}.parcial"));
                 let bajo = curl(&["--max-time", "120", "--max-filesize", "30000000", "-A", UA, "-o"])
@@ -456,6 +464,7 @@ impl Otaku {
     fn poner_respaldo(&self) -> bool {
         let origen = self.repo.join("config/fondos/otaku/otaku-respaldo.jpg");
         let salida = self.destino.join("otaku-respaldo.jpg");
+        self.anotar("otaku-respaldo.jpg");
         let listo = if no_vacio(&origen) {
             fs::copy(&origen, &salida).is_ok()
         } else {
@@ -480,18 +489,17 @@ impl Otaku {
             )
     }
 
-    /// Quita lo que dejó una pasada anterior y la fuentes.json nueva ya no lista. Solo toca lo que este comando crea
-    /// (wallhaven-*.jpg|png y otaku-respaldo.jpg), nunca otros archivos de la carpeta.
+    /// Quita lo que dejó una pasada anterior y la fuentes.json nueva ya no lista. Solo toca lo que este comando bajó,
+    /// nunca otros archivos de la carpeta.
     fn podar_sobras(&self) {
         let vigentes = self.listados();
         if vigentes.is_empty() {
             return;
         }
+        let nuestros = self.nuestros();
         for f in archivos(&self.destino) {
             let n = nombre_de(&f);
-            let nuestro = n == "otaku-respaldo.jpg"
-                || (n.starts_with("wallhaven-") && (n.ends_with(".jpg") || n.ends_with(".png")));
-            if nuestro && !vigentes.contains(&n) {
+            if nuestros.contains(&n) && !vigentes.contains(&n) {
                 let _ = fs::remove_file(f);
             }
         }
@@ -508,9 +516,9 @@ impl Otaku {
         let _ = fs::remove_dir(&self.destino);
     }
 
-    /// Borra lo que bajó el modo otaku (solo los archivos de fuentes.json) y la carpeta si queda vacía.
+    /// Borra lo que bajó el modo otaku y la carpeta si queda vacía.
     fn borrar_descargas(&self) {
-        for n in self.listados() {
+        for n in self.nuestros() {
             let normal = n
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
@@ -519,6 +527,7 @@ impl Otaku {
             }
         }
         let _ = fs::remove_file(self.fuentes());
+        let _ = fs::remove_file(self.registro());
         self.borrar_parciales();
     }
 
@@ -1057,12 +1066,27 @@ mod pruebas {
         let t = tempfile::tempdir().unwrap();
         let o = otaku(t.path());
         fs::write(&o.ajustes, "{\"a\":1}").unwrap();
-        // El temporal no se puede crear: su nombre ya es una carpeta (sirve también como root).
-        fs::create_dir(t.path().join(format!(".settings_vortex_{}", std::process::id()))).unwrap();
         o.guardar_antes().unwrap();
+        // Marcado de solo lectura no se reemplaza (vale también como root).
+        let mut permisos = fs::metadata(&o.ajustes).unwrap().permissions();
+        permisos.set_readonly(true);
+        fs::set_permissions(&o.ajustes, permisos).unwrap();
         o.aplicar_toque();
         assert!(!o.restaurar_ajustes());
         assert_eq!(fs::read_to_string(&o.ajustes).unwrap(), "{\"a\":1}");
         assert!(o.antes.is_file());
+    }
+
+    #[test]
+    fn los_ajustes_no_se_escriben_encima() {
+        let t = tempfile::tempdir().unwrap();
+        let p = t.path().join("settings.json");
+        let otro = t.path().join("enlace-duro");
+        fs::write(&p, "{\"a\":1}").unwrap();
+        // Un segundo nombre del mismo archivo: si se escribiera encima (y un corte lo dejara a medias), cambiaría.
+        fs::hard_link(&p, &otro).unwrap();
+        guardar_ajustes(&p, &J::Obj(Vec::new())).unwrap();
+        assert_eq!(fs::read_to_string(&otro).unwrap(), "{\"a\":1}");
+        assert_ne!(fs::read_to_string(&p).unwrap(), "{\"a\":1}");
     }
 }

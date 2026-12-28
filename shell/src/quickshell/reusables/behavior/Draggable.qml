@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import "../../"
 import "../"
+import "../Rueda.js" as Rueda
 
 Item {
     id: root
@@ -321,6 +322,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: handleText
             anchors.fill: parent
             horizontalAlignment: Text.AlignHCenter
@@ -397,6 +399,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: bubbleText
             anchors.fill: parent
             horizontalAlignment: Text.AlignHCenter
@@ -451,6 +454,7 @@ Item {
 
         onWheel: wheel => {
             if (!root.enabled) return;
+            if (Rueda.esDeLaPagina(root)) { wheel.accepted = false; return; }
             wheelAccumulator += wheel.angleDelta.y;
             const threshold = 120;
             while (wheelAccumulator >= threshold) {

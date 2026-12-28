@@ -98,15 +98,12 @@ Item {
                     radius: width * 0.5
                     color: root.isCompact ? Qt.lighter(ThemeBackend.red, 1.08) : ThemeBackend.red
 
-                    SequentialAnimation on opacity {
-                        running: root.isRecording
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.3; duration: 600; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutSine }
-                    }
+                    property Vuelta vuelta: Vuelta { ms: 1200; cada: 80; activo: root.isRecording }
+                    opacity: root.isRecording ? 0.65 + 0.35 * Math.cos(vuelta.fase * Math.PI * 2) : 1
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: recText
                     text: root.recTimeFormatted
                     font.family: ThemeBackend.fontFamily
@@ -136,6 +133,7 @@ Item {
                         spacing: root.isVertical ? (barWindow ? barWindow.cs(root.isCompact ? 3 : 4) : (root.isCompact ? 3 : 4)) : (barWindow ? barWindow.cs(root.isCompact ? 5 : 6) : (root.isCompact ? 5 : 6))
 
                         Text {
+                            textFormat: Text.PlainText
                             text: timerItem.modelData.icon
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: root.isVertical ? (barWindow ? barWindow.cs(root.isCompact ? 10 : 11) : (root.isCompact ? 10 : 11)) : (barWindow ? barWindow.cs(root.isCompact ? 11 : 12) : (root.isCompact ? 11 : 12))
@@ -144,6 +142,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: root.isVertical && timerItem.modelData.corto ? timerItem.modelData.corto : timerItem.modelData.time
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.isVertical ? (barWindow ? barWindow.cs(root.isCompact ? 11 : 12) : (root.isCompact ? 11 : 12)) : (barWindow ? barWindow.cs(root.isCompact ? 13 : 14) : (root.isCompact ? 13 : 14))

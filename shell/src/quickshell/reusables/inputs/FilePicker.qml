@@ -4,8 +4,10 @@ import QtQuick.Controls
 import QtQuick.Effects
 import Qt.labs.folderlistmodel
 import Quickshell
+import Quickshell.Io
 import "../../"
 import "../"
+import "CarpetasUsuario.js" as CarpetasUsuario
 
 Popup {
     id: pickerRoot
@@ -34,6 +36,16 @@ Popup {
     property string titleText: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.title") : ""
     property string doneButtonText: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.done") : "Done"
     property var places: []
+
+    property FileView userDirs: FileView {
+        path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
+        blockLoading: true
+        printErrors: false
+    }
+
+    function carpetaUsuario(clave, porDefecto) {
+        return "file://" + CarpetasUsuario.ruta(pickerRoot.userDirs.text(), clave, porDefecto, Quickshell.env("HOME") || "");
+    }
     property Component previewComponent: null
     property bool showPreview: false
     property real previewWidth: Scaler.s(360)
@@ -248,6 +260,7 @@ Popup {
         RowLayout {
             Layout.fillWidth: true
             Text {
+                textFormat: Text.PlainText
                 text: pickerRoot.titleText
                 color: ThemeBackend.text
                 font.family: ThemeBackend.fontFamily
@@ -348,6 +361,7 @@ Popup {
                                             Layout.alignment: Qt.AlignVCenter
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 anchors.centerIn: parent
                                                 text: modelData.icon
                                                 font.family: ThemeBackend.iconFont
@@ -361,6 +375,7 @@ Popup {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: modelData.name
                                             font.family: ThemeBackend.fontFamily
                                             font.weight: parent.parent.isActive ? Font.Bold : Font.Medium
@@ -477,6 +492,7 @@ Popup {
                                         anchors.verticalCenter: parent.verticalCenter
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: "󰅂"
                                             color: ThemeBackend.surface2
                                             font.family: ThemeBackend.iconFont
@@ -494,6 +510,7 @@ Popup {
                                             anchors.verticalCenter: parent.verticalCenter
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 id: bcTxt
                                                 anchors.centerIn: parent
                                                 text: modelData.name
@@ -587,6 +604,7 @@ Popup {
                     clip: true
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.not_found") : "No files found"
                         color: ThemeBackend.subtext0
@@ -634,6 +652,7 @@ Popup {
                                 spacing: Scaler.s(6)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: fileIsDir ? "󰉋" : "󰋩"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: Scaler.s(16)
@@ -641,6 +660,7 @@ Popup {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: {
                                         try {
                                             return decodeURIComponent(fileName);
@@ -699,6 +719,7 @@ Popup {
             spacing: Scaler.s(14)
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: {
                     if (pickerRoot.selectedFileName !== "") {

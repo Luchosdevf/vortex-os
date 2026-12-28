@@ -732,6 +732,24 @@ fn es_del_sistema() {
 }
 
 #[test]
+fn del_sistema_pregunta_una_vez_por_todas() {
+    use vortex_shop::motor::{Motor, MotorReal};
+    let b = BaseFlatpak::nueva();
+    b.escribir("usuario.txt", &["org.mozilla.firefox"]);
+    b.escribir("sistema.txt", &["org.vinegarhq.Sober", "org.mozilla.firefox"]);
+    let m = MotorReal::nuevo(
+        vortex_shop::catalogo::Catalogo::nuevo(None, "es", Some("http://127.0.0.1:1")),
+        b.flatpak(),
+    );
+    let ids: Vec<String> = ["org.mozilla.firefox", "org.vinegarhq.Sober", "com.spotify.Client"]
+        .map(String::from)
+        .to_vec();
+    assert_eq!(m.del_sistema(&ids), ["org.vinegarhq.Sober".to_string()].into());
+    let listas = b.llamadas().iter().filter(|l| l.starts_with("list")).count();
+    assert_eq!(listas, 2);
+}
+
+#[test]
 fn preparar_agrega_flathub_al_usuario_una_vez() {
     let b = BaseFlatpak::nueva();
     let f = b.flatpak();
@@ -1261,4 +1279,26 @@ fn una_sola_ventana_la_segunda_pide_mostrar() {
     drop(escucha);
     assert!(!ruta.exists(), "al cerrar se borra el socket");
     assert!(nombre().starts_with("vortexines-shop-"));
+}
+
+#[test]
+fn ya_instalado_por_un_runtime_no_es_listo() {
+    let b = BaseFlatpak::nueva();
+    let f = vortex_shop::flatpak::Flatpak::nuevo(b.entorno(Some("yaruntime")));
+    let (eventos, cb) = avance();
+    let e = f.instalar("com.spotify.Client", Some(&cb)).unwrap_err();
+    assert!(e.to_string().contains("com.spotify.Client"), "{e}");
+    assert!(!eventos.lock().unwrap().iter().any(|ev| ev.0 == 100));
+}
+
+/// Flathub cambia el id de una app (end-of-life-rebase): con «-y» Flatpak instala la nueva. No es un error.
+#[test]
+fn renombrada_por_flathub_no_es_un_error() {
+    let b = BaseFlatpak::nueva();
+    let f = vortex_shop::flatpak::Flatpak::nuevo(b.entorno(Some("renombrada")));
+    let (eventos, cb) = avance();
+    f.instalar("com.spotify.Client", Some(&cb)).unwrap();
+    assert!(eventos.lock().unwrap().iter().any(|ev| ev.0 == 100));
+    // Otra vez (la ficha vieja sigue ofreciendo «Instalar»): la nueva ya está.
+    f.instalar("com.spotify.Client", None).unwrap();
 }

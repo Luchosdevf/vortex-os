@@ -175,12 +175,7 @@ fn montar_y_avisar(dispositivo: &str, etiqueta: &str, modelo: &str) {
         thread::sleep(Duration::from_secs(1));
     }
     if punto.is_empty() {
-        let motivo = if salida.is_empty() {
-            "udisks no la reconoce"
-        } else {
-            salida.as_str()
-        };
-        avisar(&format!("No pude abrir «{nombre}»"), Some(motivo));
+        avisar(&format!("No pude abrir «{nombre}»"), Some(motivo_claro(&salida)));
         return;
     }
     // 4.0: una memoria de respaldo se respalda sola al conectarla.
@@ -222,6 +217,20 @@ fn montar_y_avisar(dispositivo: &str, etiqueta: &str, modelo: &str) {
             respaldar(dispositivo, &nombre, &punto);
         }
         otra => despues_del_aviso(otra, dispositivo, &nombre, &punto),
+    }
+}
+
+/// Lo que dice udisks (en inglés y con nombres internos), en algo que se pueda hacer.
+fn motivo_claro(salida: &str) -> &'static str {
+    let s = salida.to_lowercase();
+    if s.contains("wrong fs type") || s.contains("bad superblock") || s.contains("is dirty") {
+        "El sistema de archivos está dañado o quedó a medias (pasa al sacarla sin expulsar, o desde un Windows con inicio rápido). Conéctala a Windows, repárala y expúlsala antes de sacarla."
+    } else if s.contains("unknown filesystem") {
+        "Está en un formato que esta PC no sabe leer."
+    } else if s.contains("notauthorized") || s.contains("not authorized") {
+        "No hay permiso para abrirla desde esta sesión."
+    } else {
+        "Puede que no tenga formato o esté dañada. Sácala, vuelve a ponerla y, si sigue, pruébala en otra PC."
     }
 }
 
@@ -533,5 +542,17 @@ mod pruebas {
         assert_eq!(par("sin igual"), None);
         assert_eq!(par("DEVLINKS=/dev/disk/by-id/a b=c"), None);
         assert_eq!(par("A="), Some(("A", "")));
+    }
+}
+
+#[cfg(test)]
+mod pruebas_de_mensajes {
+    #[test]
+    fn los_errores_de_udisks_salen_en_cristiano() {
+        let crudo = "Error mounting /dev/sdb1: GDBus.Error:org.freedesktop.UDisks2.Error.Failed: wrong fs type, bad option, bad superblock on /dev/sdb1";
+        assert!(super::motivo_claro(crudo).contains("dañado"));
+        assert!(super::motivo_claro("unknown filesystem type 'x'").contains("formato"));
+        assert!(!super::motivo_claro(crudo).contains("GDBus"));
+        assert!(!super::motivo_claro("").is_empty());
     }
 }

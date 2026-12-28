@@ -51,6 +51,7 @@ Flickable {
                     smooth: true
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: raiz.t.vacio_titulo
@@ -60,6 +61,7 @@ Flickable {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: raiz.t.vacio_texto
@@ -104,6 +106,7 @@ Flickable {
                     Layout.fillWidth: true
                     spacing: 8
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: raiz.a.nombre || ""
                         color: Tema.texto
@@ -121,6 +124,7 @@ Flickable {
                         radius: 14
                         color: Tema.realceFuerte
                         Text {
+                            textFormat: Text.PlainText
                             id: tipoTexto
                             anchors.centerIn: parent
                             width: Math.min(implicitWidth, parent.width - 24)
@@ -132,6 +136,7 @@ Flickable {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: raiz.estado !== "leyendo"
                         Layout.fillWidth: true
                         text: [raiz.a.tamano || "", raiz.a.origen || ""].filter(function (x) { return x !== "" }).join("  ·  ")
@@ -144,6 +149,7 @@ Flickable {
                         spacing: 10
                         Girando { width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: raiz.t.leyendo
                             color: Tema.suave
@@ -190,6 +196,7 @@ Flickable {
                 spacing: 12
                 Icono { Layout.alignment: Qt.AlignTop; Layout.preferredWidth: 22; Layout.preferredHeight: 22; width: 22; height: 22; nombre: "escudo"; color: Tema.peligro }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: raiz.a.aviso || ""
                     color: Tema.texto
@@ -202,6 +209,7 @@ Flickable {
 
         // Qué es y qué va a pasar, en palabras sencillas
         Text {
+            textFormat: Text.PlainText
             visible: raiz.estado === "listo" || raiz.estado === "trabajando"
             Layout.fillWidth: true
             Layout.leftMargin: 4
@@ -219,6 +227,7 @@ Flickable {
             spacing: 8
             Icono { width: 16; height: 16; nombre: "info"; color: Tema.tenue; anchors.verticalCenter: parent.verticalCenter }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width - 24
                 text: raiz.a.nota || ""
                 color: Tema.tenue
@@ -236,6 +245,7 @@ Flickable {
             comando: raiz.a.comando || ""
         }
         Text {   // no se pudo leer (dañado) y no es por un programa que falte
+            textFormat: Text.PlainText
             visible: raiz.estado === "listo" && (raiz.a.error || "") !== "" && (raiz.a.comando || "") === ""
             Layout.fillWidth: true
             Layout.leftMargin: 4
@@ -269,12 +279,14 @@ Flickable {
                     Layout.fillWidth: true
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         text: raiz.t.flathub_titulo
                         color: Tema.azul
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: raiz.a.flathub ? (raiz.a.flathub.nombre || "") : ""
                         color: Tema.texto
@@ -283,6 +295,7 @@ Flickable {
                         elide: Text.ElideRight
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         visible: text !== ""
                         text: raiz.a.flathub ? (raiz.a.flathub.resumen || "") : ""
@@ -312,6 +325,7 @@ Flickable {
                 width: parent.width - 32
                 spacing: 6
                 Text {
+                    textFormat: Text.PlainText
                     text: raiz.t.instancias_titulo
                     color: Tema.texto
                     font.pixelSize: 15
@@ -337,6 +351,7 @@ Flickable {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: modelData.nombre
                                     color: Tema.texto
@@ -345,6 +360,7 @@ Flickable {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: [modelData.launcher, modelData.version, modelData.loader]
                                           .filter(function (x) { return x }).join(" · ")
@@ -383,6 +399,7 @@ Flickable {
                 width: parent.width - 32
                 spacing: 10
                 Text {
+                    textFormat: Text.PlainText
                     text: raiz.t.vista_titulo
                     color: Tema.texto
                     font.pixelSize: 15
@@ -464,6 +481,7 @@ Flickable {
                     Layout.fillWidth: true
                     Girando { Layout.preferredWidth: 22; Layout.preferredHeight: 22 }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: instalador.trabajo
                         color: Tema.texto
@@ -471,6 +489,7 @@ Flickable {
                         font.weight: Font.DemiBold
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: instalador.progreso >= 0
                         Layout.preferredWidth: 64
                         horizontalAlignment: Text.AlignRight
@@ -516,6 +535,7 @@ Flickable {
                     Icono { anchors.centerIn: parent; width: 30; height: 30; nombre: "visto"; color: Tema.exito; trazo: 2.6 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: instalador.resultado.titulo || ""
                     color: Tema.texto
@@ -524,6 +544,7 @@ Flickable {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: instalador.resultado.texto || ""
                     color: Tema.suave
@@ -532,6 +553,7 @@ Flickable {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: instalador.resultado.deshacible === false
                     Layout.fillWidth: true
                     text: raiz.t.sin_deshacer
@@ -586,6 +608,7 @@ Flickable {
                 spacing: 12
                 Icono { Layout.preferredWidth: 32; Layout.preferredHeight: 32; nombre: "alerta"; color: Tema.peligro }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: instalador.error.titulo || ""
                     color: Tema.texto
@@ -594,6 +617,7 @@ Flickable {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: instalador.error.texto || ""
                     color: Tema.suave
@@ -633,6 +657,7 @@ Flickable {
                 RowLayout {
                     Layout.fillWidth: true
                     Text {
+                        textFormat: Text.PlainText
                         text: raiz.t.contenido_titulo
                         color: Tema.texto
                         font.pixelSize: 15
@@ -640,6 +665,7 @@ Flickable {
                     }
                     Item { Layout.fillWidth: true }
                     Text {
+                        textFormat: Text.PlainText
                         text: raiz.a.contenido || ""
                         color: Tema.tenue
                         font.pixelSize: 13
@@ -669,6 +695,7 @@ Flickable {
                                 color: modelData.peligrosa ? Tema.peligro : modelData.carpeta ? Tema.azul : Tema.tenue
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: modelData.nombre
                                 color: modelData.peligrosa ? Tema.peligro : Tema.texto
@@ -676,6 +703,7 @@ Flickable {
                                 elide: Text.ElideMiddle
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: modelData.tamano
                                 color: Tema.tenue
                                 font.pixelSize: 12
@@ -684,6 +712,7 @@ Flickable {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: (raiz.a.cuantas || 0) > (raiz.a.entradas || []).length
                     text: raiz.t.contenido_y_mas.replace("{n}", (raiz.a.cuantas || 0) - (raiz.a.entradas || []).length)
                           .replace(/\{n\|([^|]*)\|([^}]*)\}/, "$2")

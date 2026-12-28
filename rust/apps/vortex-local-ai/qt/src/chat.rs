@@ -69,7 +69,8 @@ pub mod qobject {
 }
 
 use crate::comun::{
-    avisar, comun, en_boveda, en_general, msg_io, msg_ollama, msg_vault, nueva_memoria, registrar_chat,
+    avisar, comun, en_boveda, en_general, msg_io, msg_ollama, msg_vault, nueva_memoria, poner_config,
+    registrar_chat,
 };
 use crate::lista::Lista;
 use core::pin::Pin;
@@ -267,7 +268,7 @@ impl qobject::Chat {
     fn poner_modelo(mut self: Pin<&mut Self>, nombre: &str) {
         if self.rust().modelo.to_string() != nombre {
             self.as_mut().rust_mut().modelo = QString::from(nombre);
-            comun().config.lock().unwrap().poner("modelo", json!(nombre));
+            poner_config("modelo", json!(nombre));
             self.as_mut().modelo_cambio();
         }
     }
@@ -279,7 +280,7 @@ impl qobject::Chat {
     fn poner_usar_vault(mut self: Pin<&mut Self>, valor: bool) {
         if self.rust().usar_vault != valor {
             self.as_mut().rust_mut().usar_vault = valor;
-            comun().config.lock().unwrap().poner("usar_vault", json!(valor));
+            poner_config("usar_vault", json!(valor));
             self.as_mut().usar_vault_cambio();
         }
     }

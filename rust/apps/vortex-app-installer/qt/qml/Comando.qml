@@ -21,6 +21,7 @@ Rectangle {
         width: parent.width - 32
         spacing: 10
         Text {
+            textFormat: Text.PlainText
             visible: raiz.titulo !== ""
             Layout.fillWidth: true
             text: raiz.titulo
@@ -30,6 +31,7 @@ Rectangle {
             wrapMode: Text.WordWrap
         }
         Text {
+            textFormat: Text.PlainText
             visible: raiz.texto !== ""
             Layout.fillWidth: true
             text: raiz.texto

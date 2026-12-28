@@ -132,10 +132,7 @@ if [ -z "$COMMAND" ]; then
 fi
 
 if [ "$COMMAND" == "stop" ]; then
-    pid=""
-    if [ -f "/tmp/serpantinumd.pid" ]; then
-        pid="$(cat "/tmp/serpantinumd.pid" 2>/dev/null)"
-    fi
+    pid="$(serpantinumd_pid)"
 
     if [ -n "$pid" ] && is_alive "$pid"; then
         terminate_and_wait "$pid" 3
@@ -156,17 +153,13 @@ if [ "$COMMAND" == "stop" ]; then
     command -v serpantinum-core >/dev/null 2>&1 && serpantinum-core quit >/dev/null 2>&1
     command -v serpantinum-audio >/dev/null 2>&1 && serpantinum-audio ctl quit >/dev/null 2>&1
 
-    rm -f "/tmp/serpantinumd.pid" 2>/dev/null
-    rm -f "/tmp/serpantinumd.lock" 2>/dev/null
+    rm -f "$SERPANTINUMD_PID" "$SERPANTINUMD_LOCK" /tmp/serpantinumd.pid /tmp/serpantinumd.lock 2>/dev/null
     echo "$(t "daemon.cli.stopped")"
     exit 0
 fi
 
 if [ "$COMMAND" == "status" ]; then
-    pid=""
-    if [ -f "/tmp/serpantinumd.pid" ]; then
-        pid="$(cat "/tmp/serpantinumd.pid" 2>/dev/null)"
-    fi
+    pid="$(serpantinumd_pid)"
     if [ -n "$pid" ] && is_alive "$pid"; then
         echo "$(t "daemon.cli.status_running" PID="$pid")"
         exit 0
@@ -281,11 +274,11 @@ lanzar_quickshell() {
 }
 
 if [ "$COMMAND" == "start" ]; then
-    exec 9>"/tmp/serpantinumd.lock"
+    exec 9>"$SERPANTINUMD_LOCK"
 
     if ! flock -n 9; then
         existing_pid=""
-        [ -f "/tmp/serpantinumd.pid" ] && existing_pid="$(cat "/tmp/serpantinumd.pid" 2>/dev/null)"
+        existing_pid="$(serpantinumd_pid)"
 
         if [ -n "$existing_pid" ] && is_alive "$existing_pid"; then
             echo "$(t "daemon.already_running")"
@@ -304,7 +297,13 @@ if [ "$COMMAND" == "start" ]; then
         fi
     fi
 
-    echo $$ > "/tmp/serpantinumd.pid"
+    # Un daemon de antes de actualizar tiene su candado en /tmp: que no queden dos.
+    if [ ! -f "$SERPANTINUMD_PID" ] && is_alive "$(serpantinumd_pid)"; then
+        echo "$(t "daemon.already_running")"
+        exit 1
+    fi
+
+    echo $$ > "$SERPANTINUMD_PID"
 
     CLEANUP_DONE=false
     LAUNCH_PID=""
@@ -343,8 +342,7 @@ if [ "$COMMAND" == "start" ]; then
         command -v serpantinum-audio >/dev/null 2>&1 && serpantinum-audio ctl quit 9>&- >/dev/null 2>&1
 
         exec 9>&- 2>/dev/null
-        rm -f "/tmp/serpantinumd.pid" 2>/dev/null
-        rm -f "/tmp/serpantinumd.lock" 2>/dev/null
+        rm -f "$SERPANTINUMD_PID" "$SERPANTINUMD_LOCK" 2>/dev/null
         exit 0
     }
 

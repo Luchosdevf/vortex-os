@@ -68,43 +68,29 @@ BarFaceBase {
 
     property real wavePhase: 0.8
 
+    // Vortex: la ola ondea unos segundos (al verse, al conectar el cargador, al cambiar la carga) y se queda
+    // quieta donde iba. En bucle, una laptop enchufada repintaba la barra durante horas.
     Timer {
         id: waveSettleTimer
-        interval: root.isCharging ? 30000 : 1800
+        interval: 6000
         repeat: false
-        onTriggered: {
-            if (!root.isActivelyCharging) waveAnimation.stop();
-        }
     }
 
     NumberAnimation {
-        id: waveAnimation
         target: root
         property: "wavePhase"
         from: 0
         to: Math.PI * 2
         duration: root.isCharging ? 1200 : 2200
         loops: Animation.Infinite
-        running: root.visible && (!root.isDesktop) && root.batStyle !== "text" && (typeof batPill !== "undefined" && batPill ? (batPill.fillRatio > 0.0 && batPill.fillRatio < 1.0) : false) && root.isActivelyCharging
+        running: root.visible && (!root.isDesktop) && root.batStyle !== "text" && (typeof batPill !== "undefined" && batPill ? (batPill.fillRatio > 0.0 && batPill.fillRatio < 1.0) : false)
+        paused: running && !waveSettleTimer.running
     }
 
-    onIsChargingChanged: {
-        if (isCharging && visible && !isDesktop && root.batStyle !== "text" && typeof batPill !== "undefined" && batPill && batPill.fillRatio > 0.0 && batPill.fillRatio < 1.0) {
-            waveAnimation.start();
-            waveSettleTimer.restart();
-        } else if (!isCharging) {
-            waveSettleTimer.restart();
-        }
-    }
-
-    onVisibleChanged: {
-        if (!visible) {
-            waveAnimation.stop();
-            waveSettleTimer.stop();
-        } else if (isActivelyCharging && !isDesktop && root.batStyle !== "text" && typeof batPill !== "undefined" && batPill && batPill.fillRatio > 0.0 && batPill.fillRatio < 1.0) {
-            waveAnimation.start();
-        }
-    }
+    onIsChargingChanged: waveSettleTimer.restart()
+    onBatCapChanged: waveSettleTimer.restart()
+    onVisibleChanged: if (visible) waveSettleTimer.restart()
+    Component.onCompleted: waveSettleTimer.restart()
 
     property color batDynamicColor: {
         if (isDesktop) return ThemeBackend.red;
@@ -210,6 +196,7 @@ BarFaceBase {
             height: root.isVertical ? textIcon.implicitHeight : width
 
             Text {
+                textFormat: Text.PlainText
                 id: textIcon
                 anchors.centerIn: parent
                 text: root.batIcon
@@ -223,6 +210,7 @@ BarFaceBase {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: !root.isDesktop && root.effectiveShowPercent
             text: root.batPercent
             font.family: ThemeBackend.fontFamily
@@ -298,6 +286,7 @@ BarFaceBase {
                 property color accentColor: batMouseArea.pressed ? Qt.darker(baseAccentColor, 1.15) : (batMouseArea.containsMouse ? Qt.lighter(baseAccentColor, 1.08) : baseAccentColor)
 
                 Text {
+                    textFormat: Text.PlainText
                     id: dummyPercentMetrics
                     visible: false
                     text: root.batPercent ? root.batPercent : "100%"
@@ -307,6 +296,7 @@ BarFaceBase {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: dummyIconMetrics
                     visible: false
                     text: (!root.isDesktop && root.batStyle === "minimal" && root.isCharging) ? "󱐋" : (root.batIcon ? root.batIcon : "󰁹")
@@ -374,6 +364,7 @@ BarFaceBase {
                     spacing: root.isDesktop ? 0 : s(root.isCompact ? 5 : 6)
 
                     Text {
+                        textFormat: Text.PlainText
                         id: batIconText
                         visible: root.effectiveShowIcon
                         text: (!root.isDesktop && root.batStyle === "minimal" && root.isCharging) ? "󱐋" : root.batIcon
@@ -384,6 +375,7 @@ BarFaceBase {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: batPercentText
                         visible: !root.isDesktop && root.effectiveShowPercent
                         text: root.batPercent
@@ -410,6 +402,7 @@ BarFaceBase {
                         spacing: contentRow.spacing
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: batIconText.visible
                             text: batIconText.text
                             font.family: batIconText.font.family
@@ -419,6 +412,7 @@ BarFaceBase {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: batPercentText.visible
                             text: batPercentText.text
                             font.family: batPercentText.font.family
@@ -565,6 +559,7 @@ BarFaceBase {
                     height: sideBatIconText.implicitHeight
 
                     Text {
+                        textFormat: Text.PlainText
                         id: sideBatIconText
                         anchors.centerIn: parent
                         text: (!root.isDesktop && root.batStyle === "minimal" && root.isCharging) ? "󱐋" : root.batIcon
@@ -584,6 +579,7 @@ BarFaceBase {
                     visible: !root.isDesktop && root.effectiveShowIcon && batBtn.fillRatio > 0
 
                     Text {
+                        textFormat: Text.PlainText
                         x: sideContentBox.x
                         y: sideContentBox.y - batBtn.fillY
                         text: sideBatIconText.text

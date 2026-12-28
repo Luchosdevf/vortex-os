@@ -201,6 +201,7 @@ Item {
                         visible: dockWindow.pickerFilteredModel.count === 0
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: I18n.t("guide.dock.picker.empty", "No matching applications")
                             font.family: ThemeBackend.fontFamily

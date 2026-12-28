@@ -68,6 +68,7 @@ FocusPanel {
                 anchors.bottomMargin: Math.max(0, root.contentGap)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: FocusTimer.formatTime(FocusTimer.timerRemainingMs, false)
                     font.family: ThemeBackend.titleFont
                     font.weight: ThemeBackend.pesoTitulo(Font.Black)

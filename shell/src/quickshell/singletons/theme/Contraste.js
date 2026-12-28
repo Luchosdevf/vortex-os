@@ -12,6 +12,12 @@ function contraste(a, b) {
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+// El color de la portada va sobre el fondo del tema: si ahí no se lee (una portada oscura en un tema claro,
+// o el gris de cuando no suena nada), se usa el del texto
+function seLee(c, fondo, texto) {
+    return contraste(c, fondo) >= 3 ? c : texto;
+}
+
 // Cuánto hay que acercar «c» a «texto» (0 a 1) para que se lea sobre todos los fondos
 function cuanto(c, texto, fondos, minimo) {
     for (var p = 0; p < 20; p++) {

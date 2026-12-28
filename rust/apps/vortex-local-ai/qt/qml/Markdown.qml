@@ -19,10 +19,13 @@ TextEdit {
     selectionColor: Tema.realceFuerte
     selectedTextColor: Tema.texto
     font.pixelSize: 14
+    // El texto puede venir del modelo o de una página pegada en una nota: solo se abren direcciones web
+    // y de correo, nunca archivos ni otros esquemas.
+    function seAbre(enlace) { return /^(https?|mailto):/i.test(enlace) }
     onLinkActivated: (enlace) => {
         if (enlace.indexOf("nota:") === 0)
             raiz.notaPedida(decodeURIComponent(enlace.substring(5)))
-        else
+        else if (seAbre(enlace))
             Qt.openUrlExternally(enlace)
     }
     HoverHandler { cursorShape: raiz.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor }

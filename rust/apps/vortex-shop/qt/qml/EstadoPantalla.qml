@@ -35,6 +35,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: raiz.titulo
             color: Tema.texto
@@ -44,6 +45,7 @@ Item {
             wrapMode: Text.WordWrap
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             visible: raiz.texto !== ""
             text: raiz.texto

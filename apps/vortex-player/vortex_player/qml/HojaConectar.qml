@@ -50,7 +50,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Icono { Layout.preferredWidth: 22; Layout.preferredHeight: 22; nombre: "aparatos"; color: Tema.texto }
-                    Text { Layout.fillWidth: true; text: "Conectar"; color: Tema.texto; font.pixelSize: 22; font.weight: Font.Bold }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Conectar"; color: Tema.texto; font.pixelSize: 22; font.weight: Font.Bold }
                     BotonIcono { icono: "cerrar"; tam: 30; ayuda: "Cerrar"; onClicked: raiz.cerrar() }
                 }
 
@@ -72,8 +72,9 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 1
-                            Text { objectName: "equipoNombre"; Layout.fillWidth: true; text: raiz.r.nombre || "Este equipo"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; objectName: "equipoNombre"; Layout.fillWidth: true; text: raiz.r.nombre || "Este equipo"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold; elide: Text.ElideRight }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: (raiz.r.conectados || []).length > 0 ? "Controlado desde " + raiz.r.conectados[0].nombre
                                     : raiz.r.prendido ? "Esperando a tu cel en la red local" : "El control desde el cel está apagado"
@@ -89,8 +90,8 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Text { Layout.fillWidth: true; text: "Dejar que mi cel controle la música"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
-                        Text { Layout.fillWidth: true; text: "Solo por tu red local; cada cel se enlaza una vez con un código."; color: Tema.tenue; font.pixelSize: 12; wrapMode: Text.WordWrap }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Dejar que mi cel controle la música"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Solo por tu red local; cada cel se enlaza una vez con un código."; color: Tema.tenue; font.pixelSize: 12; wrapMode: Text.WordWrap }
                     }
                     Switch {
                         objectName: "interruptorConectar"
@@ -99,7 +100,7 @@ Item {
                     }
                 }
 
-                Text { visible: !!raiz.r.error; Layout.fillWidth: true; text: raiz.r.error || ""; color: Tema.peligro; font.pixelSize: 12; wrapMode: Text.WordWrap }
+                Text { textFormat: Text.PlainText; visible: !!raiz.r.error; Layout.fillWidth: true; text: raiz.r.error || ""; color: Tema.peligro; font.pixelSize: 12; wrapMode: Text.WordWrap }
 
                 // el código: grande, para leerlo del otro lado del cuarto
                 Rectangle {
@@ -115,13 +116,13 @@ Item {
                         anchors.fill: parent
                         anchors.margins: 14
                         spacing: 4
-                        Text { Layout.fillWidth: true; text: raiz.pide ? raiz.pide.nombre + " quiere enlazarse" : ""; color: Tema.texto; font.pixelSize: 13; horizontalAlignment: Text.AlignHCenter }
-                        Text { objectName: "codigoConectar"; Layout.fillWidth: true; text: raiz.pide ? raiz.pide.codigo : ""; color: Tema.texto; font.pixelSize: 44; font.weight: Font.Black; font.letterSpacing: 10; horizontalAlignment: Text.AlignHCenter }
-                        Text { Layout.fillWidth: true; text: "Escríbelo en tu cel"; color: Tema.suave; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: raiz.pide ? raiz.pide.nombre + " quiere enlazarse" : ""; color: Tema.texto; font.pixelSize: 13; horizontalAlignment: Text.AlignHCenter }
+                        Text { textFormat: Text.PlainText; objectName: "codigoConectar"; Layout.fillWidth: true; text: raiz.pide ? raiz.pide.codigo : ""; color: Tema.texto; font.pixelSize: 44; font.weight: Font.Black; font.letterSpacing: 10; horizontalAlignment: Text.AlignHCenter }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Escríbelo en tu cel"; color: Tema.suave; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
                     }
                 }
 
-                Text { visible: raiz.aparatos.length > 0; text: "Tus aparatos enlazados"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1 }
+                Text { textFormat: Text.PlainText; visible: raiz.aparatos.length > 0; text: "Tus aparatos enlazados"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1 }
                 Repeater {
                     model: raiz.aparatos
                     Rectangle {
@@ -136,13 +137,14 @@ Item {
                             anchors.rightMargin: 8
                             spacing: 10
                             Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 5; color: modelData.conectado ? "#4ade80" : Qt.rgba(1, 1, 1, 0.25) }
-                            Text { Layout.fillWidth: true; text: modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                            Text { text: modelData.conectado ? "Conectado" : "Sin conexión"; color: Tema.tenue; font.pixelSize: 12 }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; text: modelData.conectado ? "Conectado" : "Sin conexión"; color: Tema.tenue; font.pixelSize: 12 }
                             Boton { text: "Quitar"; tipo: "fantasma"; onClicked: vp.remotoQuitar(modelData.id) }
                         }
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: raiz.aparatos.length === 0 && !raiz.pide
                     Layout.fillWidth: true
                     text: "Abre Vortex Player en tu cel, busca esta PC en «Conectar» y escribe el código que verás aquí."

@@ -25,6 +25,7 @@ Rectangle {
         color: raiz.peligro ? Tema.peligro : Tema.suave
     }
     Text {
+        textFormat: Text.PlainText
         x: 32
         anchors.verticalCenter: parent.verticalCenter
         text: raiz.texto
@@ -32,6 +33,7 @@ Rectangle {
         font.pixelSize: 13
     }
     Text {
+        textFormat: Text.PlainText
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter

@@ -23,7 +23,7 @@ normal() {
   cat >"$T/estado" <<'FIN'
 PACTL_OK=1 SINK=alsa_output.pci MUTE=no VOL=80 SRC=alsa_input.usb SRC_MUTE=no SRC_VOL=100
 RED=enabled CONEX=full DISPOSITIVO="ethernet:connected:Cable" WIFI=enabled
-BT_ACTIVO=1 USO=40 NTP=yes PACMAN_CORRE=0 FALLAS=""
+BT_ACTIVO=1 USO=40 NTP=yes PACMAN_CORRE=0 FALLAS="" CORTAR=""
 FIN
   echo 0 >"$T/sys/class/rfkill/rfkill0/soft"; echo 0 >"$T/sys/class/rfkill/rfkill0/hard"
   echo 0 >"$T/sys/class/rfkill/rfkill1/soft"; echo 0 >"$T/sys/class/rfkill/rfkill1/hard"
@@ -66,7 +66,8 @@ falso pgrep '((PACMAN_CORRE))'
 falso rfkill 'exit 0'
 falso pkexec 'exit 0'
 falso flatpak 'exit 0'
-falso sleep 'exit 0'
+# CORTAR=SEÑAL: la primera espera le manda esa señal a quien la llamó (como si se cerrara a medias)
+falso sleep '[[ -n "$CORTAR" && "$1" == 2 ]] && kill -"$CORTAR" "$PPID"; exit 0'
 
 # ss y systemd-analyze de mentira (4.0): lo que dicen sale de $T/ss y de $T/analyze-*
 cat >"$T/ss" <<F
@@ -102,6 +103,9 @@ jq -e 'type == "array"' >/dev/null <<<"$salida" && bien "JSON válido" || mal "J
 [[ "$(jq -r '.[] | select(.id == "sonido") | .detalle' <<<"$salida")" == *"Bocinas de prueba"* ]] &&
   bien "dice por dónde sale el sonido" || mal "detalle del sonido"
 
+normal; cambiar "DISPOSITIVO='wifi:connected:Casa\\: piso 2'"
+[[ "$(arreglar revisar | jq -r '.[] | select(.id == "internet") | .detalle')" == "Conectado a «Casa: piso 2»." ]] &&
+  bien "una red con «:» en el nombre se dice entera" || mal "nombre cortado: $(arreglar revisar | jq -r '.[] | select(.id == "internet") | .detalle')"
 normal; cambiar MUTE=yes
 [[ "$(estado_de sonido)" == "mal sonido" ]] && bien "sonido silenciado → Arreglar" || mal "silenciado: $(estado_de sonido)"
 normal; cambiar VOL=0
@@ -166,6 +170,10 @@ normal; cambiar PACTL_OK=0
 hizo sonido "systemctl --user restart wireplumber pipewire pipewire-pulse" && bien "sonido caído: reinicia PipeWire" || mal "reinicio pipewire"
 normal; hizo microfono "pactl set-source-mute @DEFAULT_SOURCE@ 0" && bien "micrófono: quita el silencio" || mal "micrófono"
 normal; hizo red "nmcli networking on" && bien "red: la apaga y la prende" || mal "red"
+for s in TERM HUP; do
+  normal; cambiar "CORTAR=$s"
+  hizo red "nmcli networking off" && grep -q "nmcli networking on" "$T/registro" && bien "red: cortada a medias ($s), la vuelve a prender" || mal "red cortada con $s: se quedó apagada"
+done
 normal; echo 1 >"$T/sys/class/rfkill/rfkill1/soft"
 hizo wifi "nmcli radio wifi on" && grep -q "rfkill unblock wlan" "$T/registro" && bien "Wi-Fi: lo desbloquea y lo enciende" || mal "wifi: $(cat "$T/registro")"
 normal; cambiar BT_ACTIVO=0

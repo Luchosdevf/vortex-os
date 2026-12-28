@@ -67,6 +67,7 @@ impl Grupo {
                 "actualizables",
                 "numActualizaciones",
                 "revisandoActualizaciones",
+                "actualizacionesFallo",
             ],
             Grupo::Ocupado => &["ocupado"],
             Grupo::Categorias => &["categorias"],
@@ -377,6 +378,7 @@ impl Datos {
             ("actualizables", json!([])),
             ("numActualizaciones", json!(0)),
             ("revisandoActualizaciones", json!(false)),
+            ("actualizacionesFallo", json!(false)),
             ("ocupado", json!(false)),
             ("categorias", json!([])),
             ("inicioEstado", json!("cargando")),
@@ -638,7 +640,8 @@ impl Datos {
                     return;
                 }
                 if pagina > 1 {
-                    // ya había apps a la vista: solo un aviso
+                    // ya había apps a la vista: solo un aviso. «Mostrar más» vuelve a pedir esta misma.
+                    d.pagina = pagina - 1;
                     d.poner(Grupo::Categoria, vec![("categoriaCargandoMas", json!(false))]);
                     d.avisar_error(&e);
                 } else {
@@ -815,12 +818,7 @@ impl Datos {
             move |_| {
                 // en el hilo: flatpak bloquea
                 let ids: Vec<String> = m.instaladas()?.into_iter().filter(|i| es_app(i)).collect();
-                // sin saberlo, se deja quitar (y flatpak dirá si no)
-                let sistema: HashSet<String> = ids
-                    .iter()
-                    .filter(|i| m.es_del_sistema(i).unwrap_or(false))
-                    .cloned()
-                    .collect();
+                let sistema = m.del_sistema(&ids);
                 Ok((ids, sistema))
             },
             |d, (ids, sistema)| {
@@ -834,7 +832,10 @@ impl Datos {
     fn refrescar_actualizaciones(&mut self) {
         self.poner(
             Grupo::Actualizaciones,
-            vec![("revisandoActualizaciones", json!(true))],
+            vec![
+                ("revisandoActualizaciones", json!(true)),
+                ("actualizacionesFallo", json!(false)),
+            ],
         );
         let m = self.motor.clone();
         self.lanzar(
@@ -845,11 +846,14 @@ impl Datos {
                 d.v.insert("revisandoActualizaciones".into(), json!(false));
                 d.reconstruir_listas();
             },
-            // sin red no se sabe: se deja lo anterior, sin molestar
+            // sin red no se sabe: se deja lo anterior, pero la página no dice «Todo está al día»
             |d, _| {
                 d.poner(
                     Grupo::Actualizaciones,
-                    vec![("revisandoActualizaciones", json!(false))],
+                    vec![
+                        ("revisandoActualizaciones", json!(false)),
+                        ("actualizacionesFallo", json!(true)),
+                    ],
                 )
             },
         );
@@ -1150,13 +1154,18 @@ impl Datos {
                 preparar_flatpak(&*m, &preparado)?;
                 match tipo {
                     "instalar" => m.instalar(&id, &aviso),
-                    "quitar" => m.quitar(&id, &aviso),
-                    _ => m.actualizar(std::slice::from_ref(&id), &aviso),
+                    "quitar" => m.quitar(&id, &aviso).map(|()| false),
+                    _ => m.actualizar(std::slice::from_ref(&id), &aviso).map(|()| false),
                 }
             },
-            move |d, ()| {
+            move |d, renombrada| {
                 d.quitar_estado(&id_ok);
-                if tipo == "instalar" && !d.ids_instaladas.contains(&id_ok) {
+                if renombrada {
+                    d.avisar(
+                        "Esta app cambió de nombre en Flathub: quedó instalada con el nuevo. La encuentras en «Instaladas»."
+                            .into(),
+                    );
+                } else if tipo == "instalar" && !d.ids_instaladas.contains(&id_ok) {
                     d.ids_instaladas.push(id_ok.clone());
                 } else if tipo == "quitar" {
                     d.ids_instaladas.retain(|i| *i != id_ok);

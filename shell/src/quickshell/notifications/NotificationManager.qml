@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Services.Notifications
 import "../"
 import "Texto.js" as Texto
+import "../reusables/Imagen.js" as Imagen
 
 Item {
     id: root
@@ -377,7 +378,7 @@ Item {
     // Los textos de un aviso, ya recortados, tal como van a los modelos.
     function datosDe(n) {
         let acciones = accionesDe(n);
-        let imagen = (n.image ? n.image.toString() : "") || (n.imagePath ? n.imagePath.toString() : "") || (n.appIcon ? n.appIcon.toString() : "");
+        let imagen = Imagen.segura((n.image ? n.image.toString() : "") || (n.imagePath ? n.imagePath.toString() : "") || (n.appIcon ? n.appIcon.toString() : ""));
         return {
             "summary":     n.summary !== "" ? Texto.recortar(n.summary, Texto.TOPE_TITULO) : "No Title",
             "body":        Texto.recortar(n.body, Texto.TOPE_CUERPO),

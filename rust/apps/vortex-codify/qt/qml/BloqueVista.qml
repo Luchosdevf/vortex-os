@@ -108,7 +108,7 @@ Column {
         color: "#141414"
         border.color: "#2a2a2a"
         Rectangle { x: 1; y: 1; width: 5; height: parent.height - 2; radius: 4; color: bv.colorCat }
-        Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "sino"; color: Tema.texto; font.pixelSize: 13; font.weight: Font.Medium }
+        Text { textFormat: Text.PlainText; x: 16; anchors.verticalCenter: parent.verticalCenter; text: "sino"; color: Tema.texto; font.pixelSize: 13; font.weight: Font.Medium }
     }
     Row {
         visible: bv.conSino

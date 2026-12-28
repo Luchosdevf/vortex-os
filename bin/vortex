@@ -131,7 +131,48 @@ aviso() { printf 'vortex: %s\n' "$*" >&2; }
 # 2.0.2: fondos_nuevos lo usaba sin que existiera (solo está en install/lib.sh) y, con set -e,
 # «vortex actualizar» se cortaba ahí antes de reconstruir el shell y los paquetes.
 bien() { printf 'vortex: %s\n' "$*"; }
+# guardar_en ARCHIVO <contenido: a un temporal y luego mv, para que un corte o el disco lleno no lo dejen
+# vacío ni a medias. Si es un enlace se escribe en su destino; conserva los permisos.
+guardar_en() {
+  local destino tmp
+  destino="$(readlink -f -- "$1")" && [[ ! -e "$destino" || -w "$destino" ]] &&
+    tmp="$(mktemp "${destino%/*}/.vortex-XXXXXX")" || return 1
+  { chmod --reference="$destino" "$tmp" 2>/dev/null || chmod 644 "$tmp"; } &&
+    cat >"$tmp" && [[ -s "$tmp" ]] && sync "$tmp" && mv -f -- "$tmp" "$destino" && return 0
+  rm -f -- "$tmp"
+  return 1
+}
+# cambiar_json ARCHIVO [opciones de jq…] FILTRO: cambia un JSON con guardar_en.
+cambiar_json() {
+  local f="$1" nuevo
+  shift
+  nuevo="$(jq "$@" <"$f")" && [[ -n "$nuevo" ]] && printf '%s\n' "$nuevo" | guardar_en "$f"
+}
+sin_guardar() { aviso "no pude guardar $1 (¿disco lleno?); quedó como estaba"; }
 
+# Textos de ventanas y avisos en el idioma de Ajustes o, sin él, del sistema (C y sin idioma: español).
+# txt CLAVE "en español" [nombre=valor…]. Sin el shell instalado o sin la clave, sale el español.
+txt() {
+  local clave="$1" texto="$2" idioma dir nuevo="" par
+  shift 2
+  dir="${SERPANTINUM_DIR:-/usr/share/serpantinum/src}/assets/languages"
+  [[ -d "$dir" ]] || dir="${VORTEX_DIR:-}/shell/src/assets/languages"
+  idioma="$(jq -r '.general.language // empty' "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" 2>/dev/null)" || idioma=""
+  [[ -n "$idioma" ]] || idioma="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+  case "$idioma" in
+    "" | C | C.* | POSIX) idioma=es ;;
+    zh_TW* | zh_HK* | zh_MO* | zh_tw) idioma=zh_tw ;;
+    uk*) idioma=ua ;;
+    *) idioma="${idioma%%[_.@]*}"; idioma="${idioma,,}" ;;
+  esac
+  if [[ "$idioma" != es ]]; then
+    [[ -f "$dir/$idioma.json" ]] || idioma=en
+    nuevo="$(jq -r --arg k "$clave" '.sistema[$k] // empty | strings' "$dir/$idioma.json" 2>/dev/null)" || nuevo=""
+    [[ -z "$nuevo" ]] || texto="$nuevo"
+  fi
+  for par; do texto="${texto//"{${par%%=*}}"/"${par#*=}"}"; done
+  printf '%s' "$texto"
+}
 notificar() { command -v notify-send >/dev/null && notify-send -a "Vortexine's OS" "$@" || true; }
 
 hypr() {
@@ -160,7 +201,7 @@ shell_qml_activo() {
 shell_ipc() { quickshell ipc -p "$(shell_qml_activo)" call "$@"; }
 
 # Monitores conectados (nombres de Hyprland).
-monitores() { hypr -j monitors 2>/dev/null | jq -r '.[].name'; }
+monitores() { hypr -j monitors 2>/dev/null | jq -r '.[].name' 2>/dev/null; }
 
 # Carpeta de fondos: la de los ajustes del shell o la de Vortex.
 carpeta_fondos() {
@@ -315,10 +356,10 @@ MANGO
         [[ -n "$app" ]] && flatpak override --user --env=MANGOHUD=1 "$app" 2>/dev/null
       done <<<"$flatpaks"
       if [[ -n "$flatpaks" ]] && ! flatpak info org.freedesktop.Platform.VulkanLayer.MangoHud >/dev/null 2>&1; then
-        notificar "Contador de FPS" "Para verlo en los juegos de Flatpak instala la capa de MangoHud: flatpak install flathub org.freedesktop.Platform.VulkanLayer.MangoHud"
+        notificar "$(txt fps_titulo "Contador de FPS")" "$(txt fps_flatpak "Para verlo en los juegos de Flatpak instala la capa de MangoHud: {cmd}" cmd="flatpak install flathub org.freedesktop.Platform.VulkanLayer.MangoHud")"
       fi
       if pgrep -u "$(id -u)" -x steam >/dev/null 2>&1; then
-        notificar "Contador de FPS" "Cierra y vuelve a abrir Steam para que salga en tus juegos (Shift derecho + F12 lo esconde)."
+        notificar "$(txt fps_titulo "Contador de FPS")" "$(txt fps_steam "Cierra y vuelve a abrir Steam para que salga en tus juegos (Shift derecho + F12 lo esconde).")"
       fi
       ;;
     off)
@@ -425,7 +466,8 @@ cmd_fondos_auto() {
 }
 
 # Los fondos que trae una versión nueva (Gargantua en la 1.7) se copian a Imágenes/Fondos una sola
-# vez: si después borras uno, no vuelve. Los de antes de la 1.7 ya los copió la instalación.
+# vez: si después borras uno, no vuelve. Los de antes de la 1.7 ya los copió la instalación. Si la copia
+# se corta (disco lleno) se quita el pedazo: si no, la próxima vez contaba como puesto.
 fondos_nuevos() {
   local vistos="$CONF/fondos-vistos" dir f
   dir="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Fondos"
@@ -434,8 +476,12 @@ fondos_nuevos() {
   for f in "$VORTEX_DIR"/config/fondos/*.{jpg,mp4}; do
     [[ -e "$f" ]] || continue
     grep -qxF "${f##*/}" "$vistos" && continue
-    mkdir -p "$dir" && { [[ -e "$dir/${f##*/}" ]] || cp "$f" "$dir/"; } &&
-      echo "${f##*/}" >>"$vistos" && bien "Fondo nuevo en $dir: ${f##*/}"
+    if [[ -e "$dir/${f##*/}" ]]; then
+      echo "${f##*/}" >>"$vistos" # ya lo tenías: no es nuevo
+    else
+      mkdir -p "$dir" && { cp "$f" "$dir/" || { rm -f -- "$dir/${f##*/}"; false; }; } &&
+        echo "${f##*/}" >>"$vistos" && bien "Fondo nuevo en $dir: ${f##*/}"
+    fi
   done
 }
 
@@ -445,7 +491,7 @@ cmd_fondo() {
     # El de Vortex primero (desde la 4.0, el negro con anillos); si no está, el primero de la carpeta.
     archivo="$(carpeta_fondos)/vortex-negro.jpg"
     [[ -f "$archivo" ]] || archivo="$(carpeta_fondos)/vortex-azul.jpg"
-    [[ -f "$archivo" ]] || archivo="$(find "$(carpeta_fondos)" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort | head -n1)"
+    [[ -f "$archivo" ]] || archivo="$(find "$(carpeta_fondos)" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort | head -n1)" || archivo=""
     [[ -n "$archivo" ]] || { aviso "no hay fondos en $(carpeta_fondos)"; exit 1; }
   fi
   [[ -f "$archivo" ]] || { aviso "no existe: $archivo"; exit 1; }
@@ -466,11 +512,12 @@ cmd_fondo_agregar() {
     archivos=("$@")
   else
     command -v zenity >/dev/null || { aviso "falta zenity (sudo pacman -S zenity)"; exit 1; }
-    local filtro="Videos e imágenes |" e
+    local filtro e
+    filtro="$(txt fondos_filtro "Videos e imágenes") |"
     for e in $FONDOS_EXT; do filtro+=" *.$e *.${e^^}"; done
     mapfile -t archivos < <(zenity --file-selection --multiple --separator=$'\n' \
-      --title="Agregar fondos (videos o imágenes)" --filename="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME")/" \
-      --file-filter="$filtro" --file-filter="Todos los archivos | *" 2>/dev/null)
+      --title="$(txt fondos_elegir "Agregar fondos (videos o imágenes)")" --filename="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME")/" \
+      --file-filter="$filtro" --file-filter="$(txt fondos_todos "Todos los archivos") | *" 2>/dev/null)
     ((${#archivos[@]})) || return 0
   fi
   dir="$(carpeta_fondos)"
@@ -488,13 +535,27 @@ cmd_fondo_agregar() {
       destino="$dir/$base.$ext"
       n=2
       while [[ -e "$destino" ]]; do destino="$dir/$base ($n).$ext"; ((n++)); done
-      cp -- "$f" "$destino" || { aviso "no pude copiar $f"; continue; }
+      # Con el disco lleno cp deja el archivo cortado: se quita, y se avisa (desde Super+W no hay terminal).
+      cp -- "$f" "$destino" || {
+        rm -f -- "$destino"
+        aviso "no pude copiar $f"
+        notificar -u critical "$(txt fondo_error "No se pudo agregar el fondo")" "$(txt fondo_error_c "{nombre}: revisa que haya espacio en el disco." nombre="${f##*/}")"
+        continue
+      }
     fi
     [[ -n "$primero" ]] || primero="$destino"
   done
   [[ -n "$primero" ]] || exit 1
   cmd_fondo "$primero"
-  notificar -i preferences-desktop-wallpaper "Fondo agregado" "${primero##*/} ya es tu fondo y quedó en ${dir/#$HOME/\~}."
+  notificar -i preferences-desktop-wallpaper "$(txt fondo_ok "Fondo agregado")" "$(txt fondo_ok_c "{nombre} ya es tu fondo y quedó en {carpeta}." nombre="${primero##*/}" carpeta="${dir/#$HOME/\~}")"
+}
+
+# El idioma de Ajustes y, sin él, el del sistema (C, como en el USB, cuenta como español).
+en_espanol() {
+  local idioma
+  idioma="$(jq -r '.general.language // empty' "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" 2>/dev/null)"
+  [[ -n "$idioma" ]] || idioma="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+  [[ -z "$idioma" || "$idioma" == es* || "$idioma" == C* || "$idioma" == POSIX ]]
 }
 
 # 1.7.7: una sola vez por usuario, al entrar, un aviso de dónde están los atajos (Super+F1, la hoja de
@@ -505,9 +566,12 @@ aviso_atajos() {
   [[ -e "$marca" ]] && return 0
   command -v notify-send >/dev/null || return 0
   mkdir -p "$ESTADO" && : >"$marca" || return 0
+  local titulo cuerpo
+  titulo="$(txt atajos "Atajos de teclado")"
+  cuerpo="$(txt atajos_c "Super + F1 muestra todos los atajos. Super solo (tócala y suéltala) abre las apps.")"
   # shellcheck disable=SC2016
   setsid bash -c 'for _ in $(seq 1 30); do sleep 2; notify-send -a "Vortexine'"'"'s OS" -i preferences-desktop-keyboard-shortcuts "$1" "$2" 2>/dev/null && exit 0; done' \
-    _ "Atajos de teclado" "Super + F1 muestra todos los atajos. Super solo (tócala y suéltala) abre las apps." \
+    _ "$titulo" "$cuerpo" \
     </dev/null >/dev/null 2>&1 &
 }
 
@@ -590,7 +654,7 @@ cmd_modo_juego() {
         setsid systemd-run --user --scope --quiet --collect -- \
           "$VORTEX_DIR/bin/vortex-clips" servicio >/dev/null 2>&1 </dev/null &
       fi
-      notificar -t 2000 "Modo juego activado" "Efectos apagados mientras juegas"
+      notificar -t 2000 "$(txt juego_on "Modo juego activado")" "$(txt juego_on_c "Efectos apagados mientras juegas")"
       # 4.0: con la partida en marcha los avisos normales no salen encima del juego (se guardan en el panel de
       # avisos; solo los urgentes se muestran).
       shell_ipc notificaciones jugando true >/dev/null 2>&1 || true
@@ -616,7 +680,7 @@ cmd_modo_juego() {
       # Vortex 1.10: el resumen de la partida (cuánto jugaste, FPS y temperaturas) en vez del aviso
       # de siempre; en una partida de menos de 2 min no hay resumen y sale el aviso normal
       [[ -n "$("$VORTEX_DIR/bin/vortex-partida" terminar 2>/dev/null)" ]] ||
-        notificar -t 2000 "Modo juego desactivado"
+        notificar -t 2000 "$(txt juego_off "Modo juego desactivado")"
       ;;
     alternar)
       if [[ -f "$marca" ]]; then cmd_modo_juego off; else cmd_modo_juego on; fi
@@ -678,10 +742,10 @@ cmd_modo_ia() {
       touch "$marca"
       if ((!callado)); then
         if [[ -n "$programa" ]]; then
-          notificar -t 4000 -i applications-science "Modo IA: le di la gráfica a $programa" \
-            "Apagué los efectos y el fondo animado mientras trabaja; al terminar vuelven solos."
+          notificar -t 4000 -i applications-science "$(txt ia_grafica "Modo IA: le di la gráfica a {programa}" programa="$programa")" \
+            "$(txt ia_grafica_c "Apagué los efectos y el fondo animado mientras trabaja; al terminar vuelven solos.")"
         else
-          notificar -t 4000 -i applications-science "Modo IA activado" "Efectos y fondo animado en pausa mientras la IA trabaja."
+          notificar -t 4000 -i applications-science "$(txt ia_on "Modo IA activado")" "$(txt ia_on_c "Efectos y fondo animado en pausa mientras la IA trabaja.")"
         fi
       fi
       ;;
@@ -841,7 +905,7 @@ cmd_claude_instalar() {
     if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" && -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/bus" ]]; then
       export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR:-/run/user/$UID}/bus"
     fi
-    notificar -t 10000 "Claude está listo" "Presiona Super+A. Toca Espacio para hablarle con el micrófono."
+    notificar -t 10000 "$(txt claude_listo "Claude está listo")" "$(txt claude_listo_c "Presiona Super+A. Toca Espacio para hablarle con el micrófono.")"
   else
     echo "Claude está listo: Super+A (o «vortex claude») lo abre."
   fi
@@ -856,9 +920,9 @@ cmd_windows() {
     exec systemctl reboot --boot-loader-entry=auto-windows
   fi
   local n
-  n="$(efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\}[[:space:]]*Windows Boot Manager.*/\1/p' | head -n 1)"
+  n="$(efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\{0,1\}[[:space:]]*Windows Boot Manager.*/\1/p' | head -n 1)" || n=""   # con BIOS efibootmgr falla: se dice, no se sale callado
   if [[ -z "$n" ]]; then
-    notificar "Windows" "No encontré Windows en el arranque de esta PC."
+    notificar "Windows" "$(txt windows_no "No encontré Windows en el arranque de esta PC.")"
     aviso "no encontré Windows en el arranque de esta PC"
     exit 1
   fi
@@ -880,11 +944,11 @@ cmd_claude() {
   case "${1:-}" in
     activar)
       rm -f "$CONF/claude-apagado"
-      notificar "Activando Claude" "Se está instalando para tu usuario (necesita internet)…"
+      notificar "$(txt claude_activando "Activando Claude")" "$(txt claude_activando_c "Se está instalando para tu usuario (necesita internet)…")"
       if (cmd_claude_instalar); then
-        notificar -t 15000 "Claude activado" "Super+A lo abre. La primera vez te pide iniciar sesión con tu cuenta de Claude."
+        notificar -t 15000 "$(txt claude_activado "Claude activado")" "$(txt claude_activado_c "Super+A lo abre. La primera vez te pide iniciar sesión con tu cuenta de Claude.")"
       else
-        notificar -u critical "No pude activar Claude" "Revisa tu conexión a internet y vuelve a intentarlo desde Ajustes."
+        notificar -u critical "$(txt claude_fallo "No pude activar Claude")" "$(txt claude_fallo_c "Revisa tu conexión a internet y vuelve a intentarlo desde Ajustes.")"
         exit 1
       fi
       ;;
@@ -893,7 +957,7 @@ cmd_claude() {
       # Sin el servidor MCP «vortex», Claude Code (si lo usas aparte) ya no ve tu pantalla.
       local c
       c="$(command -v claude || echo "$HOME/.local/bin/claude")"
-      [[ -x "$c" ]] && "$c" mcp remove --scope user vortex >/dev/null 2>&1
+      [[ -x "$c" ]] && "$c" mcp remove --scope user vortex >/dev/null 2>&1 || true
       rm -f "$ESTADO/claude-listo"
       echo "Claude desactivado: Super+A ya no lo abre y no puede ver tu pantalla."
       ;;
@@ -915,7 +979,7 @@ cmd_claude() {
     # clic, escribir, bajar, subir, borrar); con «todo», también cuando solo mira (leer, consola, red…).
     avisos)
       case "${2:-}" in
-        todo | cambios) mkdir -p "$CONF"; echo "$2" >"$CONF/claude-avisos"
+        todo | cambios) mkdir -p "$CONF"; echo "$2" | guardar_en "$CONF/claude-avisos" || { sin_guardar "la elección"; exit 1; }
           if [[ $2 == todo ]]; then echo "Te aviso cada vez que Claude mire o haga algo en su navegador o sus archivos."
           else echo "Te aviso solo cuando Claude cambie algo (abrir, clic, escribir, bajar, subir, borrar)."; fi ;;
         "") cat "$CONF/claude-avisos" 2>/dev/null || echo cambios ;;
@@ -928,7 +992,7 @@ cmd_claude() {
       shift
       case "${1:-abrir}" in
         cerrar | estado) exec "$(ruta_vortex_mcp)" navegador "$1" ;;
-        abrir) shift; exec "$(ruta_vortex_mcp)" navegador abrir "$@" ;;
+        abrir) [[ $# == 0 ]] || shift; exec "$(ruta_vortex_mcp)" navegador abrir "$@" ;;
         *) exec "$(ruta_vortex_mcp)" navegador abrir "$@" ;;
       esac
       ;;
@@ -938,18 +1002,18 @@ cmd_claude() {
       export PATH="$HOME/.local/bin:$PATH"
       command -v claude >/dev/null 2>&1 || cmd_claude_instalar || exit 1
       if claude auth status >/dev/null 2>&1; then
-        notificar "Claude" "Ya tienes la sesión iniciada: no hace falta nada más."
+        notificar "Claude" "$(txt claude_sesion "Ya tienes la sesión iniciada: no hace falta nada más.")"
         exit 0
       fi
       local guion='claude auth login && { echo; echo "Listo: sesión iniciada. Esta ventana se cierra sola."; sleep 3; } || { echo; read -rp "No se pudo iniciar sesión. Enter para cerrar."; }'
-      exec "${TERMINAL:-kitty}" --title "Iniciar sesión en Claude" bash -lc "$guion"
+      exec "${TERMINAL:-kitty}" --title "$(txt claude_entrar "Iniciar sesión en Claude")" bash -lc "$guion"
       ;;
     estado)
       if [[ -f "$pausa" ]]; then echo "en pausa"; else echo "con acceso (te avisa cada vez que mira)"; fi
       ;;
     "")
       if ! claude_activado; then
-        notificar -t 12000 "Claude está apagado" "Actívalo en Ajustes → General → Claude. Necesitas una cuenta de Claude."
+        notificar -t 12000 "$(txt claude_apagado "Claude está apagado")" "$(txt claude_apagado_c "Actívalo en Ajustes → General → Claude. Necesitas una cuenta de Claude.")"
         echo "Claude está apagado: actívalo en Ajustes → General → Claude, o con «vortex claude activar»."
         exit 0
       fi
@@ -1004,18 +1068,41 @@ java_xmx_gb() {
   fi
 }
 
+# respaldar ARCHIVO: copia a ARCHIVO.antes-de-vortex, que es el de antes de la primera vez y no se vuelve a pisar
+# (repetirlo lo cambiaba por el ya modificado); lo que tengas después va con fecha. Si no cabe, no deja uno cortado.
+respaldar() {
+  local a="$1.antes-de-vortex"
+  if [[ -s "$a" ]]; then
+    cmp -s -- "$1" "$a" && return 0
+    a+="-$(date +%Y%m%d-%H%M%S)"
+  fi
+  cp -a -- "$1" "$1.vortex-tmp" 2>/dev/null && mv -f -- "$1.vortex-tmp" "$a" && return 0
+  rm -f -- "$1.vortex-tmp"
+  return 1
+}
+# poner_claves ARCHIVO CLAVE=VALOR...: cambia esas líneas (o las agrega) y guarda todo de una vez.
+poner_claves() {
+  local f="$1"
+  shift
+  CLAVES="$(printf '%s\n' "$@")" awk '
+    BEGIN { n = split(ENVIRON["CLAVES"], l, "\n"); for (i = 1; i <= n; i++) { k = l[i]; sub(/=.*/, "=", k); clave[i] = k } }
+    { for (i = 1; i <= n; i++) if (index($0, clave[i]) == 1) { $0 = l[i]; puesta[i] = 1 } print }
+    END { for (i = 1; i <= n; i++) if (!puesta[i]) print l[i] }' "$f" | guardar_en "$f" 2>/dev/null
+}
+
 cmd_java() {
   case "${1:-}" in
     "")
       local xmx
       xmx="$(java_xmx_gb)"
-      echo "Java: $(java -version 2>&1 | head -n1)"
+      if command -v java >/dev/null; then echo "Java: $(java -version 2>&1 | head -n1)"
+      else echo "Java: no está instalado (Prism Launcher y la mayoría traen el suyo)"; fi
       echo "Memoria sugerida para tu RAM: -Xmx${xmx}G (cámbiala con VORTEX_JAVA_XMX=<GB>)"
       echo "Argumentos para jugar: -Xmx${xmx}G $JAVA_JUEGOS"
       echo "Aplícalos a tus launchers de Minecraft con: vortex java aplicar"
       ;;
     aplicar)
-      local hecho=0 f xmx args
+      local hecho=0 fallo=0 f xmx args
       xmx="$(java_xmx_gb)"
       # Vortex: los launchers que guardan -Xmx dentro de los argumentos (oficial,
       # TLauncher) lo pierden al reemplazarlos: va incluido. Si el launcher pone su
@@ -1024,45 +1111,44 @@ cmd_java() {
       # TLauncher
       f="$HOME/.tlauncher/tlauncher-2.0.properties"
       if [[ -f "$f" ]]; then
-        cp -a "$f" "$f.antes-de-vortex"
-        if grep -q '^minecraft.javaargs=' "$f"; then
-          sed -i "s|^minecraft.javaargs=.*|minecraft.javaargs=$args|" "$f"
+        if respaldar "$f" && poner_claves "$f" "minecraft.javaargs=$args"; then
+          echo "TLauncher: listo (respaldo en ${f##*/}.antes-de-vortex)"
         else
-          printf 'minecraft.javaargs=%s\n' "$args" >>"$f"
+          aviso "TLauncher: no pude guardar los cambios (revisa que haya espacio en el disco y vuelve a correrlo)"
+          fallo=1
         fi
-        echo "TLauncher: listo (respaldo en ${f##*/}.antes-de-vortex)"; hecho=1
+        hecho=1
       fi
       # Launcher oficial (y los que usan su formato): cada perfil lleva sus argumentos.
       f="$HOME/.minecraft/launcher_profiles.json"
       if [[ -f "$f" ]] && jq -e '.profiles' "$f" >/dev/null 2>&1; then
-        cp -a "$f" "$f.antes-de-vortex"
-        jq --arg a "$args" '.profiles |= map_values(.javaArgs = $a)' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
-        echo "Launcher oficial: listo (respaldo en ${f##*/}.antes-de-vortex)"; hecho=1
+        if respaldar "$f" && jq --arg a "$args" '.profiles |= map_values(.javaArgs = $a)' "$f" >"$f.tmp" && mv "$f.tmp" "$f"; then
+          echo "Launcher oficial: listo (respaldo en ${f##*/}.antes-de-vortex)"
+        else
+          rm -f "$f.tmp" 2>/dev/null || true
+          aviso "Launcher oficial: no pude guardar los cambios (revisa que haya espacio en el disco y vuelve a correrlo)"
+          fallo=1
+        fi
+        hecho=1
       fi
       # Prism Launcher
       f="$HOME/.local/share/PrismLauncher/prismlauncher.cfg"
       if [[ -f "$f" ]]; then
-        cp -a "$f" "$f.antes-de-vortex"
-        if grep -q '^JvmArgs=' "$f"; then
-          sed -i "s|^JvmArgs=.*|JvmArgs=$JAVA_JUEGOS|" "$f"
-        else
-          printf 'JvmArgs=%s\n' "$JAVA_JUEGOS" >>"$f"
-        fi
         # Vortex: Prism pasa su propio -Xmx desde MaxMemAlloc (en MB): se ajusta ahí.
-        if grep -q '^MaxMemAlloc=' "$f"; then
-          sed -i "s|^MaxMemAlloc=.*|MaxMemAlloc=$((xmx * 1024))|" "$f"
-        else
-          printf 'MaxMemAlloc=%s\n' "$((xmx * 1024))" >>"$f"
-        fi
+        local claves=("JvmArgs=$JAVA_JUEGOS" "MaxMemAlloc=$((xmx * 1024))") minimo
         # Un mínimo mayor que el nuevo máximo haría fallar el arranque de la JVM.
-        local minimo
         minimo="$(sed -n 's/^MinMemAlloc=//p' "$f" | head -n1)"
-        if [[ "$minimo" =~ ^[0-9]+$ ]] && ((minimo > xmx * 1024)); then
-          sed -i "s|^MinMemAlloc=.*|MinMemAlloc=512|" "$f"
+        [[ "$minimo" =~ ^[0-9]+$ ]] && ((minimo > xmx * 1024)) && claves+=("MinMemAlloc=512")
+        if respaldar "$f" && poner_claves "$f" "${claves[@]}"; then
+          echo "Prism Launcher: listo (respaldo en ${f##*/}.antes-de-vortex)"
+        else
+          aviso "Prism Launcher: no pude guardar los cambios (revisa que haya espacio en el disco y vuelve a correrlo)"
+          fallo=1
         fi
-        echo "Prism Launcher: listo (respaldo en ${f##*/}.antes-de-vortex)"; hecho=1
+        hecho=1
       fi
       ((hecho)) || echo "No encontré launchers de Minecraft todavía. Cuando instales uno, corre otra vez: vortex java aplicar"
+      ((fallo == 0)) || exit 1
       ;;
     *) aviso "usa: vortex java [aplicar]"; exit 1 ;;
   esac
@@ -1075,20 +1161,27 @@ cmd_java() {
 COMANDOS_VORTEX=(vortex vortex-bench vortex-mcp vortex-gestor vortex-otaku vortex-pantallas vortex-limpiar vortex-captura vortex-usb vortex-texto vortex-arreglar vortex-onedrive vortex-restore vortex-mods vortex-clips vortex-partida vortex-camara vortex-exe vortex-tareas vortex-enlace vortex-pdf vortex-reporte vortex-memoria vortex-disco vortex-sesiones vortex-guardados vortex-ia vortex-qr vortex-dictar vortex-bt-agente vortex-android vortex-cerrar-app vortex-firmar vortex-terminal)
 
 instalar_comandos() {
-  local destino="${VORTEX_BIN_DESTINO:-/usr/local/bin}" c
+  local destino="${VORTEX_BIN_DESTINO:-/usr/local/bin}" c viejos=0
   for c in "${COMANDOS_VORTEX[@]}"; do
     [[ -s "$VORTEX_DIR/bin/$c" ]] || continue
     if cmp -s "$VORTEX_DIR/bin/$c" "$destino/$c"; then continue; fi
     # Se copia al lado y se cambia de un jalón: un vortex que se esté ejecutando sigue con el suyo, y un apagón a
     # la mitad no deja el comando vacío (pasó con vortex-restore).
     { sudo install -Dm755 "$VORTEX_DIR/bin/$c" "$destino/.$c.nuevo" && asentar "$destino" &&
-      sudo mv -f "$destino/.$c.nuevo" "$destino/$c"; } \
-      || aviso "no pude actualizar $destino/$c (a mano: sudo install -Dm755 $VORTEX_DIR/bin/$c $destino/$c)"
+      sudo mv -f "$destino/.$c.nuevo" "$destino/$c"; } || {
+      aviso "no pude actualizar $destino/$c (a mano: sudo install -Dm755 $VORTEX_DIR/bin/$c $destino/$c)"
+      # Con los programas nuevos y un comando de antes no puede decir que salió bien.
+      viejos=1
+    }
     # El gestor siempre está corriendo: sin esto, lo nuevo no llega hasta volver a entrar.
     if [[ "$c" == vortex-gestor && -z "${VORTEX_BIN_DESTINO:-}" ]]; then
       systemctl --user try-restart vortex-gestor.service >/dev/null 2>&1 || true
     fi
   done
+  ((viejos)) || return 0
+  # Con los programas nuevos y un comando de antes no puede decir que salió bien.
+  FALLO=1
+  pendiente "algunos comandos de Vortexine's se quedaron en la versión de antes" "revisa que haya lugar en el disco y vuelve a correr «vortex actualizar»"
 }
 
 # Versión (pkgver-pkgrel) de un PKGBUILD de packaging/, sin ejecutarlo.
@@ -1113,6 +1206,12 @@ version_sistema() {
     local origen="$VORTEX_DIR/iso/airootfs/etc/pacman.d/hooks/98-vortex-os-release.hook"
     [[ -f "$origen" ]] && ! cmp -s "$origen" "$hook" && sudo install -Dm644 "$origen" "$hook"
     sudo /usr/local/bin/vortex-os-release || true
+  fi
+  # Secure Boot ya preparado en esta PC: el hook que firma el kernel antes de que llegue a /boot.
+  local antes="$VORTEX_DIR/iso/airootfs/etc/pacman.d/hooks/80-vortex-firmar-antes.hook"
+  if [[ -d "$RAIZ/etc/vortex/secureboot" && -f "$antes" ]] &&
+    ! cmp -s "$antes" "$RAIZ/etc/pacman.d/hooks/80-vortex-firmar-antes.hook"; then
+    sudo install -Dm644 "$antes" "$RAIZ/etc/pacman.d/hooks/80-vortex-firmar-antes.hook" || true
   fi
 }
 
@@ -1353,8 +1452,8 @@ revisar_cambios_locales() {
   fi
   d="$(apartar_cambios "$cambios" "$adelante")" || { aviso "no pude guardar tus cambios: no toqué nada"; return 1; }
   echo "Listo: tus cambios quedaron en ${d/#"$HOME"/\~} (ahí está cómo recuperarlos)."
-  notificar -i document-save "Guardé tus cambios de Vortexine's" \
-    "Eran distintos de la versión oficial y chocaban con la actualización. Están en ${d/#"$HOME"/\~}"
+  notificar -i document-save "$(txt cambios "Guardé tus cambios de Vortexine's")" \
+    "$(txt cambios_c "Eran distintos de la versión oficial y chocaban con la actualización. Están en {carpeta}" carpeta="${d/#"$HOME"/\~}")"
 }
 
 # Los paquetes instalados con archivos cambiados: se guardan esos archivos y se reinstala el paquete
@@ -1446,6 +1545,12 @@ nvidia_desfasado() {
 reiniciar_shell() {
   recargar_hyprland_si_fallo
   pgrep -u "$(id -u)" -x quickshell >/dev/null 2>&1 && hypr_corriendo || return 0
+  # Lo que el shell no pudo guardar (disco lleno) solo está en su memoria: reiniciarlo lo borraría.
+  if [[ -e "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/serpantinum/sin-guardar" ]]; then
+    printf 'vortex: %s\n' "no reinicié el shell: tiene cambios que no se pudieron guardar (¿disco lleno?) y se perderían." \
+      "libera espacio, espera medio minuto y corre «vortex reiniciar-shell»."
+    return 0
+  fi
   # El shell que ya corre trae cargado el driver viejo y sigue usando la tarjeta: se queda hasta reiniciar la PC.
   local nv
   if nv="$(nvidia_desfasado)"; then
@@ -1468,6 +1573,27 @@ reiniciar_shell() {
 local c = (type(a) == "table" and a.comando_shell) and a.comando_shell() or "serpantinumd start"
 hl.dispatch(hl.dsp.exec_cmd("serpantinum kill; sleep .1; '"$previo"'" .. c))' >/dev/null 2>&1 &&
     printf 'vortex: %s\n' "reinicié el shell para que cargue lo nuevo" || true
+}
+
+# El de «vortex actualizar»: con la pantalla bloqueada, reiniciar el shell se lleva el bloqueo y Hyprland enseña
+# «the lockscreen app died» hasta que el shell nuevo vuelve a bloquear (pasaba en el primer inicio: se bloqueaba
+# solo a media actualización). Mejor en cuanto la desbloqueas. A mano, «vortex reiniciar-shell» no espera: es como
+# se arregla un bloqueo trabado desde otra terminal.
+shell_bloqueado() { [[ -e "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/serpantinum/lock/locked" ]] && pgrep -u "$(id -u)" -x quickshell >/dev/null 2>&1; }
+reiniciar_shell_actualizado() {
+  shell_bloqueado || { reiniciar_shell; return 0; }
+  bien "la pantalla está bloqueada: el shell se reinicia en cuanto la desbloquees"
+  setsid -f "$VORTEX_DIR/bin/vortex" reiniciar-shell --al-desbloquear </dev/null >/dev/null 2>&1 || true
+}
+reiniciar_al_desbloquear() {
+  local antes
+  antes="$(pgrep -u "$(id -u)" -x quickshell | head -n1)"
+  while shell_bloqueado; do sleep "${VORTEX_ESPERA_BLOQUEO:-2}"; done
+  # Si mientras tanto el shell ya se reinició (o se cerró la sesión), no hay nada que hacer.
+  [[ -n "$antes" && "$(pgrep -u "$(id -u)" -x quickshell | head -n1)" == "$antes" ]] || return 0
+  sleep "${VORTEX_ESPERA_BLOQUEO:-2}"   # que termine la animación de entrar
+  reiniciar_shell
+  "$VORTEX_DIR/bin/vortex" novedades mostrar --tras-actualizar || true
 }
 
 # Perfiles de rendimiento (3.3): cuánto se gasta en verse bonito. Ultra es lo de siempre y no deja archivo.
@@ -1495,10 +1621,11 @@ cmd_daltonismo() {
   esac
   [[ -z "$ruta" || -f "$ruta" ]] || { aviso "falta $ruta (corre «vortex actualizar»)"; exit 1; }
   mkdir -p "$CONF"
-  if [[ "$modo" == no ]]; then rm -f "$DALTONISMO"; else printf '%s\n' "$modo" >"$DALTONISMO"; fi
+  if [[ "$modo" == no ]]; then rm -f "$DALTONISMO"
+  else printf '%s\n' "$modo" | guardar_en "$DALTONISMO" || { sin_guardar "$DALTONISMO"; exit 1; }; fi
   ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json"
   if [[ -s "$ajustes" ]] && nuevos="$(jq --arg m "$modo" '.accesibilidad.daltonismo = $m' "$ajustes" 2>/dev/null)"; then
-    printf '%s\n' "$nuevos" >"$ajustes"
+    printf '%s\n' "$nuevos" | guardar_en "$ajustes" || { sin_guardar "$ajustes"; exit 1; }
   fi
   if hypr_corriendo; then
     hyprctl eval "hl.config({ decoration = { screen_shader = \"$ruta\" } })" >/dev/null 2>&1 ||
@@ -1524,9 +1651,9 @@ perfil_segun_ram() {
   [[ -e "$RENDIMIENTO" ]] && return 0
   ram="${VORTEX_RAM_MB:-$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)}"
   ((ram > 0 && ram < 6000)) || return 0
-  cmd_rendimiento bajo >/dev/null
-  notificar -i speedometer "Puse el perfil ligero" \
-    "Tu PC tiene $(((ram + 512) / 1024)) GB de RAM: con menos efectos va más fluida. Lo cambias en Ajustes → Pantalla → Rendimiento."
+  cmd_rendimiento bajo >/dev/null || { rm -f "$marca"; return 1; } # otra vez la próxima
+  notificar -i speedometer "$(txt ligero "Puse el perfil ligero")" \
+    "$(txt ligero_c "Tu PC tiene {gb} GB de RAM: con menos efectos va más fluida. Lo cambias en Ajustes → Pantalla → Rendimiento." gb="$(((ram + 512) / 1024))")"
 }
 
 cmd_rendimiento() {
@@ -1539,15 +1666,16 @@ cmd_rendimiento() {
     *) aviso "usa: vortex rendimiento [estado|ultra|alto|medio|bajo]"; exit 1 ;;
   esac
   mkdir -p "$CONF"
-  if [[ "$nuevo" == ultra ]]; then rm -f "$RENDIMIENTO"; else printf '%s\n' "$nuevo" >"$RENDIMIENTO"; fi
-  # En el mismo archivo, no con mv: el shell vigila ese archivo y con mv deja de ver los cambios.
+  # Con mv el shell lo sigue viendo (probado con quickshell 0.3.2, también si es un enlace).
   ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json"
   if [[ -s "$ajustes" ]] && nuevos="$(jq --arg p "$nuevo" '.rendimiento = $p' "$ajustes" 2>/dev/null)"; then
-    printf '%s\n' "$nuevos" >"$ajustes"
+    printf '%s\n' "$nuevos" | guardar_en "$ajustes" || { sin_guardar "$ajustes"; return 1; }
   elif [[ ! -s "$ajustes" ]]; then
     mkdir -p "${ajustes%/*}"
-    printf '{\n  "rendimiento": "%s"\n}\n' "$nuevo" >"$ajustes"
+    printf '{\n  "rendimiento": "%s"\n}\n' "$nuevo" | guardar_en "$ajustes" || { sin_guardar "$ajustes"; return 1; }
   fi
+  if [[ "$nuevo" == ultra ]]; then rm -f "$RENDIMIENTO"
+  else printf '%s\n' "$nuevo" | guardar_en "$RENDIMIENTO" || { sin_guardar "$RENDIMIENTO"; return 1; }; fi
   [[ "$nuevo" == "$antes" ]] && { echo "$nuevo"; return 0; }
   if hypr_corriendo; then
     hypr reload >/dev/null 2>&1 || true
@@ -1613,24 +1741,25 @@ barras_titulo() {
 # las minimizadas, que vuelven al picarles) y las fijadas (clic derecho → Fijar en el dock). Se esconde y
 # sale al bajar el mouse; si la barra del shell está abajo, sale encima de ella. Lo que tenía el dock se
 # guarda en ~/.config/vortex/dock-mosaico.json y vuelve al regresar a mosaico; mientras ese archivo exista
-# no se vuelve a tocar (lo que la persona cambie del dock en kde se queda). settings.json se escribe en el
-# mismo archivo (como en vortex-otaku): el shell lo vigila y, si se reemplaza, ya no se entera.
+# no se vuelve a tocar (lo que la persona cambie del dock en kde se queda).
 dock_ventanas() {
-  local ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" guardado="$CONF/dock-mosaico.json" tmp
+  local ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" guardado="$CONF/dock-mosaico.json" previo
   [[ -f "$ajustes" ]] || return 0
-  tmp="$(mktemp "$(dirname "$ajustes")/.settings_vortex_XXXXXX")" || return 0
   if [[ "$1" == kde ]]; then
-    [[ -f "$guardado" ]] && { rm -f "$tmp"; return 0; }
-    jq '.dock // null' "$ajustes" >"$guardado" 2>/dev/null || { rm -f "$guardado" "$tmp"; return 0; }
-    jq '.dock = ((.dock // {}) + {enabled: true, position: "bottom", showRunningApps: true, runningScope: "auto",
-        autohide: true, smartAutohide: false, exclusive: false})' "$ajustes" >"$tmp" 2>/dev/null
+    [[ -f "$guardado" ]] && return 0
+    previo="$(jq '.dock // null' "$ajustes" 2>/dev/null)" || return 0
+    # shellcheck disable=SC2015
+    printf '%s\n' "$previo" | guardar_en "$guardado" &&
+      cambiar_json "$ajustes" '.dock = ((.dock // {}) + {enabled: true, position: "bottom", showRunningApps: true, runningScope: "auto",
+        autohide: true, smartAutohide: false, exclusive: false})' && return 0
+    rm -f "$guardado"
   else
-    [[ -f "$guardado" ]] || { rm -f "$tmp"; return 0; }
-    jq --slurpfile previo "$guardado" 'if $previo[0] == null then del(.dock) else .dock = $previo[0] end' \
-      "$ajustes" >"$tmp" 2>/dev/null && rm -f "$guardado"
+    [[ -f "$guardado" ]] || return 0
+    cambiar_json "$ajustes" --slurpfile previo "$guardado" 'if $previo[0] == null then del(.dock) else .dock = $previo[0] end' &&
+      { rm -f "$guardado"; return 0; }
   fi
-  [[ -s "$tmp" ]] && cat "$tmp" >"$ajustes"
-  rm -f "$tmp"
+  sin_guardar "el dock en $ajustes"
+  return 1
 }
 
 # Rediseño «Mezcla» (Vortex Shell sobre Serpantinum 2.5): una sola vez, la barra pasa a islas (estilo
@@ -1640,22 +1769,36 @@ dock_ventanas() {
 # no se vuelve a tocar: lo que la persona cambie en Ajustes se queda.
 diseno_mezcla() {
   local ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" marca="$CONF/diseno-mezcla"
-  local tema="$VORTEX_DIR/shell/src/assets/themes/Obsidian.json" tmp
+  local tema="$VORTEX_DIR/shell/src/assets/themes/Obsidian.json" previo
   [[ -f "$ajustes" && -f "$tema" && ! -e "$marca" ]] || return 0
   mkdir -p "$CONF"
+  # Una parte con un tipo equivocado (editada a mano: "theme": "oscuro") se quita y queda la de fábrica; antes
+  # jq fallaba al combinarla y se le echaba la culpa al disco.
+  if jq -e 'any(.bar, .theme, .dock, .launcher; . != null and type != "object")' "$ajustes" >/dev/null 2>&1; then
+    cambiar_json "$ajustes" 'reduce ("bar", "theme", "dock", "launcher") as $k (.;
+        if .[$k] != null and (.[$k] | type) != "object" then del(.[$k]) else . end)' || { sin_guardar "$ajustes"; return 1; }
+  fi
+  # Una instalación que ya nació con el diseño nuevo (la semilla trae titleFont) no tiene la marca: sin esto, su
+  # primera actualización le regresaba la barra, el tema y la letra que hubiera cambiado. «pedido» = lo pidió.
+  if [[ "${1:-}" != pedido ]] && jq -e '.theme.titleFont != null' "$ajustes" >/dev/null 2>&1; then
+    touch "$marca"
+    apps_mezcla
+    return 0
+  fi
   # Si ya está puesto (se corrió «vortex diseno mezcla» dos veces), el respaldo de antes no se pisa.
   if [[ "$(diseno_actual)" != mezcla ]]; then
-    jq '{bar: (.bar // null), theme: (.theme // null), dock: (.dock // null), launcher: (.launcher // null)}' "$ajustes" >"$CONF/ajustes-antes-mezcla.json" 2>/dev/null || return 0
+    previo="$(jq '{bar: (.bar // null), theme: (.theme // null), dock: (.dock // null), launcher: (.launcher // null)}' "$ajustes" 2>/dev/null)" &&
+      [[ -n "$previo" ]] || { aviso "no pude leer $ajustes; no cambié el diseño"; return 1; }
+    printf '%s\n' "$previo" | guardar_en "$CONF/ajustes-antes-mezcla.json" || { sin_guardar "el respaldo del diseño"; return 1; }
   fi
-  tmp="$(mktemp "$(dirname "$ajustes")/.settings_vortex_XXXXXX")" || return 0
   # Las apps fijadas que trae Serpantinum 2.5 (Kitty y Ski) sacaban un dock en el mosaico: fuera, si son esas.
-  jq --slurpfile o "$tema" '.bar = ((.bar // {}) + {style: "modular"})
+  cambiar_json "$ajustes" --slurpfile o "$tema" '.bar = ((.bar // {}) + {style: "modular"})
       | .theme = ((.theme // {}) + {activePreset: "Obsidian", matugen: false, colors: $o[0].colors, fontFamily: "Inter", titleFont: "Unbounded"})
-      | if ((.dock.apps // []) | map(.desktop_id // "") | sort) == ["kitty", "ski"] then .dock.apps = [] else . end
-      | if ((.launcher.position // "top") == "top") then .launcher = ((.launcher // {}) + {position: "center", width: 720, itemCount: 7}) else . end' \
-    "$ajustes" >"$tmp" 2>/dev/null
-  [[ -s "$tmp" ]] && cat "$tmp" >"$ajustes" && touch "$marca" && apps_mezcla
-  rm -f "$tmp"
+      | if ([.dock.apps | arrays | .[] | .desktop_id? // ""] | sort) == ["kitty", "ski"] then .dock.apps = [] else . end
+      | if ((.launcher.position // "top") == "top") then .launcher = ((.launcher // {}) + {position: "center", width: 720, itemCount: 7}) else . end' ||
+    { sin_guardar "$ajustes"; return 1; }
+  touch "$marca"
+  apps_mezcla
 }
 
 # Las apps también se visten con la paleta del diseño nuevo (4.0), que si no la terminal, Thunar y las
@@ -1667,13 +1810,13 @@ diseno_mezcla() {
 # Lo de antes queda en ~/.config/vortex/antes-mezcla/ y «vortex diseno anterior» lo regresa.
 apps_mezcla() {
   local ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
-  local antes="$CONF/antes-mezcla" apps=/usr/share/serpantinum/src/assets/matugen/apps tmp v f
+  local antes="$CONF/antes-mezcla" apps=/usr/share/serpantinum/src/assets/matugen/apps v f
   mkdir -p "$antes"
   # Primero el gtk.css (antes de prender GTK, que el shell le agrega su @import en cuanto cambian los ajustes).
   for v in gtk-3.0 gtk-4.0; do
     f="$cfg/$v/gtk.css"
     [[ -f "$f" ]] && grep -q -e '^@define-color' -e '^@import' "$f" || continue
-    [[ -e "$antes/$v-gtk.css" ]] || cp -p "$f" "$antes/$v-gtk.css"
+    [[ -e "$antes/$v-gtk.css" ]] || guardar_en "$antes/$v-gtk.css" <"$f" || continue
     sed -i -e '/^@define-color/d' -e '/^@import/{/serpantinum/!d}' "$f"
   done
   # Los temas de apps que Serpantinum ya prende solo (kitty) más GTK; si la persona eligió los suyos, se respetan.
@@ -1683,15 +1826,12 @@ apps_mezcla() {
       [[ "$(jq -r '.default' "$a" 2>/dev/null)" == true ]] && lista+=("$(basename "$(dirname "$a")")")
     done
     lista+=(gtk)
-    tmp="$(mktemp "$(dirname "$ajustes")/.settings_vortex_XXXXXX")" || return 0
-    jq --args '.theme.apps = $ARGS.positional' "${lista[@]}" <"$ajustes" >"$tmp" 2>/dev/null \
-      && [[ -s "$tmp" ]] && cat "$tmp" >"$ajustes"
-    rm -f "$tmp"
+    cambiar_json "$ajustes" --args '.theme.apps = $ARGS.positional' "${lista[@]}" || sin_guardar "los temas de las apps"
   fi
   iconos_mezcla
   if [[ ! -e "$antes/icon-theme" ]]; then
-    v="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)"
-    [[ -n "$v" && "$v" != "'Vortex'" ]] && printf '%s\n' "$v" >"$antes/icon-theme"
+    v="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)" || v=""
+    [[ -n "$v" && "$v" != "'Vortex'" ]] && printf '%s\n' "$v" | guardar_en "$antes/icon-theme"
   fi
   [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/icons/Vortex" ]] \
     && gsettings set org.gnome.desktop.interface icon-theme Vortex 2>/dev/null
@@ -1706,8 +1846,12 @@ fondo_mezcla() {
   [[ -f "$negro" ]] || return 0
   dir="$(carpeta_fondos)"
   mkdir -p "$dir" && { [[ -e "$dir/vortex-negro.jpg" ]] || cp "$negro" "$dir/"; }
-  grep -qxF vortex-negro.jpg "$CONF/fondos-vistos" 2>/dev/null || echo vortex-negro.jpg >>"$CONF/fondos-vistos"
-  m="$(monitores | head -n1)"
+  # La lista no se crea aquí: con solo el negro, fondos_nuevos tomaba los demás por nuevos y regresaba los que borraste.
+  if [[ -f "$CONF/fondos-vistos" ]] && ! grep -qxF vortex-negro.jpg "$CONF/fondos-vistos"; then
+    echo vortex-negro.jpg >>"$CONF/fondos-vistos"
+  fi
+  # Fuera de Hyprland (actualizar desde una TTY) no hay monitores que preguntar: se deja el fondo como está.
+  m="$(monitores | head -n1)" || return 0
   [[ -n "$m" ]] || return 0
   actual="$(shell_ipc wallpaper getWallpaper "$m" 2>/dev/null)" || return 0
   [[ -z "$actual" || "${actual##*/}" =~ ^vortex-(azul|violeta|ambar|turquesa)\.jpg$ ]] || return 0
@@ -1762,16 +1906,18 @@ diseno_actual() {
 }
 
 cmd_diseno() {
-  local ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" previo="$CONF/ajustes-antes-mezcla.json" tmp
+  local ajustes="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" previo="$CONF/ajustes-antes-mezcla.json"
   case "${1:-estado}" in
     estado) diseno_actual ;;
-    mezcla) rm -f "$CONF/diseno-mezcla"; diseno_mezcla; bien "Diseño nuevo puesto (islas, Obsidian, Inter)" ;;
+    mezcla)
+      rm -f "$CONF/diseno-mezcla"
+      diseno_mezcla pedido
+      [[ -e "$CONF/diseno-mezcla" ]] || { aviso "no puse el diseño nuevo: faltan los ajustes del shell o el tema"; exit 1; }
+      bien "Diseño nuevo puesto (islas, Obsidian, Inter)" ;;
     anterior)
       [[ -f "$previo" && -f "$ajustes" ]] || { aviso "no hay un diseño anterior guardado"; exit 1; }
-      tmp="$(mktemp "$(dirname "$ajustes")/.settings_vortex_XXXXXX")" || exit 1
-      jq --slurpfile p "$previo" 'reduce ("bar", "theme", "dock", "launcher") as $k (.; if $p[0][$k] == null then del(.[$k]) else .[$k] = $p[0][$k] end)' \
-        "$ajustes" >"$tmp" && [[ -s "$tmp" ]] && cat "$tmp" >"$ajustes"
-      rm -f "$tmp"
+      cambiar_json "$ajustes" --slurpfile p "$previo" 'reduce ("bar", "theme", "dock", "launcher") as $k (.; if $p[0][$k] == null then del(.[$k]) else .[$k] = $p[0][$k] end)' ||
+        { sin_guardar "$ajustes"; exit 1; }
       apps_anterior
       bien "Regresé la barra, el tema, el dock y las apps de antes del diseño nuevo" ;;
     *) aviso "usa: vortex diseno [estado|mezcla|anterior]"; exit 1 ;;
@@ -1785,7 +1931,7 @@ cmd_alt_tab() {
   case "${1:-estado}" in
     estado) [[ "$(cat "$ALT_TAB" 2>/dev/null)" == clasico ]] && echo clasico || echo vista; return 0 ;;
     vista) rm -f "$ALT_TAB" ;;
-    clasico) mkdir -p "$CONF"; echo clasico >"$ALT_TAB" ;;
+    clasico) mkdir -p "$CONF"; echo clasico | guardar_en "$ALT_TAB" || { sin_guardar "$ALT_TAB"; exit 1; } ;;
     *) aviso "usa: vortex alt-tab [estado|vista|clasico]"; exit 1 ;;
   esac
   hypr_corriendo && { hypr eval "package.loaded[\"atajos\"].vista.modo(\"$1\")" >/dev/null 2>&1 || true; }
@@ -1798,8 +1944,9 @@ cmd_ventanas() {
     mosaico | kde)
       [[ "$1" == kde ]] && { barras_titulo || true; }
       mkdir -p "$CONF"
-      printf '%s\n' "$1" >"$VENTANAS"
-      dock_ventanas "$1"
+      printf '%s\n' "$1" | guardar_en "$VENTANAS" || { sin_guardar "$VENTANAS"; exit 1; }
+      local fallo=0
+      dock_ventanas "$1" || fallo=1
       if hypr_corriendo; then
         hypr reload >/dev/null 2>&1 || true
         # Las reglas solo valen para las ventanas nuevas: las que ya estaban se sueltan o se acomodan aquí.
@@ -1812,15 +1959,21 @@ for _, w in ipairs(hl.get_windows()) do
 end' >/dev/null 2>&1 || true
       fi
       reiniciar_shell >/dev/null
-      local titulo="Ventanas en mosaico" texto="Cada ventana toma su lugar en el mosaico."
-      [[ "$1" == kde ]] && titulo="Ventanas como en KDE" \
-        texto="Flotantes, con barra de título. Se arrastran de la barra y se pegan a las orillas."
+      local titulo texto
+      if [[ "$1" == kde ]]; then
+        titulo="$(txt kde "Ventanas como en KDE")"
+        texto="$(txt kde_c "Flotantes, con barra de título. Se arrastran de la barra y se pegan a las orillas.")"
+      else
+        titulo="$(txt mosaico "Ventanas en mosaico")"
+        texto="$(txt mosaico_c "Cada ventana toma su lugar en el mosaico.")"
+      fi
       # Las notificaciones las muestra el shell, que se está reiniciando: se reintenta hasta que vuelva
       # (en su propia sesión, para que no la corte el reinicio).
       # shellcheck disable=SC2016
       command -v notify-send >/dev/null &&
         setsid bash -c 'for _ in $(seq 1 20); do sleep 1; notify-send -a "Vortexine'"'"'s OS" -t 4000 "$1" "$2" 2>/dev/null && exit 0; done' \
           _ "$titulo" "$texto" </dev/null >/dev/null 2>&1 &
+      ((fallo == 0)) || exit 1
       ;;
     *) aviso "usa: vortex ventanas [estado|mosaico|kde]"; exit 1 ;;
   esac
@@ -1855,6 +2008,21 @@ hay_intel() {
   done
   return 1
 }
+# 5.2.1: Firefox salía en inglés: Arch reparte cada idioma en su paquete (firefox-i18n-es-mx). Da el del idioma del
+# sistema: el del país, el del idioma solo, el de México para el resto de Latinoamérica o el del país de siempre
+# (pt-pt); nada si ya está o si es inglés.
+firefox_idioma() {
+  local l="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" hay c
+  l="${l%%[.@]*}" l="${l,,}" l="${l//_/-}"
+  [[ "$l" =~ ^[a-z]{2,3}(-[a-z]+)?$ && "$l" != en-us ]] && pacman -Q firefox >/dev/null 2>&1 || return 0
+  hay="$(pacman -Ssq '^firefox-i18n-' 2>/dev/null)"
+  for c in "$l" "${l%%-*}" "$([[ "$l" == es-* ]] && echo es-mx)" "${l%%-*}-${l%%-*}"; do
+    [[ -n "$c" ]] && grep -qx "firefox-i18n-$c" <<<"$hay" || continue
+    pacman -Q "firefox-i18n-$c" >/dev/null 2>&1 || echo "firefox-i18n-$c"
+    return 0
+  done
+}
+
 paquetes_nuevos() {
   local p faltan=()
   for p in "${PAQUETES_NUEVOS[@]}"; do pacman -Q "$p" >/dev/null 2>&1 || faltan+=("$p"); done
@@ -1862,6 +2030,20 @@ paquetes_nuevos() {
   # caía en el viejo i965, que en un Celeron tronó el kernel al poner un fondo JPEG (reporte de un amigo).
   # Con iHD instalado libva lo usa solo, y en las Intel muy viejas, que iHD no soporta, sigue con i965.
   if hay_intel && ! pacman -Q intel-media-driver >/dev/null 2>&1; then faltan+=(intel-media-driver); fi
+  p="$(firefox_idioma)" && [[ -n "$p" ]] && faltan+=("$p")
+  # Lo que se eligió en el instalador y no se pudo bajar (vortex-post-instalacion lo deja anotado).
+  local anotadas="${VORTEX_APPS_PENDIENTES:-/var/lib/vortex/apps-pendientes}" pendientes=()
+  if [[ -s "$anotadas" ]]; then
+    while read -r p; do
+      [[ "$p" =~ ^[a-z0-9@_][a-z0-9@._+-]*$ ]] && ! pacman -Q "$p" >/dev/null 2>&1 && pendientes+=("$p")
+    done <"$anotadas"
+    if ((${#pendientes[@]})); then
+      echo "Al instalar no se pudo bajar lo que elegiste (${pendientes[*]}): lo pongo ahora."
+      faltan+=("${pendientes[@]}")
+    else
+      sudo rm -f "$anotadas"
+    fi
+  fi
   ((${#faltan[@]})) || return 0
   if ! sudo pacman -S --needed --noconfirm "${faltan[@]}"; then
     # Con uno que ya no está en los repositorios, pacman no instala ninguno: de uno en uno.
@@ -1869,6 +2051,7 @@ paquetes_nuevos() {
       sudo pacman -S --needed --noconfirm "$p" || aviso "no pude instalar $p (a mano: sudo pacman -S $p)"
     done
   fi
+  if ((${#pendientes[@]})) && pacman -Q "${pendientes[@]}" >/dev/null 2>&1; then sudo rm -f "$anotadas"; fi
   # 3.5.1: EasyEffects carga los plugins al abrir: con los de LSP recién instalados se reinicia y vuelve a
   # poner el ecualizador guardado (equalizer.sh también lo hace solo la próxima vez que se mueva una banda).
   if [[ " ${faltan[*]} " == *" lsp-plugins-lv2 "* ]] && pacman -Q lsp-plugins-lv2 >/dev/null 2>&1 &&
@@ -1993,22 +2176,33 @@ servicio_gestor() {
   systemctl --user daemon-reload 2>/dev/null || true
 }
 
+# poner_sistema MODO ORIGEN DESTINO: como «sudo install», pero el destino cambia de una vez: con el disco
+# lleno queda el de antes. Un saludo o un greetd a medias dejan la PC sin poder entrar.
 pantalla_inicio() {
+  poner_sistema() {
+    sudo install -Dm"$1" "$2" "$3.vortex-nuevo" && sudo mv -f -- "$3.vortex-nuevo" "$3" && return 0
+    sudo rm -f -- "$3.vortex-nuevo"
+    return 1
+  }
   local r="${VORTEX_INICIO_RAIZ:-}" g="$VORTEX_DIR/config/greeter" f cambio=0
   [[ -d "$g" ]] || return 0
   [[ "$USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || { aviso "nombre de usuario raro ($USER): no cambio el inicio"; return 0; }
   # 1. El login gráfico (lo lee el usuario «greeter»: va fuera de tu carpeta).
-  for f in shell.qml hyprland.lua logo.svg entrar entrar-bloqueado; do
+  for f in shell.qml textos.json hyprland.lua logo.svg entrar entrar-bloqueado; do
     cmp -s "$g/$f" "$r/usr/share/vortex/greeter/$f" || cambio=1
   done
   cmp -s "$g/vortex-greeter" "$r/usr/local/bin/vortex-greeter" || cambio=1
   # Una ISO los dejó sin permiso de ejecución: el login aceptaba la contraseña y no entraba.
   [[ -x "$r/usr/share/vortex/greeter/entrar" && -x "$r/usr/share/vortex/greeter/entrar-bloqueado" ]] || cambio=1
   if ((cambio)); then
-    { sudo install -Dm644 -t "$r/usr/share/vortex/greeter" "$g/shell.qml" "$g/hyprland.lua" "$g/logo.svg" &&
-      sudo install -Dm755 -t "$r/usr/share/vortex/greeter" "$g/entrar" "$g/entrar-bloqueado" &&
-      sudo install -Dm755 "$g/vortex-greeter" "$r/usr/local/bin/vortex-greeter"; } ||
-      { aviso "no pude instalar la pantalla de inicio"; return 0; }
+    local modo
+    for f in shell.qml textos.json hyprland.lua logo.svg entrar entrar-bloqueado; do
+      modo=644; [[ "$f" == entrar* ]] && modo=755
+      poner_sistema "$modo" "$g/$f" "$r/usr/share/vortex/greeter/$f" ||
+        { aviso "no pude instalar la pantalla de inicio (¿disco lleno?); quedó la de antes"; return 0; }
+    done
+    poner_sistema 755 "$g/vortex-greeter" "$r/usr/local/bin/vortex-greeter" ||
+      { aviso "no pude instalar la pantalla de inicio (¿disco lleno?); quedó la de antes"; return 0; }
   fi
   # Dónde recuerda el login el último usuario que entró.
   if [[ ! -d "$r/var/cache/vortex-greeter" ]] && getent passwd greeter >/dev/null; then
@@ -2017,8 +2211,10 @@ pantalla_inicio() {
   # 2. greetd: lo lee al arrancar, así que vale desde el próximo inicio (no cierra tu sesión).
   local destino="$r/etc/greetd/config.toml" nuevo
   nuevo="$(greetd_config "$USER" "$destino")"
-  if [[ "$nuevo" != "$(cat "$destino" 2>/dev/null)" ]]; then
-    printf '%s\n' "$nuevo" | sudo install -Dm644 /dev/stdin "$destino" || aviso "no pude poner al día $destino"
+  if [[ "$nuevo" != *'[default_session]'* ]]; then
+    aviso "falta la configuración de la pantalla de inicio en $VORTEX_DIR: no toco $destino"
+  elif [[ "$nuevo" != "$(cat "$destino" 2>/dev/null)" ]]; then
+    printf '%s\n' "$nuevo" | poner_sistema 644 /dev/stdin "$destino" || aviso "no pude poner al día $destino"
   fi
   # 3. (4.8) La sesión se registra como Wayland (gráfica), como con GDM o SDDM: GNOME (el escritorio
   # Windows 11) no arranca en una sesión «de texto». Vale desde el próximo inicio.
@@ -2079,6 +2275,8 @@ plymouth_vortex() {
     sudo sed -i -E '/^HOOKS=/ s/([( ])(systemd|udev)([ )])/\1\2 plymouth\3/' "$conf" && rehacer=1
   fi
   if ((rehacer)) && [[ -z "$r" ]]; then
+    # Tarda minutos en una laptop lenta y no decía nada: parecía trabada.
+    echo "Preparando el arranque con el logo: puede tardar unos minutos. No cierres esta ventana ni apagues la computadora…"
     sudo mkinitcpio -P >/dev/null 2>&1 || aviso "no pude rehacer el initramfs (mkinitcpio -P)"
   fi
   f="$r/etc/default/grub"
@@ -2094,8 +2292,12 @@ plymouth_vortex() {
     # Con la ESP en /boot, /boot es solo de root (vfat con umask 0077): ahí sí hace falta sudo para verla.
     [[ -d "$b/loader" ]] || { [[ -d "$b" && ! -x "$b" ]] && sudo test -d "$b/loader"; } || continue
     while IFS= read -r e; do
-      sudo grep -Eq '^options.*(^|[[:space:]])splash([[:space:]]|$)' "$e" ||
-        sudo sed -i -E 's/^(options[[:space:]]+)/\1splash /' "$e" || aviso "no pude poner splash en $e"
+      sudo grep -Eq '^options.*(^|[[:space:]])splash([[:space:]]|$)' "$e" && continue
+      # Al lado, al disco y de un cambio de nombre: en la partición de arranque (FAT) un corte justo después de
+      # «sed -i» podía dejar la entrada vacía.
+      { sudo sed -E 's/^(options[[:space:]]+)/\1splash /' "$e" | sudo tee "$e.vortex" >/dev/null &&
+        sudo sync "$e.vortex" && sudo mv -f "$e.vortex" "$e"; } ||
+        { sudo rm -f "$e.vortex"; aviso "no pude poner splash en $e"; }
     done < <(sudo find "$b/loader/entries" -maxdepth 1 -name '*.conf' 2>/dev/null)
   done
   f="$r/etc/kernel/cmdline"
@@ -2200,7 +2402,9 @@ espejos_cercanos() {
     grep -q '^Server = https://cdn.cachyos.org' "$lista" && continue
     ruta="$(grep -m1 -oP '^Server = \S*?\K/repo/.*' "$lista")" || continue
     nueva="$(awk -v r="$ruta" '/^Server/ && !hecho { print "Server = https://cdn.cachyos.org" r; print "Server = https://mirror.cachyos.org" r; hecho = 1 } { print }' "$lista")"
-    sudo tee "$lista" >/dev/null <<<"$nueva"
+    # Al lado y de un jalón: una lista de servidores a medias deja a pacman sin de dónde bajar.
+    sudo tee "$lista.nuevo" >/dev/null <<<"$nueva" && sudo mv -f "$lista.nuevo" "$lista" ||
+      { sudo rm -f "$lista.nuevo"; aviso "no pude guardar $lista"; }
   done
   mkdir -p "$AVISOS_ESTADO" && : >"$marca"
 }
@@ -2582,7 +2786,7 @@ reparar_lo_que_falta() {
   done
 }
 
-# Que la PC pueda prender: el kernel y su initramfs están en la partición de arranque y no están vacíos (lo que
+# Que la PC pueda prender: el kernel y su initramfs están en la partición de arranque, sin vaciar ni cortar (lo que
 # deja un apagón o una partición llena). Mira lo que dice cada preset de mkinitcpio; si falta, reinstala ese kernel.
 # Que un archivo no exista solo cuenta si antes de actualizar sí estaba (o si hubo un apagón): hay PCs que arrancan
 # de otra forma y nunca lo tienen.
@@ -2592,9 +2796,20 @@ arranque_incompleto() { # KERNEL (el nombre de su paquete)
   [[ -f "$preset" ]] || return 1
   while IFS= read -r f; do
     [[ "$f" == /* ]] || continue
-    sudo test -s "$RAIZ$f" && continue
+    if sudo test -s "$RAIZ$f"; then
+      # El initramfs tampoco puede estar cortado a la mitad: lsinitcpio lo lee entero. El UKI (.efi) pide objcopy y
+      # no se juzga aquí.
+      [[ "$f" == *.img ]] && command -v lsinitcpio >/dev/null && ! sudo lsinitcpio "$RAIZ$f" >/dev/null 2>&1 && return 0
+      continue
+    fi
     if ((CORTE)) || [[ "$ARRANQUE_BIEN" == *" $1 "* ]] || sudo test -e "$RAIZ$f"; then return 0; fi
   done < <(sed -nE "s/^(ALL_kver|default_image|default_uki)=[\"']?([^\"' ]+)[\"']?.*/\2/p" "$preset")
+  # Un corte a mitad de la copia lo deja cortado, no vacío: más chico que el del paquete (firmado pesa más).
+  local d k="$RAIZ/boot/vmlinuz-$1"
+  for d in "$RAIZ"/usr/lib/modules/*/; do
+    [[ -f "${d}vmlinuz" && "$(cat "${d}pkgbase" 2>/dev/null)" == "$1" ]] || continue
+    sudo test -s "$k" && (($(sudo stat -c %s "$k") < $(stat -c %s "${d}vmlinuz"))) && return 0
+  done
   return 1
 }
 kernels() { cat "$RAIZ"/usr/lib/modules/*/pkgbase 2>/dev/null | sort -u || true; }
@@ -2786,6 +3001,18 @@ intentar_propio() { # PAQUETE CARPETA ORDEN...
   (cd "$2" && "${@:3}")
 }
 
+# makepkg no arma nada sin base-devel («Cannot find the fakeroot binary»). La instalación lo pone, pero si se quitó
+# después (limpiando paquetes, por ejemplo) la PC se quedaba sin lo nuevo para siempre: se vuelve a poner.
+herramientas_de_construir() {
+  local c
+  for c in fakeroot gcc make strip; do
+    command -v "$c" >/dev/null && continue
+    echo "Faltan las herramientas para construir lo de Vortexine's (base-devel): las pongo."
+    sudo pacman -S --needed --noconfirm base-devel || aviso "no pude instalar base-devel: sin eso no puedo construir lo nuevo"
+    return 0
+  done
+}
+
 # ---- Todo o nada: la base de Vortexine's -----------------------------------------------------------------
 # Los comandos de /usr/local/bin, la barra y la config hablan con los programas de vortex-rust. Si la versión nueva
 # no compila (error, sin memoria, sin disco, sin internet, Ctrl+C), no se instala nada de ella: la base se construye
@@ -2962,12 +3189,32 @@ aviso_ya_dicho() {
 # Compilar tarda más que lo que sudo recuerda la contraseña: al terminar la pedía otra vez, nadie estaba para
 # contestarle y a los 5 minutos se perdía todo lo compilado. Se renueva cada minuto mientras esto siga abierto.
 SUDO_VIVO=""
+pedir_sudo() {
+  [[ ! -t 0 ]] || sudo -v || { aviso "sin tu contraseña no puedo actualizar: no cambié nada"; exit 1; }
+}
 mantener_sudo() {
   [[ -t 0 ]] || return 0
-  sudo -v || { aviso "sin tu contraseña no puedo actualizar: no cambié nada"; exit 1; }
+  pedir_sudo
   local yo=$$
   (while sleep 50 && kill -0 "$yo" 2>/dev/null; do sudo -n -v || exit 0; done) </dev/null >/dev/null 2>&1 &
   SUDO_VIVO=$!
+}
+
+# Mientras pacman y el arranque trabajan, se le pide a systemd que no apague ni reinicie (un corte ahí deja el
+# sistema a medias). El pedido dura lo que este proceso, pase lo que pase. Sin permiso (p. ej. por SSH) sigue igual.
+INHIBIDOR=""
+inhibir_apagado() {
+  command -v systemd-inhibit >/dev/null || return 0
+  systemd-inhibit --what=shutdown --mode=block --who="Vortexine's OS" --why="Actualizando el sistema" \
+    tail --pid=$$ -f /dev/null </dev/null >/dev/null 2>&1 &
+  INHIBIDOR=$!
+  echo "$INHIBIDOR" >"${XDG_RUNTIME_DIR:-/tmp}/vortex-actualizando" 2>/dev/null || true
+}
+permitir_apagado() {
+  [[ -n "$INHIBIDOR" ]] || return 0
+  kill "$INHIBIDOR" 2>/dev/null || true
+  rm -f "${XDG_RUNTIME_DIR:-/tmp}/vortex-actualizando"
+  INHIBIDOR=""
 }
 
 al_salir_de_actualizar() {
@@ -3301,6 +3548,8 @@ cmd_actualizar() {
     fi
     # 5.1.9: lo que impediría terminar se revisa antes de tocar nada.
     revisar_disco || exit 1
+    # La contraseña, desde aquí: si nadie la contestaba, se pedía otras dos veces y al final culpaba al internet.
+    pedir_sudo
     # Sin red, sin repo publicado o con historia divergida falla: no debe abortar antes de actualizar
     # los paquetes, ni quedarse pidiendo credenciales.
     local traido=0
@@ -3327,6 +3576,7 @@ cmd_actualizar() {
   trap al_salir_de_actualizar EXIT
   POR_APLICAR=1
   candado_pacman || exit 1
+  inhibir_apagado
   local version_antes programas_antes
   version_antes="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$VORTEX_RELEASE" 2>/dev/null)" || version_antes=""
   programas_antes="$(pacman -Q 2>/dev/null)" || programas_antes=""
@@ -3372,6 +3622,7 @@ cmd_actualizar() {
   while IFS= read -r pkg; do [[ -n "$pkg" ]] && REINSTALAR["$pkg"]=1; done < <(apartar_paquetes)
   compilado_sano
   preparar_cargo
+  herramientas_de_construir
   aplicar_base "${1:-}"
   # Si no se pudo volver atrás, el código es de la versión nueva: nada suyo va con los programas de antes.
   local mezclado=$((BASE_FALLO && !VUELTO))
@@ -3392,6 +3643,7 @@ cmd_actualizar() {
   # revisión (en 10 min como mucho, con la lista del sistema nueva) avisa solo si todavía falta algo.
   paso cerrar_aviso_actualizaciones
   if ((BASE_FALLO)); then paso aviso_ya_dicho; else rm -f "$AVISOS_ESTADO/actualizaciones-avisadas"; fi
+  permitir_apagado
   # Siempre al final, cambie o no el paquete del shell: así lo nuevo (código del repo, fondos,
   # config) se ve de inmediato y no hasta el próximo inicio de sesión.
   # 5.1.7: pero no si pacman dejó a medias la instalación del shell de Reimagined: reiniciar con paquetes a medias
@@ -3400,10 +3652,11 @@ cmd_actualizar() {
     FALLO=1
     pendiente "lo de Vortex Reimagined no terminó de instalarse (por eso no reinicié el shell)" "vuelve a correr «vortex actualizar»"
   else
-    reiniciar_shell
+    reiniciar_shell_actualizado
   fi
   # 2.7: lo nuevo de esta versión, ya con el shell de nuevo arriba. No espera: la terminal termina ya.
-  { hypr_corriendo && setsid -f "$VORTEX_DIR/bin/vortex" novedades mostrar --tras-actualizar </dev/null >/dev/null 2>&1; } || true
+  # (Con la pantalla bloqueada las enseña reiniciar_al_desbloquear.)
+  { hypr_corriendo && ! shell_bloqueado && setsid -f "$VORTEX_DIR/bin/vortex" novedades mostrar --tras-actualizar </dev/null >/dev/null 2>&1; } || true
   asentar
   rm -f "$AVISOS_ESTADO/actualizando"
   if ((BASE_FALLO)); then
@@ -3435,7 +3688,7 @@ LITE_MARCA="${VORTEX_LITE_MARCA:-/etc/vortex/lite}"
 cerrar_aviso_actualizaciones() {
   local viejo id
   viejo="$(cat "$AVISOS_ESPERAS/actualizaciones.pid" 2>/dev/null)" || viejo=""
-  [[ "$viejo" =~ ^[0-9]+$ ]] && grep -qa "Hay actualizaciones" "/proc/$viejo/cmdline" 2>/dev/null &&
+  [[ "$viejo" =~ ^[0-9]+$ ]] && grep -qa "actualizaciones.pid" "/proc/$viejo/cmdline" 2>/dev/null &&
     { kill -- "-$viejo" 2>/dev/null || true; }
   id="$(head -n1 "$AVISOS_ESPERAS/actualizaciones.salida" 2>/dev/null)" || id=""
   if [[ "$id" =~ ^[0-9]+$ ]] && command -v gdbus >/dev/null; then
@@ -3516,7 +3769,7 @@ AVISOS_CADA_SISTEMA=360                                   # min
 avisos_unidades() {
   local d="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
   mkdir -p "$d"
-  cat >"$d/vortex-actualizaciones.service" <<'UNIDAD'
+  unidad "$d/vortex-actualizaciones.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine's OS: revisar si hay actualizaciones
 After=graphical-session.target
@@ -3532,7 +3785,7 @@ Nice=19
 IOSchedulingClass=idle
 CPUSchedulingPolicy=idle
 UNIDAD
-  cat >"$d/vortex-actualizaciones.timer" <<'UNIDAD'
+  unidad "$d/vortex-actualizaciones.timer" <<'UNIDAD'
 [Unit]
 Description=Vortexine's OS: revisar actualizaciones cada 10 min
 
@@ -3597,12 +3850,31 @@ navegador_predeterminado() {
   mkdir -p "$AVISOS_ESTADO" && : >"$marca"
 }
 
+# Una unidad de systemd (de la entrada) se escribe al lado y se cambia de un jalón: con el disco lleno o un corte no
+# puede quedar vacía, que systemd la da por enmascarada y aquí se daba por puesta. La que enmascaraste se queda.
+unidad() { # ARCHIVO
+  if [[ -L "$1" ]]; then cat >/dev/null; return 0; fi
+  cat >"$1.nuevo" && mv -f "$1.nuevo" "$1" || { rm -f "$1.nuevo"; return 1; }
+}
+
+# Encender lo que se acaba de escribir. La marca queda hasta que «enable» sale bien: con un corte en medio, la
+# siguiente vez se enciende. Sin marca no se toca nada: lo que apagaste se queda apagado.
+por_encender() { mkdir -p "$AVISOS_ESTADO/por-encender" && : >"$AVISOS_ESTADO/por-encender/$1"; }
+encender_pendientes() { # UNIDAD...
+  local u
+  for u in "$@"; do
+    [[ -e "$AVISOS_ESTADO/por-encender/$u" ]] || continue
+    { systemctl --user daemon-reload && systemctl --user enable --now "$u"; } >/dev/null 2>&1 &&
+      rm -f "$AVISOS_ESTADO/por-encender/$u" || true
+  done
+}
+
 # Vortexine Restore (1.10): un punto cada 30 min, solo si algo cambió (vortex-restore auto). Es un
 # temporizador de systemd: entre una vez y otra no queda nada corriendo.
 restore_unidades() {
   local d="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
   mkdir -p "$d"
-  cat >"$d/vortex-restore.service" <<'UNIDAD'
+  unidad "$d/vortex-restore.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine Restore: guardar la configuración si cambió
 
@@ -3612,7 +3884,7 @@ ExecStart=/usr/local/bin/vortex-restore auto
 Nice=19
 IOSchedulingClass=idle
 UNIDAD
-  cat >"$d/vortex-restore.timer" <<'UNIDAD'
+  unidad "$d/vortex-restore.timer" <<'UNIDAD'
 [Unit]
 Description=Vortexine Restore: guardar la configuración cada 30 min (si cambió)
 
@@ -3632,10 +3904,11 @@ restore_al_iniciar() {
   [[ -e /etc/vortex/live ]] && return 0
   command -v vortex-restore >/dev/null || return 0
   local d="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-  if [[ ! -f "$d/vortex-restore.timer" ]]; then
+  if [[ ! -s "$d/vortex-restore.timer" ]]; then
+    por_encender vortex-restore.timer
     restore_unidades
-    (systemctl --user daemon-reload && systemctl --user enable --now vortex-restore.timer) >/dev/null 2>&1 || true
   fi
+  encender_pendientes vortex-restore.timer
   setsid bash -c 'sleep 60; hyprctl -j version >/dev/null 2>&1 && exec vortex-restore auto inicio' </dev/null >/dev/null 2>&1 &
 }
 
@@ -3645,9 +3918,13 @@ disco_salud_al_iniciar() {
   [[ -e /etc/vortex/live ]] && return 0
   command -v vortex-disco >/dev/null || return 0
   local d="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-  [[ -f "$d/vortex-disco-salud.timer" ]] && return 0
+  if [[ -s "$d/vortex-disco-salud.timer" ]]; then
+    encender_pendientes vortex-disco-salud.timer
+    return 0
+  fi
+  por_encender vortex-disco-salud.timer
   mkdir -p "$d"
-  cat >"$d/vortex-disco-salud.service" <<'UNIDAD'
+  unidad "$d/vortex-disco-salud.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine: revisar la salud de los discos (SMART)
 
@@ -3657,7 +3934,7 @@ ExecStart=/usr/local/bin/vortex-disco salud
 Nice=19
 IOSchedulingClass=idle
 UNIDAD
-  cat >"$d/vortex-disco-salud.timer" <<'UNIDAD'
+  unidad "$d/vortex-disco-salud.timer" <<'UNIDAD'
 [Unit]
 Description=Vortexine: revisar la salud de los discos una vez al día
 
@@ -3670,7 +3947,7 @@ RandomizedDelaySec=30min
 [Install]
 WantedBy=timers.target
 UNIDAD
-  (systemctl --user daemon-reload && systemctl --user enable --now vortex-disco-salud.timer) >/dev/null 2>&1 || true
+  encender_pendientes vortex-disco-salud.timer
 }
 
 # La limpieza de la semana (4.0, vortex-limpieza de vortex-rust): cachés viejas, Flatpak sin usar y, preguntando,
@@ -3738,9 +4015,13 @@ limpieza_semanal_al_iniciar() {
   [[ -e /etc/vortex/live ]] && return 0
   command -v vortex-limpieza >/dev/null || return 0
   local d="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-  [[ -f "$d/vortex-limpieza.timer" ]] && return 0
+  if [[ -s "$d/vortex-limpieza.timer" ]]; then
+    encender_pendientes vortex-limpieza.timer
+    return 0
+  fi
+  por_encender vortex-limpieza.timer
   mkdir -p "$d"
-  cat >"$d/vortex-limpieza.service" <<'UNIDAD'
+  unidad "$d/vortex-limpieza.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine: la limpieza de la semana (cachés viejas)
 
@@ -3750,7 +4031,7 @@ ExecStart=/usr/bin/vortex-limpieza semanal
 Nice=19
 IOSchedulingClass=idle
 UNIDAD
-  cat >"$d/vortex-limpieza.timer" <<'UNIDAD'
+  unidad "$d/vortex-limpieza.timer" <<'UNIDAD'
 [Unit]
 Description=Vortexine: la limpieza de la semana
 
@@ -3762,7 +4043,7 @@ RandomizedDelaySec=2h
 [Install]
 WantedBy=timers.target
 UNIDAD
-  (systemctl --user daemon-reload && systemctl --user enable --now vortex-limpieza.timer) >/dev/null 2>&1 || true
+  encender_pendientes vortex-limpieza.timer
 }
 
 # 4.6: lo útil de cada día (vortex-utiles, de vortex-rust), sin nada corriendo de fondo: systemd vigila la carpeta
@@ -3780,7 +4061,7 @@ utiles_al_iniciar() {
   [[ -z "$descargas" || "$descargas" == "$HOME" ]] && descargas="$HOME/Descargas"
   # La vigilancia se escribe otra vez si cambió la carpeta de Descargas.
   if [[ -d "$descargas" ]] && ! grep -qxF "PathChanged=$descargas" "$d/vortex-descargas.path" 2>/dev/null; then
-    cat >"$d/vortex-descargas.service" <<'UNIDAD'
+    unidad "$d/vortex-descargas.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine: ordenar lo que bajas en Descargas
 
@@ -3790,12 +4071,14 @@ ExecStart=/usr/bin/vortex-utiles descargas
 Nice=19
 IOSchedulingClass=idle
 UNIDAD
+    [[ -s "$d/vortex-descargas.path" || -e "$CONF/descargas-sin-ordenar" ]] || por_encender vortex-descargas.path
     printf '[Unit]\nDescription=Vortexine: vigilar Descargas para ordenarlas\n\n[Path]\nPathChanged=%s\n\n[Install]\nWantedBy=default.target\n' \
-      "$descargas" >"$d/vortex-descargas.path"
+      "$descargas" | unidad "$d/vortex-descargas.path"
     cambio=1
   fi
-  if [[ ! -f "$d/vortex-cierres.path" && -d /var/lib/systemd/coredump ]]; then
-    cat >"$d/vortex-cierres.service" <<'UNIDAD'
+  if [[ ! -s "$d/vortex-cierres.path" && -d /var/lib/systemd/coredump ]]; then
+    por_encender vortex-cierres.path
+    unidad "$d/vortex-cierres.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine: avisar si una app se cerró de golpe
 
@@ -3804,7 +4087,7 @@ Type=oneshot
 ExecStart=/usr/bin/vortex-utiles cierres
 TimeoutStartSec=infinity
 UNIDAD
-    cat >"$d/vortex-cierres.path" <<'UNIDAD'
+    unidad "$d/vortex-cierres.path" <<'UNIDAD'
 [Unit]
 Description=Vortexine: vigilar las apps que se cierran de golpe
 
@@ -3816,8 +4099,9 @@ WantedBy=default.target
 UNIDAD
     cambio=1
   fi
-  if [[ ! -f "$d/vortex-firmware.timer" ]]; then
-    cat >"$d/vortex-firmware.service" <<'UNIDAD'
+  if [[ ! -s "$d/vortex-firmware.timer" ]]; then
+    por_encender vortex-firmware.timer
+    unidad "$d/vortex-firmware.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine: revisar si hay firmware nuevo
 
@@ -3826,7 +4110,7 @@ Type=oneshot
 ExecStart=/usr/bin/vortex-utiles firmware
 TimeoutStartSec=infinity
 UNIDAD
-    cat >"$d/vortex-firmware.timer" <<'UNIDAD'
+    unidad "$d/vortex-firmware.timer" <<'UNIDAD'
 [Unit]
 Description=Vortexine: revisar el firmware una vez al mes
 
@@ -3842,8 +4126,9 @@ UNIDAD
   fi
   # 5.1.7: el conteo anónimo (cuántas PCs usan Vortexine's, sin saber quién). El temporizador corre a diario, pero
   # vortex-utiles solo avisa una vez por semana y nada si se apagó con «vortex conteo apagar».
-  if [[ ! -f "$d/vortex-conteo.timer" ]]; then
-    cat >"$d/vortex-conteo.service" <<'UNIDAD'
+  if [[ ! -s "$d/vortex-conteo.timer" ]]; then
+    por_encender vortex-conteo.timer
+    unidad "$d/vortex-conteo.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine: conteo anónimo de PCs (una vez por semana, sin datos personales)
 
@@ -3852,7 +4137,7 @@ Type=oneshot
 ExecStart=/usr/bin/vortex-utiles conteo enviar
 Nice=19
 UNIDAD
-    cat >"$d/vortex-conteo.timer" <<'UNIDAD'
+    unidad "$d/vortex-conteo.timer" <<'UNIDAD'
 [Unit]
 Description=Vortexine: conteo anónimo de PCs
 
@@ -3867,11 +4152,9 @@ WantedBy=timers.target
 UNIDAD
     cambio=1
   fi
-  ((cambio)) || return 0
-  systemctl --user daemon-reload >/dev/null 2>&1 || true
-  systemctl --user enable --now vortex-conteo.timer >/dev/null 2>&1 || true
-  [[ -e "$CONF/descargas-sin-ordenar" ]] || systemctl --user enable --now vortex-descargas.path >/dev/null 2>&1 || true
-  systemctl --user enable --now vortex-cierres.path vortex-firmware.timer >/dev/null 2>&1 || true
+  ((cambio == 0)) || systemctl --user daemon-reload >/dev/null 2>&1 || true
+  [[ ! -e "$CONF/descargas-sin-ordenar" ]] || rm -f "$AVISOS_ESTADO/por-encender/vortex-descargas.path"
+  encender_pendientes vortex-conteo.timer vortex-descargas.path vortex-cierres.path vortex-firmware.timer
 }
 
 # 4.6: «Descargas ordenadas» se apaga con una marca (la lee vortex-utiles) y apagando su vigilancia.
@@ -3903,8 +4186,8 @@ utiles_del_sistema() {
   if [[ ! -e "$marca" ]]; then
     if sudo vortex-utiles dns on; then
       mkdir -p "$AVISOS_ESTADO" && : >"$marca"
-      notificar -i security-high "DNS sin anuncios" \
-        "Ahora los anuncios y rastreadores se bloquean en todo el sistema. Si alguna página o el Wi-Fi de un hotel no carga: «vortex dns normal»."
+      notificar -i security-high "$(txt dns "DNS sin anuncios")" \
+        "$(txt dns_c "Ahora los anuncios y rastreadores se bloquean en todo el sistema. Si alguna página o el Wi-Fi de un hotel no carga: «{cmd}»." cmd="vortex dns normal")"
     fi
   fi
 }
@@ -3916,12 +4199,20 @@ bt_agente_al_iniciar() {
   if [[ -z "$(ls -A /sys/class/bluetooth 2>/dev/null)" ]]; then
     # 2.9.1: sin adaptador no hay nada que emparejar. Si conectas uno, vuelve al siguiente inicio.
     systemctl --user disable --now vortex-bt-agente.service >/dev/null 2>&1 || true
+    # Lo apagamos nosotros: cuando haya Bluetooth se vuelve a encender.
+    [[ ! -s "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/vortex-bt-agente.service" ]] ||
+      por_encender vortex-bt-agente.service
     return 0
   fi
   local d="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-  if [[ ! -f "$d/vortex-bt-agente.service" ]]; then
+  # Hasta la 5.2.0 se encendía en cada inicio y, sin adaptador, se apagaba sin dejarlo anotado: se anota una vez.
+  if [[ ! -e "$AVISOS_ESTADO/bt-agente-521" ]]; then
+    por_encender vortex-bt-agente.service && : >"$AVISOS_ESTADO/bt-agente-521" || true
+  fi
+  if [[ ! -s "$d/vortex-bt-agente.service" ]]; then
+    por_encender vortex-bt-agente.service
     mkdir -p "$d"
-    cat >"$d/vortex-bt-agente.service" <<'UNIDAD'
+    unidad "$d/vortex-bt-agente.service" <<'UNIDAD'
 [Unit]
 Description=Vortexine: agente de Bluetooth (emparejar aparatos)
 
@@ -3935,7 +4226,7 @@ WantedBy=default.target
 UNIDAD
     systemctl --user daemon-reload >/dev/null 2>&1 || true
   fi
-  systemctl --user enable --now vortex-bt-agente.service >/dev/null 2>&1 || true
+  encender_pendientes vortex-bt-agente.service
 }
 
 # El aviso se enciende solo la primera vez (si lo apagaste, se respeta). Lo llaman «vortex actualizar» y
@@ -4033,6 +4324,8 @@ cmd_sonidos() {
       [[ -n "$nombre" && "$nombre" != */* ]] || { aviso "uso: vortex sonidos quitar NOMBRE"; return 2; }
       for f in "$dir/$nombre" "$dir/$nombre".*; do
         [[ -f "$f" && "$f" =~ \.($SONIDOS_EXT)$ ]] || continue
+        # «quitar Dr» no se lleva «Dr. Who.mp3»: el nombre completo, con o sin la extensión.
+        [[ "$f" == "$dir/$nombre" || "${f%.*}" == "$dir/$nombre" ]] || continue
         rm -f -- "$f" && borrados=$((borrados + 1))
       done
       ((borrados)) || { aviso "no tienes un sonido llamado «$nombre»"; return 1; }
@@ -4111,7 +4404,7 @@ cmd_actualizaciones() {
       mkdir -p "$AVISOS_ESTADO/sonidos" "$CONF"
       local destino="$AVISOS_ESTADO/sonidos/actualizaciones.${f##*.}"
       cp -f "$f" "$destino"
-      printf 'SONIDO=%q\n' "$destino" >"$AVISOS_CONF"
+      printf 'SONIDO=%q\n' "$destino" | guardar_en "$AVISOS_CONF" || { sin_guardar "$AVISOS_CONF"; exit 1; }
       echo "Listo: el aviso de actualizaciones sonará con ${f##*/}."
       ;;
     revisar)
@@ -4136,16 +4429,16 @@ cmd_actualizaciones() {
       cuerpo=""
       # 5.1.7: si la última vez falló el sistema, se dice: si no, el aviso volvía igual y no se sabía por qué.
       ((n_sis)) && [[ -e "$AVISOS_ESTADO/sistema-fallo" ]] &&
-        cuerpo+="La última vez no se pudieron actualizar los paquetes del sistema; «Actualizar» te dice por qué. "
-      ((vortex_nuevo)) && cuerpo+="Hay una versión nueva de Vortexine's. "
-      ((n_sis)) && cuerpo+="$n_sis paquetes del sistema. "
-      ((n_app)) && cuerpo+="$n_app apps. "
-      cuerpo+="Toca «Actualizar» o corre: vortex actualizar"
+        cuerpo+="$(txt act_fallo "La última vez no se pudieron actualizar los paquetes del sistema; «Actualizar» te dice por qué.") "
+      ((vortex_nuevo)) && cuerpo+="$(txt act_vortex "Hay una versión nueva de Vortexine's.") "
+      ((n_sis)) && cuerpo+="$(txt act_paquetes "{n} paquetes del sistema." n="$n_sis") "
+      ((n_app)) && cuerpo+="$(txt act_apps "{n} apps." n="$n_app") "
+      cuerpo+="$(txt act_toca "Toca «Actualizar» o corre: {cmd}" cmd="vortex actualizar")"
       # shellcheck disable=SC1090
       [[ -r "$AVISOS_CONF" ]] && sonido="$(. "$AVISOS_CONF"; printf '%s' "${SONIDO:-}")"
       # Sin uno elegido, el de Vortex: distinto del de las notificaciones normales.
       [[ -n "$sonido" && -f "$sonido" ]] || sonido="$VORTEX_DIR/config/sonidos/actualizacion.wav"
-      local args=(-a "Vortexine's OS" -i system-software-update -A "actualizar=Actualizar" -w)
+      local args=(-a "Vortexine's OS" -i system-software-update -A "actualizar=$(txt act_boton "Actualizar")" -w)
       [[ -n "$sonido" && -f "$sonido" ]] && args+=(-h "string:sound-file:$sonido")
       # La espera del botón va aparte (setsid) y con tope de 6 h: hasta la 1.6.3 «revisar» se quedaba
       # esperando a que cerraras la notificación y el temporizador ya no volvía a revisar.
@@ -4160,15 +4453,15 @@ cmd_actualizaciones() {
       id_viejo="$(head -n1 "$AVISOS_ESPERAS/actualizaciones.salida" 2>/dev/null)" || id_viejo=""
       [[ "$id_viejo" =~ ^[0-9]+$ ]] && args+=(-r "$id_viejo")
       viejo="$(cat "$AVISOS_ESPERAS/actualizaciones.pid" 2>/dev/null)" || viejo=""
-      [[ "$viejo" =~ ^[0-9]+$ ]] && grep -qa "Hay actualizaciones" "/proc/$viejo/cmdline" 2>/dev/null &&
+      [[ "$viejo" =~ ^[0-9]+$ ]] && grep -qa "actualizaciones.pid" "/proc/$viejo/cmdline" 2>/dev/null &&
         { kill -- "-$viejo" 2>/dev/null || true; }
-      setsid -f bash -c '
+      VORTEX_TITULO_ACT="$(txt act_ventana "Actualizar Vortexine's")" setsid -f bash -c '
         echo $$ >"$0"
         salida="$1"; shift
         timeout --foreground 6h stdbuf -oL notify-send -p "$@" >"$salida" 2>/dev/null || true
         respuesta="$(sed -n 2p "$salida")"
         if [[ "$respuesta" == actualizar ]]; then
-          setsid -f kitty --title "Actualizar Vortexine'"'"'s" -e bash -c \
+          setsid -f kitty --title "$VORTEX_TITULO_ACT" -e bash -c \
             "vortex actualizar; echo; read -rp \"Listo. Presiona Enter para cerrar.\""
         elif [[ -z "$respuesta" ]]; then
           id="$(head -n1 "$salida")"
@@ -4177,7 +4470,7 @@ cmd_actualizaciones() {
             --method org.freedesktop.Notifications.CloseNotification "$id" >/dev/null 2>&1
           rm -f "$salida"
         fi' "$AVISOS_ESPERAS/actualizaciones.pid" "$AVISOS_ESPERAS/actualizaciones.salida" \
-        "${args[@]}" "Hay actualizaciones" "$cuerpo" </dev/null >/dev/null 2>&1
+        "${args[@]}" "$(txt act_titulo "Hay actualizaciones")" "$cuerpo" </dev/null >/dev/null 2>&1
       ;;
     *) aviso "uso: vortex actualizaciones [revisar|on|off|sonido ARCHIVO]"; exit 2 ;;
   esac
@@ -4197,10 +4490,20 @@ cmd_configurar_usuario() {
   source "$VORTEX_DIR/install/usuario.sh"
   if [[ "$VORTEX_DRY_RUN" != 1 ]]; then
     mkdir -p "$CONF"
-    cat "$VORTEX_RELEASE" 2>/dev/null | sed -n 's/^VERSION="\(.*\)"$/\1/p' >"$CONF/version"
+    # shellcheck disable=SC2002
+    cat "$VORTEX_RELEASE" 2>/dev/null | sed -n 's/^VERSION="\(.*\)"$/\1/p' | guardar_en "$CONF/version" || true
+    # Thunar, las carpetas y las demás apps, con el tema desde la primera entrada: antes esperaban a que terminara
+    # la primera actualización y mientras salían blancas.
+    diseno_mezcla || true
   fi
   bien "Tu usuario quedó configurado para Vortexine's OS"
 }
+
+# Estos los hace vortex-utiles: sin él, que se entienda (antes salía «line N: exec: … not found»).
+case "${1:-}" in
+  snapshot | volver-atras | dns | swap | firmware | conteo | wifi-qr)
+    command -v vortex-utiles >/dev/null || { aviso "falta vortex-utiles (paquete vortex-rust): corre «vortex actualizar»"; exit 1; } ;;
+esac
 
 case "${1:-ayuda}" in
   modo-juego) shift; cmd_modo_juego "$@" ;;
@@ -4228,7 +4531,7 @@ case "${1:-ayuda}" in
   guardados) shift; exec "$VORTEX_DIR/bin/vortex-guardados" "$@" ;;
   sesiones | sesion) shift; exec "$VORTEX_DIR/bin/vortex-sesiones" "$@" ;;
   cerrar-app) shift; exec "$VORTEX_DIR/bin/vortex-cerrar-app" "$@" ;;
-  reiniciar-shell) reiniciar_shell ;;
+  reiniciar-shell) if [[ "${2:-}" == --al-desbloquear ]]; then reiniciar_al_desbloquear; else reiniciar_shell; fi ;;
   inicio-sistema) pantalla_inicio ;;   # 4.0: lo usa el instalador (install/20-sistema.sh)
   arreglar) shift
     case "${1:-}" in puerto | arranque) exec "$VORTEX_DIR/bin/vortex-arreglar" "$@" ;; esac
@@ -4255,12 +4558,12 @@ case "${1:-ayuda}" in
         marca="${VORTEX_REIMAGINED_MARCA:-/var/lib/vortex/reimagined-pendiente}"
         codigo="$(head -c 16 "$marca" 2>/dev/null | tr -dc 'a-z0-9')"
         case "$codigo" in
-          3) texto="La clave que pegaste al instalar no es válida. Revísala y pégala aquí." ;;
-          4) texto="La clave que pegaste al instalar fue anulada." ;;
-          5) texto="Tu clave ya está activada en otra PC. Se puede mover una vez cada 30 días." ;;
-          6) texto="Al instalar no hubo conexión con el servidor. Pega tu clave aquí para activarla." ;;
-          "" | despues) texto="Pega tu clave en la tarjeta de Vortex Reimagined para activarla." ;;
-          *) texto="No se pudo activar al instalar. Pega tu clave aquí para intentarlo otra vez." ;;
+          3) texto="$(txt reim_invalida "La clave que pegaste al instalar no es válida. Revísala y pégala aquí.")" ;;
+          4) texto="$(txt reim_anulada "La clave que pegaste al instalar fue anulada.")" ;;
+          5) texto="$(txt reim_otra_pc "Tu clave ya está activada en otra PC. Se puede mover una vez cada 30 días.")" ;;
+          6) texto="$(txt reim_sin_red "Al instalar no hubo conexión con el servidor. Pega tu clave aquí para activarla.")" ;;
+          "" | despues) texto="$(txt reim_pega "Pega tu clave en la tarjeta de Vortex Reimagined para activarla.")" ;;
+          *) texto="$(txt reim_fallo "No se pudo activar al instalar. Pega tu clave aquí para intentarlo otra vez.")" ;;
         esac
         for _ in $(seq 1 60); do
           shell_ipc main embeddedSettings open general >/dev/null 2>&1 && break
@@ -4324,7 +4627,9 @@ case "${1:-ayuda}" in
   rendimiento) shift; cmd_rendimiento "$@" ;;
   daltonismo) shift; cmd_daltonismo "$@" ;;
   # 4.5: lo hace el gestor en Rust (las apps cerradas las anota él).
-  reabrir) exec /usr/lib/vortex/vortex-gestor-rs reabrir ;;
+  reabrir)
+    [[ -x /usr/lib/vortex/vortex-gestor-rs ]] || { aviso "falta el gestor (paquete vortex-rust): corre «vortex actualizar»"; exit 1; }
+    exec /usr/lib/vortex/vortex-gestor-rs reabrir ;;
   primer-inicio) cmd_primer_inicio ;;
   # La del sistema (/etc/vortex-release, que «vortex actualizar» pone al día); si no hay, la de tu usuario.
   version)

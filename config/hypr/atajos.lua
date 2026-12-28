@@ -562,7 +562,7 @@ atajo("CTRL + ALT + Delete", panel("system"))
 atajo("SUPER + N", panel("notifications"))
 -- Vortex 1.10: la nota rápida (Super+N ya es de las notificaciones).
 atajo("SUPER + ALT + N", panel("notas"))
-atajo("CTRL + ALT + C", ejecutar("serpantinum ipc call main clearNotifications"), bloqueado)
+atajo("CTRL + ALT + C", ejecutar("serpantinum ipc call main clearNotifications"))
 -- «Mostrar todos los paneles» (Caelestia: showall) no existe; lo más parecido es el panel
 -- grande de calendario, reloj y clima.
 atajo("SUPER + K", panel("calendar"))
@@ -772,9 +772,10 @@ atajo("SUPER + SHIFT + L", ejecutar(
     "serpantinum lock; sleep 0.5; systemctl suspend-then-hibernate || systemctl suspend"), bloqueado)
 
 -- Pegar lo último del portapapeles escribiéndolo (necesita ydotool y su servicio ydotoold).
+-- Sin «bloqueado»: en la pantalla de bloqueo escribiría en la casilla de la contraseña.
 atajo("CTRL + SHIFT + ALT + V", ejecutar(
     "command -v ydotool >/dev/null || { notify-send -u low 'Pegar lo último' 'Falta ydotool (y su servicio ydotoold)'; exit 1; }; " ..
-    [[sleep 0.5s && ydotool type -d 1 "$(cliphist list | head -1 | cliphist decode)"]]), bloqueado)
+    [[sleep 0.5s && ydotool type -d 1 "$(cliphist list | head -1 | cliphist decode)"]]))
 
 -- Notificación de prueba (la de Caelestia, para ver cómo se ven los avisos largos y sus botones).
 atajo("SUPER + ALT + F12", ejecutar(

@@ -2,6 +2,7 @@
 //! grabar, sentir…). `/usr/bin/vortex-miku` solo ejecuta este binario. `natural` y `elevenlabs` se le pasan a Python.
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     let args: Vec<String> = std::env::args().skip(1).collect();
     std::process::exit(vortex_miku::cli::principal(&args));
 }

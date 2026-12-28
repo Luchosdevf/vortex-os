@@ -399,6 +399,10 @@ function getLayout(name, mx, my, mw, mh, userScale, barPosition) {
     let sizeScale = t.sinEscala ? 1.0 : scale;
     let finalW = t.w === "fill" ? mw : s(t.w, sizeScale);
     let finalH = t.h === "fill" ? mh : s(t.h, sizeScale);
+    // Vortex: nunca más grande que la pantalla. En 1366×768 (o 1080p al 150 %) el buscaminas, de 840
+    // de alto, quedaba cortado arriba y abajo.
+    if (mw > 0) finalW = Math.min(finalW, mw);
+    if (mh > 0) finalH = Math.min(finalH, mh);
 
     let rx = 0;
     let ry = 0;

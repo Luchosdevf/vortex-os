@@ -38,6 +38,7 @@ Item {
     property string textoVista: ""
 
     component Titulo: Text {
+        textFormat: Text.PlainText
         color: Tema.tenue
         font.pixelSize: 11
         font.weight: Font.DemiBold
@@ -118,8 +119,8 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
-                        Text { text: "Vault"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; font.capitalization: Font.AllUppercase }
-                        Text { Layout.fillWidth: true; text: boveda.nombre; color: Tema.texto; font.pixelSize: 16; font.weight: Font.Bold; elide: Text.ElideRight }
+                        Text { textFormat: Text.PlainText; text: "Vault"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1; font.capitalization: Font.AllUppercase }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: boveda.nombre; color: Tema.texto; font.pixelSize: 16; font.weight: Font.Bold; elide: Text.ElideRight }
                     }
                     BotonIcono { icono: "carpeta"; tam: 32; ayuda: "Abrir otra carpeta"; onClicked: dialogoCarpeta.open() }
                 }
@@ -130,7 +131,7 @@ Item {
                     BotonIcono { icono: "carpetaNueva"; tam: 34; ayuda: "Carpeta nueva"; onClicked: raiz.nuevaCarpeta("") }
                     BotonIcono { icono: "grafo"; tam: 34; activo: raiz.verGrafo; ayuda: "Ver el grafo (Ctrl+G)"; onClicked: { raiz.guardarYa(); raiz.verGrafo = !raiz.verGrafo } }
                     Item { Layout.fillWidth: true }
-                    Text { text: boveda.totalNotas + (boveda.totalNotas === 1 ? " nota" : " notas"); color: Tema.tenue; font.pixelSize: 11 }
+                    Text { textFormat: Text.PlainText; text: boveda.totalNotas + (boveda.totalNotas === 1 ? " nota" : " notas"); color: Tema.tenue; font.pixelSize: 11 }
                 }
                 Campo {
                     id: buscador
@@ -180,6 +181,7 @@ Item {
                                 color: filaArbol.elegida ? Tema.azul : filaArbol.tipo === "carpeta" ? Tema.suave : Tema.tenue
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: filaArbol.nombre
                                 color: filaArbol.elegida ? Tema.texto : Tema.suave
@@ -208,6 +210,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         width: parent.width - 20
                         visible: arbol.count === 0
@@ -245,7 +248,7 @@ Item {
                             anchors.leftMargin: 10
                             anchors.rightMargin: 10
                             spacing: 2
-                            Text { Layout.fillWidth: true; text: filaRes.modelData.titulo; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: filaRes.modelData.titulo; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
                             Text {
                                 Layout.fillWidth: true
                                 visible: text !== ""
@@ -261,6 +264,7 @@ Item {
                         MouseArea { id: zonaRes; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.abrir(filaRes.modelData.ruta) }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         visible: resultados.count === 0
                         text: "Nada con eso."
@@ -285,9 +289,10 @@ Item {
                         RowLayout {
                             spacing: 8
                             Icono { Layout.preferredWidth: 16; Layout.preferredHeight: 16; nombre: "memoria"; color: Tema.violeta }
-                            Text { text: "Memoria de la IA"; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { textFormat: Text.PlainText; text: "Memoria de la IA"; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: boveda.memoriaTexto !== "" ? boveda.memoriaTexto
                                 : "Para «Usar mi vault» en el chat: la IA lee tus notas y las recuerda."
@@ -323,6 +328,7 @@ Item {
                 actual: boveda.nota
                 onAbrirNodo: (id, titulo, existe) => existe ? raiz.abrir(id) : raiz.abrirEnlace(titulo)
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.margins: 20
@@ -332,6 +338,7 @@ Item {
                     font.weight: Font.Bold
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
                     anchors.margins: 20
@@ -356,8 +363,9 @@ Item {
                 width: Math.min(parent.width - 60, 420)
                 spacing: 14
                 Icono { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 46; Layout.preferredHeight: 46; nombre: "vault"; color: Tema.tenue; trazo: 1.5 }
-                Text { Layout.fillWidth: true; text: "Elige una nota o crea una nueva"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.Bold; horizontalAlignment: Text.AlignHCenter }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Elige una nota o crea una nueva"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.Bold; horizontalAlignment: Text.AlignHCenter }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Son archivos Markdown normales en tu carpeta: también los abre Obsidian. Enlaza notas con [[nombre]]."
                     color: Tema.suave
@@ -387,6 +395,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 0
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: boveda.carpetaNota !== ""
                             text: boveda.carpetaNota
@@ -395,6 +404,7 @@ Item {
                             elide: Text.ElideMiddle
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: boveda.titulo
                             color: Tema.texto
@@ -405,6 +415,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: editor.text !== raiz.textoGuardado ? "Sin guardar" : "Guardado"
                         color: Tema.tenue
                         font.pixelSize: 11
@@ -555,7 +566,7 @@ Item {
                                             anchors.leftMargin: 10
                                             spacing: 8
                                             Icono { Layout.preferredWidth: 14; Layout.preferredHeight: 14; nombre: "nota"; color: Tema.tenue }
-                                            Text { Layout.fillWidth: true; text: sug.modelData; color: Tema.texto; font.pixelSize: 13; elide: Text.ElideRight }
+                                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: sug.modelData; color: Tema.texto; font.pixelSize: 13; elide: Text.ElideRight }
                                         }
                                         MouseArea { id: zonaSug; anchors.fill: parent; hoverEnabled: true; onClicked: editor.completar(sug.modelData) }
                                     }
@@ -608,6 +619,7 @@ Item {
 
                     Titulo { text: "Retroenlaces · " + boveda.retroenlaces.length }
                     Text {
+                        textFormat: Text.PlainText
                         visible: boveda.retroenlaces.length === 0
                         Layout.fillWidth: true
                         text: "Ninguna nota enlaza aquí todavía."
@@ -631,7 +643,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 anchors.margins: 10
                                 spacing: 2
-                                Text { Layout.fillWidth: true; text: retro.modelData.titulo; color: Tema.azul; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: retro.modelData.titulo; color: Tema.azul; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                 Text {
                                     Layout.fillWidth: true
                                     visible: text !== ""

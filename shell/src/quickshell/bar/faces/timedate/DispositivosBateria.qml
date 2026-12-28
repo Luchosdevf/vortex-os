@@ -110,6 +110,7 @@ Row {
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.icono(modelData)
                 font.family: ThemeBackend.iconFont
@@ -117,6 +118,7 @@ Row {
                 color: root.colorTexto
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 // Baja: el icono de batería baja además del color (que no dependa solo del color).
                 text: parent.baja ? "󰂃" : (root.cargando(modelData) ? "󰂄" : "")
@@ -126,6 +128,7 @@ Row {
                 color: parent.baja ? ThemeBackend.red : root.colorTexto
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: parent.pct + "%"
                 font.family: ThemeBackend.fontFamily

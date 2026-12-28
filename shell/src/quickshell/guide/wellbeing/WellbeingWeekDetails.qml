@@ -106,6 +106,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         visible: AppMatcher.icono(model.icon) === ""
                         text: model.name ? model.name.charAt(0).toUpperCase() : "?"
@@ -122,6 +123,7 @@ Item {
                     spacing: -rootObj.s(1)
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.DemiBold

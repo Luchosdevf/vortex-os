@@ -74,6 +74,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use vortex_shared::motor::{self, Envio, ErrorShared};
 use vortex_shared::{Config, instancia};
@@ -89,8 +90,26 @@ pub fn poner_archivos_iniciales(archivos: Vec<String>) {
     *ARCHIVOS_INICIALES.lock().unwrap() = archivos;
 }
 
-/// Al cerrar la ventana: si había un código, corta el sendme (y limpia lo que dejó).
+/// Lo que está corriendo (mandar, recibir, preparar un código) con su bandera para cortarlo.
+static EN_CURSO: Mutex<Vec<(Arc<AtomicBool>, JoinHandle<()>)>> = Mutex::new(Vec::new());
+
+fn en_curso(bandera: Arc<AtomicBool>, hilo: JoinHandle<()>) {
+    let mut lista = EN_CURSO.lock().unwrap();
+    lista.retain(|(_, h)| !h.is_finished());
+    lista.push((bandera, hilo));
+}
+
+/// Al cerrar la ventana: corta lo que esté a medias y le da tiempo de borrar sus restos (lo bajado a medias queda
+/// oculto y puede pesar gigas); si había un código, corta el sendme.
 pub fn cerrar() {
+    let lista = std::mem::take(&mut *EN_CURSO.lock().unwrap());
+    for (bandera, _) in &lista {
+        bandera.store(true, Ordering::SeqCst);
+    }
+    let fin = Instant::now() + Duration::from_secs(10);
+    while lista.iter().any(|(_, h)| !h.is_finished()) && Instant::now() < fin {
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let envio = ENVIO_CODIGO.lock().unwrap().take();
     if let Some(mut e) = envio {
         e.terminar();
@@ -443,7 +462,8 @@ impl qobject::Puente {
         );
         let cfg = self.as_ref().rust().cfg.clone();
         let hilo = self.qt_thread();
-        std::thread::spawn(move || {
+        let corte = bandera.clone();
+        let trabajo = std::thread::spawn(move || {
             let resultado = (|| -> Result<(), ErrorShared> {
                 let mut envio = Envio::new(&cfg, &rutas)?;
                 envio.corte = bandera.clone();
@@ -500,6 +520,7 @@ impl qobject::Puente {
                 }
             });
         });
+        en_curso(corte, trabajo);
     }
 
     fn crear_codigo(mut self: Pin<&mut Self>) {
@@ -514,7 +535,8 @@ impl qobject::Puente {
         let (rutas, _) = self.rutas();
         let cfg = self.as_ref().rust().cfg.clone();
         let hilo = self.qt_thread();
-        std::thread::spawn(move || {
+        let corte = bandera.clone();
+        let trabajo = std::thread::spawn(move || {
             let preparado = Envio::new(&cfg, &rutas).and_then(|mut e| {
                 e.corte = bandera.clone();
                 let t = e.preparar(Duration::from_secs(900));
@@ -551,6 +573,7 @@ impl qobject::Puente {
                 }
             }
         });
+        en_curso(corte, trabajo);
     }
 
     fn cancelar(mut self: Pin<&mut Self>) {
@@ -559,7 +582,8 @@ impl qobject::Puente {
         if !self.as_ref().codigo().is_empty() {
             let envio = ENVIO_CODIGO.lock().unwrap().take();
             if let Some(mut e) = envio {
-                std::thread::spawn(move || e.terminar());
+                let trabajo = std::thread::spawn(move || e.terminar());
+                en_curso(Arc::default(), trabajo);
             }
         }
         self.as_mut().set_codigo(QString::default());
@@ -574,7 +598,8 @@ impl qobject::Puente {
         let codigo = codigo.to_string();
         let cfg = self.as_ref().rust().cfg.clone();
         let hilo = self.qt_thread();
-        std::thread::spawn(move || {
+        let corte = bandera.clone();
+        let trabajo = std::thread::spawn(move || {
             let mut avance = |n: u64| {
                 let t = format!("Recibiendo: {}", motor::humano(n));
                 let b = bandera.clone();
@@ -608,6 +633,7 @@ impl qobject::Puente {
                 Err(e) => obj.poner(&e.0, -1.0, false, "error"),
             });
         });
+        en_curso(corte, trabajo);
     }
 
     fn abrir_puerto(self: Pin<&mut Self>) {

@@ -376,6 +376,7 @@ GuideTab {
                             spacing: dockTabRoot.rootObj.s(10)
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: dockAppsCard.title
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: dockTabRoot.rootObj.s(13)
@@ -383,6 +384,7 @@ GuideTab {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: "(" + dockTabRoot.currentAppsList.length + " " + (dockTabRoot.currentAppsList.length === 1 ? I18n.t("guide.dock.apps.singular", "app") : I18n.t("guide.dock.apps.plural", "apps")) + ")"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: dockTabRoot.rootObj.s(11)
@@ -490,6 +492,7 @@ GuideTab {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 anchors.centerIn: parent
                                                 visible: !appCardIcon.visible
                                                 text: modelData.name ? modelData.name.charAt(0).toUpperCase() : "?"
@@ -506,6 +509,7 @@ GuideTab {
                                             spacing: dockTabRoot.rootObj.s(1)
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: modelData.name || modelData.desktop_id || "App"
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: dockTabRoot.rootObj.s(12)
@@ -516,6 +520,7 @@ GuideTab {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: modelData.comment || modelData.desktop_id || ""
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: dockTabRoot.rootObj.s(10)
@@ -545,6 +550,7 @@ GuideTab {
                             visible: dockTabRoot.currentAppsList.length === 0
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: I18n.t("guide.dock.apps.empty", "No applications configured for the dock")
                                 font.family: ThemeBackend.fontFamily

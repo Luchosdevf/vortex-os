@@ -269,6 +269,36 @@ fn paginas_y_modelos() {
     assert!(av.iter().any(|t| t.contains("Cancelé la descarga")), "{av:?}");
 }
 
+/// El estado de la gráfica en la barra lateral se lee completo (salía «usarás tu RA…»).
+#[test]
+fn la_grafica_no_sale_cortada() {
+    let (t, bin) = preparar();
+    let falso = ServidorFalso::para_ventana();
+    let e = Entorno {
+        falso: &falso,
+        arranca: false,
+        bin: &bin,
+    };
+    let c = correr(
+        t.path(),
+        &e,
+        r#"
+function hallar(i) {
+  if (i.text !== undefined && i.truncated !== undefined && i.text === ia.gpu) return i;
+  for (var n = 0; n < i.children.length; n++) { var r = hallar(i.children[n]); if (r) return r; }
+  return null;
+}
+var texto;
+paso(600, function () {
+  texto = hallar(ventana.contentItem);
+  texto.text = "Sin gráfica dedicada · usarás tu RAM (16 GB)";
+});
+paso(300, function () { datos.cortado = texto.truncated; fin(); });
+"#,
+    );
+    assert_eq!(c.d["cortado"], false, "{}", c.err);
+}
+
 #[test]
 fn chat() {
     let (t, bin) = preparar();
@@ -283,13 +313,41 @@ fn chat() {
         r#"
         var m = chat.listaMensajes;
         function ultima() { return m.obtener(m.count - 1); }
-        function mandar() { chat.enviar("Hola, ¿qué tal?"); datos.parciales = []; }
-        function mirar() {
-            var f = ultima();
-            datos.parciales.push([f.escribiendo, f.contenido, f.pensamiento]);
-            prueba.capturar("chat-escribiendo");
+        // Cada paso espera a que las cosas estén como deben (con un tope), no un tiempo fijo: con la
+        // máquina cargada, la respuesta o el guardado tardan más.
+        function esperar(que, listo) {
+            var t = Date.now();
+            while (!listo()) {
+                if (Date.now() - t > 20000) { datos.no_llego = que; fin(); return false; }
+                prueba.procesar();
+            }
+            return true;
         }
-        function termino() {
+        function contestado() { return !chat.generando && m.count > 0 && !ultima().escribiendo; }
+        function empezado() { return m.count > 0 && !!(ultima().contenido || ultima().pensamiento); }
+        function guardados() {
+            try {
+                var conv = JSON.parse(prueba.leer(CASA + "/datos/chats/" + chat.actual + ".json"));
+                return conv.mensajes.map(function (x) { return x.role; });
+            } catch (e) { return []; }
+        }
+        function chats_en_vault() {
+            return lista(prueba.listar(boveda.ruta + "/Chats")).filter(function (n) { return n.endsWith(".md"); });
+        }
+        function todo() {
+            datos.parciales = [];
+            chat.enviar("Hola, ¿qué tal?");
+            var visto = "";
+            if (!esperar("la primera respuesta", function () {
+                var f = ultima();
+                var ahora = JSON.stringify([f.escribiendo, f.contenido, f.pensamiento]);
+                if (ahora !== visto) {
+                    visto = ahora;
+                    datos.parciales.push(JSON.parse(ahora));
+                    if (f.contenido && f.escribiendo) prueba.capturar("chat-escribiendo");
+                }
+                return contestado();
+            })) return;
             var f = ultima();
             datos["final"] = [f.rol, f.contenido, f.pensamiento, f.escribiendo, f.datos];
             datos.generando = chat.generando;
@@ -297,73 +355,66 @@ fn chat() {
             datos.titulo = chat.titulo;
             datos.vista = boveda.vista(f.contenido);
             prueba.capturar("chat-respuesta");
+
             chat.enviar("Otra pregunta");
-        }
-        function detener() { chat.detener(); }
-        function detenido() {
-            var f = ultima();
+            if (!esperar("el principio de la segunda", empezado)) return;
+            chat.detener();
+            if (!esperar("que se detenga", contestado)) return;
+            f = ultima();
             datos.detenido = [f.escribiendo, f.datos, f.contenido.length < 40];
             chat.regenerar();
-        }
-        function regenerado() {
+            if (!esperar("la regenerada", contestado)) return;
             datos.tras_regenerar = filas(m).map(function (x) { return x.rol; });
             datos.ultimo = ultima().contenido;
-            var conv = JSON.parse(prueba.leer(CASA + "/datos/chats/" + chat.actual + ".json"));
-            datos.guardados = conv.mensajes.map(function (x) { return x.role; });
+            if (!esperar("el chat en disco", function () { return guardados().length === 4; })) return;
+            datos.guardados = guardados();
+
             // Usar mi vault: la nota se cita como chip
             boveda.guardarEn("Ideas.md", "Quiero aprender piano y hacer juegos.\n");
             boveda.recargar();
             chat.nuevo();
             chat.usarVault = true;
             chat.enviar("¿Qué quiero aprender de piano?");
-        }
-        function con_vault() {
+            if (!esperar("la respuesta con el vault", contestado)) return;
             datos.citas = ultima().citas;
             chat.guardarEnVault();
-        }
-        function guardado() {
-            datos.chats_en_vault = lista(prueba.listar(boveda.ruta + "/Chats")).filter(function (n) { return n.endsWith(".md"); });
-            var primero = chat.lista.obtener(chat.lista.count - 1).clave;
-            chat.abrir(primero);
+            if (!esperar("el chat en el vault", function () { return chats_en_vault().length > 0; })) return;
+            datos.chats_en_vault = chats_en_vault();
+            chat.abrir(chat.lista.obtener(chat.lista.count - 1).clave);
+            if (!esperar("el primer chat abierto", function () { return m.count === 4; })) return;
             datos.abierto = filas(m).map(function (x) { return x.rol; });
             prueba.capturar("chat-abierto");
+
             // Regenerar y que falle: la respuesta de antes se queda.
             var bueno = chat.modelo;
             datos.antes = ultima().contenido;
             chat.modelo = "noexiste";
             chat.regenerar();
-            datos.bueno = bueno;
-        }
-        var cambiado;
-        function sin_perder() {
+            if (!esperar("el fallo al regenerar", contestado)) return;
             datos.tras_fallar = [ultima().rol, ultima().contenido, m.count];
-            chat.modelo = datos.bueno;
+
+            // Se cambia de chat cuando ya llegó algo de la respuesta.
+            chat.modelo = bueno;
             chat.nuevo();
             chat.usarVault = false;
             chat.enviar("Pregunta a medias");
-            cambiado = chat.actual;
-        }
-        function cambiar() { chat.nuevo(); }
-        function revisar() {
+            var cambiado = chat.actual;
+            if (!esperar("la respuesta a medias", empezado)) return;
+            datos.llego = true;
+            chat.nuevo();
+            // Aquí sí hay que dejar pasar un rato: se revisa que nada más caiga en el chat nuevo.
+            var t = Date.now();
+            while (Date.now() - t < 1500) prueba.procesar();
             datos.nuevo_limpio = [m.count, chat.generando];
             var conv = JSON.parse(prueba.leer(CASA + "/datos/chats/" + cambiado + ".json"));
             datos.a_medias = conv.mensajes.map(function (x) { return x.role; });
             fin();
         }
-        paso(500, mandar);
-        for (var i = 0; i < 3; i++) paso(180, mirar);
-        paso(900, termino);
-        paso(250, detener);
-        paso(400, detenido);
-        paso(1500, regenerado);
-        paso(1500, con_vault);
-        paso(300, guardado);
-        paso(900, sin_perder);
-        paso(350, cambiar);
-        paso(1500, revisar);
+        paso(500, todo);
         "#,
     );
     let d = &c.d;
+    assert!(d["no_llego"].is_null(), "no llegó: {d}");
     let parciales = d["parciales"].as_array().unwrap();
     let en_curso: Vec<&Value> = parciales.iter().filter(|p| p[0] == true).collect();
     assert!(!en_curso.is_empty(), "{}", d["parciales"]);
@@ -421,6 +472,7 @@ fn chat() {
         serde_json::json!(["assistant", d["antes"], 4]),
         "regenerar sin éxito no borra la respuesta"
     );
+    assert_eq!(d["llego"], true, "la respuesta a medias nunca empezó a llegar");
     assert_eq!(d["nuevo_limpio"], serde_json::json!([0, false]));
     assert_eq!(
         d["a_medias"],
@@ -504,7 +556,15 @@ fn vault_y_grafo() {
             datos.nota_tras_borrar = b.nota;
             b.actualizarMemoria();
         }
-        function memoria() { datos.memoria = [b.memoriaProgreso, b.memoriaTexto]; fin(); }
+        function memoria() { datos.memoria = [b.memoriaProgreso, b.memoriaTexto]; b.abrir("Proyectos/Videojuegos.md"); }
+        function carpeta() { b.renombrar("Proyectos", "Cosas"); }
+        function teclear() { prueba.hijo("editor").text = "Escrito después de renombrar la carpeta."; }
+        function tras_carpeta() {
+            datos.nota_movida = b.nota;
+            datos.movida = prueba.leer(b.ruta + "/Cosas/Videojuegos.md");
+            datos.fantasma = prueba.leer(b.ruta + "/Proyectos/Videojuegos.md");
+            fin();
+        }
         paso(500, crear);
         paso(1300, guardado);
         paso(300, retro);
@@ -514,6 +574,9 @@ fn vault_y_grafo() {
         paso(300, renombrado);
         paso(300, borrado);
         paso(1200, memoria);
+        paso(300, carpeta);
+        paso(300, teclear);
+        paso(1500, tras_carpeta);
         "#,
     );
     let d = &c.d;
@@ -566,6 +629,10 @@ fn vault_y_grafo() {
     assert_eq!(d["nota_tras_borrar"], "");
     assert!(d["memoria"][0].as_f64().unwrap() < 0.0);
     assert!(!d["memoria"][1].as_str().unwrap().is_empty(), "{}", d["memoria"]);
+    // Renombrar la carpeta con una nota suya abierta: lo que escribes va a la nota de verdad, no a una copia.
+    assert_eq!(d["nota_movida"], "Cosas/Videojuegos.md");
+    assert_eq!(d["movida"], "Escrito después de renombrar la carpeta.");
+    assert_eq!(d["fantasma"], "", "se volvió a crear la carpeta vieja");
 }
 
 #[test]
@@ -788,10 +855,39 @@ fn modelos_en_la_nube() {
             datos.avisos_chat = avisos.map(function (a) {{ return a[0]; }});
             nube.borrar("Falsa");
         }}
+        // «Probar» en un formulario y abrir otro antes de que conteste: ese resultado no es del nuevo.
+        var tarjeta, llave, url, puestos;
+        function formulario() {{
+            tarjeta.abrir(null);
+            url.text = API;
+            llave.text = LLAVE;
+            puestos.text = "";
+        }}
+        function otro() {{
+            ventana.pagina = "ajustes";
+            prueba.procesar();
+            tarjeta = prueba.hijo("tarjetaNube");
+            llave = prueba.hijo("nubeLlave");
+            url = prueba.hijo("nubeUrl");
+            puestos = prueba.hijo("nubeModelos");
+            formulario();
+            datos.probado = [];
+            tarjeta.probar();
+            tarjeta.abrir(null);
+        }}
+        function ajeno() {{
+            datos.contesto = datos.probado.length;
+            datos.en_el_otro = [tarjeta.resultado, puestos.text];
+            formulario();
+            tarjeta.probar();
+        }}
+        function propio() {{
+            datos.en_el_suyo = [tarjeta.resultado, puestos.text];
+            fin();
+        }}
         function borrado() {{
             datos.nombres_tras_borrar = lista(modelos.nombresChat);
             datos.modelo_tras_borrar = chat.modelo;
-            fin();
         }}
         paso(700, inicio);
         paso(900, guardar);
@@ -800,11 +896,18 @@ fn modelos_en_la_nube() {
         paso(1800, termino);
         // La lista se vuelve a pedir después de borrar: con todas las pruebas a la vez tarda más.
         paso(1200, borrado);
+        paso(10, otro);
+        paso(1500, ajeno);
+        paso(1500, propio);
         "#
         ),
     );
     let d = &c.d;
     assert_eq!(d["plantillas"], 8);
+    assert_eq!(d["contesto"], 3, "{d}");
+    assert_eq!(d["en_el_otro"], serde_json::json!(["", ""]), "{d}");
+    assert_eq!(d["en_el_suyo"][1], "grande, mini", "{d}");
+    assert!(d["en_el_suyo"][0].as_str().unwrap().contains("Funciona"), "{d}");
     // Con una llave mala no se guarda nada raro: el proveedor se guarda (la prueba es aparte) y se quita.
     assert_eq!(d["guardo_mala"], true, "{d}");
     assert_eq!(d["lista_mala"], 1);
@@ -876,4 +979,35 @@ fn modelos_en_la_nube() {
     );
     assert_eq!(fs::metadata(&llaves).unwrap().permissions().mode() & 0o777, 0o600);
     assert!(!fs::read_to_string(&llaves).unwrap().contains("sk-ventana"));
+}
+
+/// Una respuesta o una nota con una imagen de internet no hace que la app visite esa dirección.
+#[test]
+fn el_markdown_no_descarga_nada() {
+    let (t, bin) = preparar();
+    let falso = ServidorFalso::para_ventana();
+    let oido = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    oido.set_nonblocking(true).unwrap();
+    let url = format!("http://{}", oido.local_addr().unwrap());
+    let qml = Path::new(env!("CARGO_MANIFEST_DIR")).join("qml/Markdown.qml");
+    let md = format!(
+        "![a]({url}/uno) <img src='{url}/dos'> <table background='{url}/tres'><tr><td>x</td></tr></table>"
+    );
+    correr(
+        t.path(),
+        &Entorno {
+            falso: &falso,
+            arranca: false,
+            bin: &bin,
+        },
+        &format!(
+            r#"
+        var molde = Qt.createComponent("file://{}");
+        var md = molde.createObject(ventana.contentItem, {{ width: 400, markdown: {md:?} }});
+        paso(2000, function () {{ datos.puesto = md !== null; fin(); }});
+        "#,
+            qml.display()
+        ),
+    );
+    assert!(oido.accept().is_err(), "la app pidió una dirección de la nota");
 }

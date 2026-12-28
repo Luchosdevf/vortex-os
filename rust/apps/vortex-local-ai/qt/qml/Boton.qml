@@ -4,6 +4,8 @@ import QtQuick.Controls.Basic
 
 Button {
     id: raiz
+    Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+    Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
     property string tipo: "primario"
     property string icono: ""
     property bool grande: false
@@ -55,6 +57,7 @@ Button {
                 height: width
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: raiz.text
                 color: raiz.colorTexto

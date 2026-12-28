@@ -90,7 +90,15 @@ cmd_preparar_root() {
   sin_android_en_lite
   [[ $EUID -eq 0 ]] || { aviso "esto corre como root"; exit 1; }
   echo "PASO 1/5 Instalando Waydroid"
-  pacman -S --needed --noconfirm waydroid python-requests python-tqdm >/dev/null || { aviso "no pude instalar Waydroid"; exit 1; }
+  if ! pacman -S --needed --noconfirm waydroid python-requests python-tqdm >/dev/null; then
+    # La tienda enseña la última línea: con pacman ocupado (una actualización en marcha) se dice eso.
+    if [[ -e "${VORTEX_RAIZ:-}/var/lib/pacman/db.lck" ]]; then
+      aviso "hay otra instalación o actualización en marcha: espera a que termine y vuelve a intentarlo"
+    else
+      aviso "no pude instalar Waydroid"
+    fi
+    exit 1
+  fi
   echo "PASO 2/5 Bajando Android con la Play Store (unos 1,2 GB)"
   if [[ ! -f "$VAR/images/system.img" ]]; then
     "$WAYDROID" init -s GAPPS || { aviso "no pude bajar Android"; exit 1; }

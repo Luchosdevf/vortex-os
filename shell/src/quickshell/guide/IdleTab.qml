@@ -417,6 +417,7 @@ GuideTab {
                     color: Qt.alpha(ThemeBackend.red, 0.15)
 
                     Text {
+                        textFormat: Text.PlainText
                         id: invalidBadgeText
                         anchors.centerIn: parent
                         text: I18n.t("guide.idle.order_violation", "Order")
@@ -845,7 +846,7 @@ GuideTab {
                             buttonIcon: "󰔛"
                             iconFontSize: rootObj.s(16)
                             accentColor: ThemeBackend.surface0
-                            textColor: "#ffffff"
+                            textColor: ThemeBackend.blancoOTexto
                         }
 
                         ColumnLayout {
@@ -855,6 +856,7 @@ GuideTab {
                             spacing: rootObj.s(2)
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: I18n.t("guide.idle.actions_header.title", "Idle Timeout Objects")
                                 font.family: ThemeBackend.fontFamily
@@ -864,6 +866,7 @@ GuideTab {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: I18n.t("guide.idle.actions_header.desc", "Configure timeouts, built-in triggers, and custom commands")
                                 font.family: ThemeBackend.fontFamily
@@ -900,6 +903,7 @@ GuideTab {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.topMargin: rootObj.s(2)
                         wrapMode: Text.WordWrap

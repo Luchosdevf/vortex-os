@@ -261,6 +261,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.fill: parent
                         anchors.leftMargin: root.horizontalPadding
                         anchors.rightMargin: root.horizontalPadding

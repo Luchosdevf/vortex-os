@@ -120,6 +120,7 @@ MusicEqualizerState {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: eqMeasureText
         visible: false
         text: popupRoot.eqData && popupRoot.eqData.pending ? (typeof I18n !== "undefined" ? I18n.t("music.eq.apply") : "Apply") : (typeof I18n !== "undefined" ? I18n.t("music.eq.saved") : "Saved")
@@ -129,6 +130,7 @@ MusicEqualizerState {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: lyricsMeasureText
         visible: false
         text: typeof I18n !== "undefined" ? I18n.t("music.select_local_file", "Select file") : "Select file"
@@ -138,6 +140,7 @@ MusicEqualizerState {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: resetMeasureText
         visible: false
         text: typeof I18n !== "undefined" ? I18n.t("music.audio.reset", "Reset") : "Reset"
@@ -147,6 +150,7 @@ MusicEqualizerState {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: testMeasureText
         visible: false
         text: popupRoot.audioTestRunning
@@ -158,6 +162,7 @@ MusicEqualizerState {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: dynamicMeasureText
         visible: false
         text: typeof I18n !== "undefined" ? I18n.t("music.eq.dynamic", "Dynamic") : "Dynamic"

@@ -37,6 +37,8 @@ fastfetch
 # AppImage (casi todas usan FUSE 2)
 fuse2
 smartmontools
+# El logo de arranque lo pone «vortex actualizar» en el primer inicio; ya instalado, rehace el arranque una vez y no dos.
+plymouth
 python-gobject
 flatpak
 sox

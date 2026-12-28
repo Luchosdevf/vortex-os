@@ -8,10 +8,33 @@
 #   vortex-texto ARCHIVO    el texto de una imagen (lo imprime; no copia ni avisa)
 set -uo pipefail
 
+# Textos de ventanas y avisos en el idioma de Ajustes o, sin él, del sistema (C y sin idioma: español).
+# txt CLAVE "en español" [nombre=valor…]. Sin el shell instalado o sin la clave, sale el español.
+txt() {
+  local clave="$1" texto="$2" idioma dir nuevo="" par
+  shift 2
+  dir="${SERPANTINUM_DIR:-/usr/share/serpantinum/src}/assets/languages"
+  [[ -d "$dir" ]] || dir="${VORTEX_DIR:-}/shell/src/assets/languages"
+  idioma="$(jq -r '.general.language // empty' "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" 2>/dev/null)" || idioma=""
+  [[ -n "$idioma" ]] || idioma="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+  case "$idioma" in
+    "" | C | C.* | POSIX) idioma=es ;;
+    zh_TW* | zh_HK* | zh_MO* | zh_tw) idioma=zh_tw ;;
+    uk*) idioma=ua ;;
+    *) idioma="${idioma%%[_.@]*}"; idioma="${idioma,,}" ;;
+  esac
+  if [[ "$idioma" != es ]]; then
+    [[ -f "$dir/$idioma.json" ]] || idioma=en
+    nuevo="$(jq -r --arg k "$clave" '.sistema[$k] // empty | strings' "$dir/$idioma.json" 2>/dev/null)" || nuevo=""
+    [[ -z "$nuevo" ]] || texto="$nuevo"
+  fi
+  for par; do texto="${texto//"{${par%%=*}}"/"${par#*=}"}"; done
+  printf '%s' "$texto"
+}
 avisar() { command -v notify-send >/dev/null && notify-send -a "Vortexine's OS" "$@" || true; }
 
 if ! command -v tesseract >/dev/null; then
-  avisar -u critical "Copiar texto de la pantalla" "Falta tesseract. Instálalo con: sudo pacman -S tesseract tesseract-data-spa tesseract-data-eng"
+  avisar -u critical "$(txt ocr_titulo "Copiar texto de la pantalla")" "$(txt ocr_falta "Falta tesseract. Instálalo con: {cmd}" cmd="sudo pacman -S tesseract tesseract-data-spa tesseract-data-eng")"
   exit 1
 fi
 
@@ -66,11 +89,11 @@ fi
 region="$(slurp -d 2>/dev/null)"
 [[ -n "$congelado" ]] && kill "$congelado" 2>/dev/null
 [[ -n "$region" ]] || exit 0          # Esc o clic sin arrastrar: no hace nada
-grim -g "$region" "$tmp/zona.png" || { avisar -u critical "Copiar texto" "No se pudo capturar la zona"; exit 1; }
+grim -g "$region" "$tmp/zona.png" || { avisar -u critical "$(txt ocr_corto "Copiar texto")" "$(txt ocr_captura "No se pudo capturar la zona")"; exit 1; }
 
 texto="$(leer "$tmp/zona.png")"
 if [[ -z "${texto//[[:space:]]/}" ]]; then
-  avisar -u low "Copiar texto" "No encontré texto en esa zona. Prueba con una zona más grande o con letra más clara."
+  avisar -u low "$(txt ocr_corto "Copiar texto")" "$(txt ocr_nada "No encontré texto en esa zona. Prueba con una zona más grande o con letra más clara.")"
   exit 0
 fi
 printf '%s' "$texto" | wl-copy
@@ -79,5 +102,5 @@ muestra="$(tr '\n' ' ' <<<"$texto" | tr -s ' ' | sed 's/^ //' | cut -c1-140)"
 ((${#texto} > 140)) && muestra+="…"
 extra=""
 grep -qx spa < <(tesseract --list-langs 2>/dev/null) ||
-  extra=$'\n\n'"Para leer bien acentos y ñ: sudo pacman -S tesseract-data-spa"
-avisar "Texto copiado" "$muestra$extra"
+  extra=$'\n\n'"$(txt ocr_acentos "Para leer bien acentos y ñ: {cmd}" cmd="sudo pacman -S tesseract-data-spa")"
+avisar "$(txt ocr_ok "Texto copiado")" "$muestra$extra"

@@ -505,6 +505,25 @@ fn rutas_json(creados: &[PathBuf]) -> Value {
     json!(creados.iter().map(|p| p.to_string_lossy()).collect::<Vec<_>>())
 }
 
+/// La carpeta de trabajo de una instalación, junto a su destino. Lleva el número del proceso: si uno se cerró a
+/// la mitad, la suya (que puede pesar varios GB y no sale en ningún lado) la quita la siguiente instalación.
+fn etapa(carpeta: &Path) -> std::io::Result<tempfile::TempDir> {
+    const PREFIJO: &str = ".vortex-instalando-";
+    for e in std::fs::read_dir(carpeta)?.flatten() {
+        let nombre = e.file_name().to_string_lossy().into_owned();
+        let pid = nombre.strip_prefix(PREFIJO).and_then(|r| r.split_once('-'));
+        if let Some((pid, _)) = pid
+            && let Ok(pid) = pid.parse::<u32>()
+            && !Path::new(&format!("/proc/{pid}")).exists()
+        {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
+    tempfile::Builder::new()
+        .prefix(&format!("{PREFIJO}{}-", std::process::id()))
+        .tempdir_in(carpeta)
+}
+
 pub fn instalar_appimage(
     ctx: &Contexto,
     ruta: &Path,
@@ -546,9 +565,7 @@ pub fn instalar_appimage(
     // nada a medias (ni se pierde si elegiste justo el que ya está instalado).
     let carpeta = destino.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(carpeta)?;
-    let etapa = tempfile::Builder::new()
-        .prefix(".vortex-instalando-")
-        .tempdir_in(carpeta)?;
+    let etapa = etapa(carpeta)?;
     let parcial = etapa.path().join("copia");
     copiar(ruta, &parcial, control)?;
     if previo.is_some() {
@@ -894,9 +911,7 @@ pub fn instalar_programa(
     std::fs::create_dir_all(ctx.rutas.opt())?;
     // Se descomprime y se revisa aparte: si el archivo viene dañado, se llena el disco, cancelas o no trae
     // programa, la versión que ya tenías sigue instalada.
-    let etapa = tempfile::Builder::new()
-        .prefix(".vortex-instalando-")
-        .tempdir_in(ctx.rutas.opt())?;
+    let etapa = etapa(&ctx.rutas.opt())?;
     let nuevo = etapa.path().join(&carpeta);
     comprimidos::extraer(
         ctx,
@@ -1201,9 +1216,8 @@ pub fn correr_script(ctx: &Contexto, ruta: &Path) -> Resultado<()> {
     )
 }
 
-/// Con qué se puede abrir un programa de Windows en este equipo: Vortexine's Runner (si lo instalaste desde
-/// la Shop, va primero: le da su propio espacio y lo deja en tu biblioteca), Wine, umu (Proton) o el Proton de
-/// Steam.
+/// Con qué se puede abrir un programa de Windows en este equipo: Vortexine's Runner (va primero: le da su
+/// propio espacio y lo deja en tu biblioteca), Wine, umu (Proton) o el Proton de Steam.
 pub fn opciones_windows(ctx: &Contexto) -> Vec<Value> {
     let mut salida = Vec::new();
     if runner(ctx).is_some() {
@@ -1222,10 +1236,12 @@ pub fn opciones_windows(ctx: &Contexto) -> Vec<Value> {
     salida
 }
 
-/// El lanzador de Vortexine's Runner, donde lo deja «vortex runner instalar».
+/// Vortexine's Runner: el que pusiste en tus apps («vortex runner instalar») y, si no, el del sistema.
 fn runner(ctx: &Contexto) -> Option<PathBuf> {
-    let r = ctx.rutas.datos_xdg().join("vortex-runner/vortex-runner");
-    (r.is_file() && crate::util::es_ejecutable(&r)).then_some(r)
+    let tuyo = ctx.rutas.datos_xdg().join("vortex-runner/vortex-runner");
+    [tuyo, ctx.runner_sistema.clone()]
+        .into_iter()
+        .find(|r| r.is_file() && crate::util::es_ejecutable(r))
 }
 
 fn proton(ctx: &Contexto) -> Option<PathBuf> {
@@ -1336,6 +1352,22 @@ pub fn abrir_java(ctx: &Contexto, ruta: &Path) -> Resultado<()> {
 
 #[cfg(test)]
 mod pruebas {
+    /// Cerrar la ventana a media instalación deja la carpeta de trabajo (a veces varios GB): la siguiente la quita.
+    #[test]
+    fn la_siguiente_instalacion_quita_lo_que_quedo_a_medias() {
+        let d = tempfile::tempdir().unwrap();
+        let de = |n: &str| d.path().join(n);
+        let vieja = de(".vortex-instalando-999999999-x1");
+        let viva = de(&format!(".vortex-instalando-{}-x2", std::process::id()));
+        for c in [&vieja, &viva] {
+            std::fs::create_dir(c).unwrap();
+            std::fs::write(c.join("copia"), "a medias").unwrap();
+        }
+        let nueva = super::etapa(d.path()).unwrap();
+        assert!(!vieja.exists());
+        assert!(viva.exists() && nueva.path().exists());
+    }
+
     use super::*;
 
     #[test]

@@ -249,6 +249,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         visible: raiz.cuantos === 0
         text: "Tu grafo sale aquí cuando tengas notas enlazadas con [[…]]."

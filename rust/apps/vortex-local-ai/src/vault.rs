@@ -844,9 +844,22 @@ impl Vault {
         Ok(String::from_utf8_lossy(&bytes).to_string())
     }
 
+    /// Como `leer`, para lo que luego se vuelve a guardar: una nota que no es UTF-8 (Latin-1…) no se abre,
+    /// porque al guardarla se le borraban los acentos para siempre.
+    pub fn leer_para_editar(&self, ruta: &str) -> R<String> {
+        let bytes = std::fs::read(self.ruta_absoluta(ruta)?)?;
+        String::from_utf8(bytes).map_err(|_| {
+            ErrorVault::Otro(format!(
+                "«{ruta}» no está en UTF-8: no la abro para no estropear sus acentos al guardar."
+            ))
+        })
+    }
+
     /// Guarda la nota sin riesgo de dejarla a medias (temporal + `rename`).
     pub fn guardar(&self, ruta: &str, texto: &str) -> R<()> {
         let destino = self.ruta_absoluta(ruta)?;
+        // Una nota que es un enlace simbólico sigue siendo enlace: se escribe en su destino.
+        let destino = destino.canonicalize().unwrap_or(destino);
         let dir = destino.parent().unwrap_or(&self.raiz).to_path_buf();
         std::fs::create_dir_all(&dir)?;
         let mut t = tempfile::Builder::new()
@@ -989,7 +1002,10 @@ impl Vault {
             .is_some_and(|v| v.len() == 1);
         for (rel, mut enlaces) in por_cambiar {
             let rel = if rel == vieja { nueva.clone() } else { rel };
-            let mut texto = self.leer(&rel)?;
+            // La que no es UTF-8 se deja como está (su enlace no se actualiza).
+            let Ok(mut texto) = self.leer_para_editar(&rel) else {
+                continue;
+            };
             enlaces.sort_by_key(|e| std::cmp::Reverse(e.inicio));
             for e in enlaces {
                 let destino_enlace = if unica && !e.nombre.contains('/') {

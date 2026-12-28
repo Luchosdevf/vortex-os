@@ -75,6 +75,10 @@ QtObject {
     readonly property int radioCampo: 18
     readonly property int anchoLateral: 244
 
+    // Nombres de fuera en menús, títulos y globos (ahí Qt decide solo si es HTML): un carácter de ancho cero
+    // tras «<» y ya no se lee como etiqueta. Se ve igual.
+    function plano(s) { return String(s).replace(/</g, "<\u200B") }
+
     // 1.4: «3 h 20 min» (para «Tu resumen»)
     function minutos(m) {
         m = Math.max(0, Math.round(m || 0))

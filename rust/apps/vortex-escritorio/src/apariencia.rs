@@ -89,6 +89,7 @@ pub fn reponer(config: &Path, mut escribir: impl FnMut(&str, Option<&str>)) -> b
     let Ok(claves) = fs::read_to_string(d.join("claves")) else {
         return false;
     };
+    let mut entero = true;
     for a in ARCHIVOS {
         let f = config.join(a);
         let guardado = d.join(copia(a));
@@ -96,7 +97,9 @@ pub fn reponer(config: &Path, mut escribir: impl FnMut(&str, Option<&str>)) -> b
             if let Some(p) = f.parent() {
                 let _ = fs::create_dir_all(p);
             }
-            let _ = fs::read(&guardado).and_then(|t| vortex_core::config::escribir_seguro(&f, t));
+            entero &= fs::read(&guardado)
+                .and_then(|t| vortex_core::config::escribir_seguro(&f, t))
+                .is_ok();
         } else if d.join(copia(a) + NO_HABIA).exists() {
             let _ = fs::remove_file(&f);
         }
@@ -104,8 +107,30 @@ pub fn reponer(config: &Path, mut escribir: impl FnMut(&str, Option<&str>)) -> b
     for (k, v) in leer_claves(&claves) {
         escribir(&format!("{RUTA}{k}"), (!v.is_empty()).then_some(v.as_str()));
     }
-    let _ = fs::remove_dir_all(&d);
+    // Si algo no se pudo escribir (disco lleno), la copia se queda para la próxima vez.
+    if entero {
+        let _ = fs::remove_dir_all(&d);
+    }
     true
+}
+
+/// Quita del `gtk-3.0` de los otros escritorios el negro de Vortex Shell: con el estilo Mac o Windows (claros)
+/// las apps GTK 3 salían negras. Lo de antes ya está en la copia y vuelve con [`reponer`].
+fn sin_negro_de_vortex(config: &Path) {
+    let quitar = |archivo: &str, sobra: fn(&str) -> bool| {
+        let f = config.join("gtk-3.0").join(archivo);
+        let Ok(t) = fs::read_to_string(&f) else {
+            return;
+        };
+        let queda: String = t.split_inclusive('\n').filter(|l| !sobra(l)).collect();
+        if queda != t {
+            let _ = vortex_core::config::escribir_seguro(&f, queda);
+        }
+    };
+    quitar("gtk.css", |l| l.contains("serpantinum"));
+    quitar("settings.ini", |l| {
+        l.starts_with("gtk-application-prefer-dark-theme")
+    });
 }
 
 fn dconf(args: &[&str]) -> Option<String> {
@@ -121,7 +146,9 @@ fn dconf(args: &[&str]) -> Option<String> {
 
 /// Al salir de Vortex Shell: guarda su apariencia.
 pub fn al_salir_de_vortex(config: &Path) {
-    let _ = guardar(config, |r| dconf(&["read", r]).unwrap_or_default());
+    if guardar(config, |r| dconf(&["read", r]).unwrap_or_default()).is_ok() {
+        sin_negro_de_vortex(config);
+    }
 }
 
 /// Antes de arrancar Vortex Shell: le regresa su apariencia (si se guardó al salir).
@@ -138,6 +165,25 @@ pub fn al_volver_a_vortex(config: &Path) {
 mod pruebas {
     use super::*;
     use std::cell::RefCell;
+
+    #[test]
+    fn los_otros_escritorios_no_heredan_el_negro() {
+        let d = tempfile::tempdir().unwrap();
+        let c = d.path();
+        fs::create_dir_all(c.join("gtk-3.0")).unwrap();
+        let css = "/* >>> serpantinum theme >>> */\n@import url(\"serpantinum.css\");\n/* <<< serpantinum theme <<< */\nwindow { padding: 2px; }\n";
+        let ini = "[Settings]\ngtk-font-name=Sans 11\ngtk-application-prefer-dark-theme=1\n";
+        fs::write(c.join("gtk-3.0/gtk.css"), css).unwrap();
+        fs::write(c.join("gtk-3.0/settings.ini"), ini).unwrap();
+        guardar(c, |_| String::new()).unwrap();
+        sin_negro_de_vortex(c);
+        let lee = |a: &str| fs::read_to_string(c.join("gtk-3.0").join(a)).unwrap();
+        assert_eq!(lee("gtk.css"), "window { padding: 2px; }\n");
+        assert_eq!(lee("settings.ini"), "[Settings]\ngtk-font-name=Sans 11\n");
+        assert!(reponer(c, |_, _| ()));
+        assert_eq!(lee("gtk.css"), css);
+        assert_eq!(lee("settings.ini"), ini);
+    }
 
     #[test]
     fn plasma_deja_todo_claro_y_al_volver_se_regresa() {
@@ -200,6 +246,22 @@ mod pruebas {
         // Se repone una sola vez: la copia se borra.
         assert!(!carpeta(c).exists());
         assert!(!reponer(c, |_, _| panic!("no había nada guardado")));
+    }
+
+    #[test]
+    fn si_no_se_puede_reponer_la_copia_se_queda() {
+        let d = tempfile::tempdir().unwrap();
+        let c = d.path();
+        fs::write(c.join("kdeglobals"), "[General]\nColorScheme=noctalia\n").unwrap();
+        guardar(c, |_| String::new()).unwrap();
+        // No se puede escribir encima (como con el disco lleno).
+        fs::remove_file(c.join("kdeglobals")).unwrap();
+        fs::create_dir(c.join("kdeglobals")).unwrap();
+        reponer(c, |_, _| {});
+        assert!(
+            carpeta(c).join("kdeglobals").is_file(),
+            "se perdió la única copia"
+        );
     }
 
     #[test]

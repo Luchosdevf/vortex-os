@@ -1210,3 +1210,12 @@ fn temperatura_como_psutil_device_y_zonas_termicas() {
     assert_eq!(temperatura_cpu(sys), Some(70.0));
     let _ = fs::remove_dir_all(&raiz);
 }
+
+#[test]
+fn claves_que_no_son_un_proceso() {
+    let vista = vortex_task_manager::vista::Vista::new();
+    assert_eq!(vista.pids("/123"), vec![123]);
+    // Para kill(), -1 es «todos los procesos» y 0 «mi grupo»: nunca salen de una clave.
+    assert!(vista.pids("/-1").is_empty());
+    assert!(vista.pids("app/0").is_empty());
+}

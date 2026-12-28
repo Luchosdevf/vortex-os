@@ -66,6 +66,7 @@ Rectangle {
             spacing: popup.s(8)
 
             Text {
+                textFormat: Text.PlainText
                 visible: !popup.compact
                 Layout.fillWidth: true
                 Layout.leftMargin: popup.s(10)
@@ -218,6 +219,7 @@ Rectangle {
                                 spacing: popup.s(12)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.preferredWidth: sidebar.iconBox
                                     Layout.alignment: Qt.AlignVCenter
                                     horizontalAlignment: Text.AlignHCenter
@@ -229,11 +231,15 @@ Rectangle {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: !popup.compact
                                     text: I18n.t("guide.tabs." + (tabDelegate.modelData.key || tabDelegate.modelData.id).toLowerCase(), tabDelegate.modelData.name || tabDelegate.modelData.id)
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Medium
                                     font.pixelSize: popup.s(13)
+                                    // los nombres largos (alemán, ruso) encogen un poco antes de cortarse
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: popup.s(10)
                                     color: header.fg
                                     Layout.fillWidth: true
                                     Layout.alignment: Qt.AlignVCenter
@@ -243,6 +249,7 @@ Rectangle {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: tabDelegate.hasSubtabs && !popup.compact
                                     text: "󰅀"
                                     font.family: ThemeBackend.iconFont
@@ -342,6 +349,7 @@ Rectangle {
                                                 spacing: popup.s(12)
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     Layout.preferredWidth: sidebar.iconBox
                                                     Layout.alignment: Qt.AlignVCenter
                                                     horizontalAlignment: Text.AlignHCenter
@@ -353,11 +361,15 @@ Rectangle {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     visible: !popup.compact
                                                     text: I18n.t("guide.tabs." + (sub.modelData.key || sub.modelData.id).toLowerCase(), sub.modelData.name || sub.modelData.id)
                                                     font.family: ThemeBackend.fontFamily
                                                     font.weight: Font.Medium
                                                     font.pixelSize: popup.s(13)
+                                                    // los nombres largos (alemán, ruso) encogen un poco antes de cortarse
+                                                    fontSizeMode: Text.HorizontalFit
+                                                    minimumPixelSize: popup.s(10)
                                                     color: sub.fg
                                                     Layout.fillWidth: true
                                                     Layout.alignment: Qt.AlignVCenter

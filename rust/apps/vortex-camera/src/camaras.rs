@@ -22,7 +22,82 @@ pub fn carpeta_config() -> PathBuf {
     if let Some(c) = std::env::var_os("VORTEX_CAMERA_CONFIG").filter(|c| !c.is_empty()) {
         return PathBuf::from(c);
     }
-    vortex_core::rutas::config().join("vortex-camera")
+    // `rutas::config()` es `~/.config/vortex`: la de Camera está al lado, donde siempre.
+    let vortex = vortex_core::rutas::config();
+    vortex.parent().unwrap_or(&vortex).join("vortex-camera")
+}
+
+/// Hasta la 5.2.0 esta app guardaba en `~/.config/vortex/vortex-camera/`: lo de ahí se trae a la carpeta de
+/// siempre. Si en las dos hay cámaras, se juntan (las de la 5.2.0 primero, que son las que se veían). Ningún
+/// archivo se borra: los de antes quedan como `camaras.json.antes`. Si algo falla, todo sigue donde estaba.
+pub fn traer_de_la_5_2(mala: &Path, buena: &Path) -> std::io::Result<()> {
+    let origen = mala.join("camaras.json");
+    let destino = buena.join("camaras.json");
+    let leer = |ruta: &Path| -> Option<Value> {
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(ruta).ok()?).ok()?;
+        v.get("camaras")?.as_array()?;
+        Some(v)
+    };
+    // Si la de la 5.2.0 no está o no se entiende, se queda como está.
+    let Some(mut nuevo) = leer(&origen) else {
+        return Ok(());
+    };
+    if destino.exists() {
+        vortex_core::config::apartar_danado(&destino);
+        if let Some(antes) = leer(&destino) {
+            let lista = |v: &Value| v["camaras"].as_array().cloned().unwrap_or_default();
+            let mut camaras = lista(&nuevo);
+            if camaras.is_empty() {
+                // En la 5.2.0 no llegó a haber ninguna: vale lo de siempre, con sus ventanas.
+                return apartar(&origen);
+            }
+            for c in lista(&antes) {
+                if !camaras.iter().any(|n| misma_camara(n, &c)) {
+                    camaras.push(c);
+                }
+            }
+            nuevo["camaras"] = Value::Array(camaras);
+        }
+        escribir(&buena.join("camaras.json.antes"), &std::fs::read(&destino)?)?;
+    }
+    escribir(&destino, serde_json::to_string_pretty(&nuevo)?.as_bytes())?;
+    apartar(&origen)
+}
+
+/// La ya traída se queda al lado como `camaras.json.antes`, también con 600 (lleva los códigos).
+fn apartar(ruta: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(ruta, std::fs::Permissions::from_mode(0o600))?;
+    std::fs::rename(ruta, ruta.with_extension("json.antes"))
+}
+
+/// La misma cámara apuntada dos veces (por ejemplo, vuelta a agregar en la 5.2.0 porque «no salía»).
+fn misma_camara(a: &Value, b: &Value) -> bool {
+    let campo = |v: &Value, k: &str| v.get(k).map(texto).unwrap_or_default();
+    let igual = |k: &str| campo(a, k) == campo(b, k);
+    if !campo(a, "id").is_empty() && igual("id") {
+        return true;
+    }
+    if !campo(a, "serie").is_empty() {
+        return igual("serie") && igual("canal");
+    }
+    !campo(a, "ip").is_empty() && igual("ip") && igual("puerto") && igual("canal")
+}
+
+/// Escribe completo en un archivo temporal (600) y lo cambia por el bueno: nunca queda a medias.
+fn escribir(ruta: &Path, contenido: &[u8]) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let carpeta = ruta.parent().unwrap_or(Path::new("."));
+    std::fs::create_dir_all(carpeta)?;
+    std::fs::set_permissions(carpeta, std::fs::Permissions::from_mode(0o700))?;
+    let mut tmp = tempfile::Builder::new()
+        .prefix(".camaras-")
+        .tempfile_in(carpeta)?;
+    tmp.as_file()
+        .set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    tmp.write_all(contenido)?;
+    tmp.persist(ruta).map_err(|e| e.error)?;
+    Ok(())
 }
 
 /// « 9a0 b-1234 » → «9A0B1234»: así se escribe en la etiqueta y así la devuelve la cámara.
@@ -229,15 +304,24 @@ pub struct Almacen {
     pub ruta: PathBuf,
     pub camaras: Vec<Camara>,
     pub ventanas: Vec<Ventana>,
+    /// El último guardado que no se pudo hacer y del que todavía no se avisa.
+    fallo: std::cell::Cell<Option<std::io::ErrorKind>>,
 }
 
 impl Almacen {
     pub fn new(carpeta: Option<&Path>) -> Almacen {
+        if carpeta.is_none() && std::env::var_os("VORTEX_CAMERA_CONFIG").is_none() {
+            let mala = vortex_core::rutas::config().join("vortex-camera");
+            if let Err(e) = traer_de_la_5_2(&mala, &carpeta_config()) {
+                vortex_core::registro::error(&format!("No se pudieron traer las cámaras: {e}"));
+            }
+        }
         let carpeta = carpeta.map_or_else(carpeta_config, Path::to_path_buf);
         let mut a = Almacen {
             ruta: carpeta.join("camaras.json"),
             camaras: Vec::new(),
             ventanas: Vec::new(),
+            fallo: Default::default(),
         };
         a.cargar();
         a
@@ -246,6 +330,7 @@ impl Almacen {
     // --- archivo ---
 
     pub fn cargar(&mut self) {
+        vortex_core::config::apartar_danado(&self.ruta);
         let datos: Value = std::fs::read_to_string(&self.ruta)
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
@@ -300,31 +385,34 @@ impl Almacen {
         }
     }
 
-    /// Escribe completo en un archivo temporal (600) y lo cambia por el bueno: nunca queda a medias.
+    /// Guarda todo de una vez (600).
     pub fn guardar(&self) -> std::io::Result<()> {
-        use std::os::unix::fs::PermissionsExt;
-        let carpeta = self.ruta.parent().unwrap_or(Path::new("."));
-        std::fs::create_dir_all(carpeta)?;
-        std::fs::set_permissions(carpeta, std::fs::Permissions::from_mode(0o700))?;
         let datos = json!({
             "version": 1,
             "camaras": self.camaras.iter().map(|c| Value::Object(c.a_json())).collect::<Vec<_>>(),
             "ventanas": self.ventanas.iter().map(|v| v.a_json(false)).collect::<Vec<_>>(),
         });
-        let mut tmp = tempfile::Builder::new()
-            .prefix(".camaras-")
-            .tempfile_in(carpeta)?;
-        tmp.as_file()
-            .set_permissions(std::fs::Permissions::from_mode(0o600))?;
-        tmp.write_all(serde_json::to_string_pretty(&datos)?.as_bytes())?;
-        tmp.persist(&self.ruta).map_err(|e| e.error)?;
-        Ok(())
+        escribir(&self.ruta, serde_json::to_string_pretty(&datos)?.as_bytes())
     }
 
     fn guardar_o_avisar(&self) {
         if let Err(e) = self.guardar() {
             vortex_core::registro::error(&format!("No se pudo guardar camaras.json: {e}"));
+            self.fallo.set(Some(e.kind()));
         }
+    }
+
+    /// Lo que hay que decirle a la persona si algo no se pudo guardar (una vez). En memoria sigue todo.
+    pub fn aviso_sin_guardar(&self) -> Option<String> {
+        use std::io::ErrorKind::*;
+        let causa = match self.fallo.take()? {
+            StorageFull | QuotaExceeded => ": el disco está lleno",
+            PermissionDenied | ReadOnlyFilesystem => ": no hay permiso",
+            _ => "",
+        };
+        Some(format!(
+            "No se pudo guardar{causa}. Tus cambios se quedan solo hasta que cierres Camera."
+        ))
     }
 
     // --- cámaras ---

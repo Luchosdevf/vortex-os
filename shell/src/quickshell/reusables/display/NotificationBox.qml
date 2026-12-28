@@ -19,6 +19,8 @@ Item {
     }
 
     property var rootContext: null
+    // La pantalla de bloqueo lo pone en true. No basta con mirar el contexto: llega después de nacer el aviso.
+    property bool esBloqueo: false
     property real cornerRadius: Math.min(ThemeBackend.borderRadius, root.s(20))
     property real cardRadius: Math.min(ThemeBackend.borderRadius, root.s(14))
     property color baseColor: ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.04))
@@ -37,7 +39,9 @@ Item {
 
     property bool isClearingNotifs: false
 
+    // Con la sesión bloqueada no se borra ningún aviso: ni «Limpiar», ni clic derecho, ni arrastrándolo.
     function clearAllNotifs() {
+        if (root.esBloqueo) return;
         if (typeof NotificationManager !== "undefined") {
             if (typeof NotificationManager.clearAll === "function") {
                 NotificationManager.clearAll();
@@ -79,7 +83,7 @@ Item {
     }
 
     function animateClear() {
-        if (root.isClearingNotifs || !NotificationManager.groupedHistory || NotificationManager.groupedHistory.count === 0) return;
+        if (root.esBloqueo || root.isClearingNotifs || !NotificationManager.groupedHistory || NotificationManager.groupedHistory.count === 0) return;
         root.isClearingNotifs = true;
 
         let visibleDelegates = [];
@@ -174,6 +178,7 @@ Item {
             spacing: root.s(8)
 
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignVCenter
                 Layout.leftMargin: !I18n.rtl ? root.s(4) : 0
                 Layout.rightMargin: I18n.rtl ? root.s(4) : 0
@@ -199,7 +204,7 @@ Item {
                 iconFontSize: root.s(14)
                 accentColor: ThemeBackend.surface1
                 textColor: ThemeBackend.text
-                visible: NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0
+                visible: !root.esBloqueo && NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0
                 enabled: !root.isClearingNotifs
 
                 onTriggered: {
@@ -261,6 +266,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         visible: !root.showEmptyGraphic
                         text: "󰂚"
@@ -271,6 +277,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: I18n.t("syspanel.notifications.empty")
                     font.family: ThemeBackend.fontFamily
@@ -445,7 +452,7 @@ Item {
                             }
                         }
                         function removeThisNotif() {
-                            if (nUid !== -1) {
+                            if (!root.esBloqueo && nUid !== -1) {
                                 NotificationManager.dismissNotification(nUid);
                             }
                         }
@@ -603,7 +610,7 @@ Item {
                                             let dy = pt.y - startRootY;
 
                                             if (!draggingH && !draggingV) {
-                                                if (Math.abs(dx) > root.s(6) && Math.abs(dx) > Math.abs(dy)) {
+                                                if (!root.esBloqueo && Math.abs(dx) > root.s(6) && Math.abs(dx) > Math.abs(dy)) {
                                                     draggingH = true;
                                                     groupHeaderMa.preventStealing = true;
                                                 } else if (Math.abs(dy) > root.s(6) && Math.abs(dy) >= Math.abs(dx)) {
@@ -709,6 +716,7 @@ Item {
                                                 clip: true
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     anchors.centerIn: parent
                                                     visible: groupWrapper.customType === "screenshot"
                                                     text: "󰄀"
@@ -718,6 +726,7 @@ Item {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     anchors.centerIn: parent
                                                     visible: groupWrapper.customType === "weather"
                                                     text: "󰖕"
@@ -727,6 +736,7 @@ Item {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     anchors.centerIn: parent
                                                     visible: groupWrapper.customType === "system"
                                                     text: "󰒓"
@@ -736,6 +746,7 @@ Item {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     anchors.centerIn: parent
                                                     visible: groupWrapper.customType === "update"
                                                     text: "󰚰"
@@ -768,6 +779,7 @@ Item {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     anchors.centerIn: parent
                                                     anchors.horizontalCenterOffset: 1
                                                     anchors.verticalCenterOffset: -1
@@ -791,6 +803,7 @@ Item {
                                                 spacing: root.s(4)
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     text: displayName
                                                     font.family: ThemeBackend.fontFamily
                                                     font.weight: Font.Bold
@@ -800,6 +813,7 @@ Item {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     text: "·"
                                                     font.family: ThemeBackend.fontFamily
                                                     font.pixelSize: root.s(11)
@@ -809,6 +823,7 @@ Item {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     id: headerTimeLabel
                                                     property string timeText: ""
                                                     function updateTimeText() {
@@ -878,6 +893,7 @@ Item {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     id: countText
                                                     anchors.centerIn: parent
                                                     text: groupWrapper.memberCount
@@ -986,7 +1002,7 @@ Item {
                                                         }
                                                     }
                                                     function removeThisNotif() {
-                                                        if (memberUid !== -1) {
+                                                        if (!root.esBloqueo && memberUid !== -1) {
                                                             NotificationManager.dismissNotification(memberUid);
                                                         }
                                                     }

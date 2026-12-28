@@ -5,6 +5,7 @@
 //! 4.5: `vortex-gestor-rs reabrir` vuelve a abrir la última app cerrada (Super+Shift+R, `vortex reabrir`).
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     if std::env::args().nth(1).as_deref() == Some("reabrir") {
         let r = vortex_gestor::config::Rutas::del_entorno(vortex_gestor::sis::uid());
         std::process::exit(vortex_gestor::reabrir::correr(&r.estado_dir));

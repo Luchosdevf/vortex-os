@@ -300,6 +300,7 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: noResultsText
                     visible: root.shown.items.length === 0
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -358,6 +359,7 @@ Item {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter
                                     text: tile.modelData.name || ""

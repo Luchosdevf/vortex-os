@@ -87,6 +87,7 @@ Item {
         readonly property var typeInfo: (typeof WidgetRegistry !== "undefined" && WidgetRegistry.types && WidgetRegistry.types[miniWidgetContainer.typeStr]) ? WidgetRegistry.types[miniWidgetContainer.typeStr] : null
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: (parent.typeInfo && parent.typeInfo.icon) ? parent.typeInfo.icon : "󰕰"
             font.family: ThemeBackend.fontFamily

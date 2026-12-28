@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
 import "../"
+import Quickshell.Io
+import "../reusables/Abrir.js" as Abrir
 
 DockWindowState {
     id: dockWindow
@@ -428,7 +430,7 @@ DockWindowState {
         if (typeof DesktopEntries !== "undefined") {
             let entry = DesktopEntries.byId(desktopId) || DesktopEntries.byId(String(desktopId).replace(/\.desktop$/, ""));
             if (entry) {
-                entry.execute();
+                Abrir.entrada(Quickshell, entry);
             }
         }
     }

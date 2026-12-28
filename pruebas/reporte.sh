@@ -20,6 +20,9 @@ cat >"$T/bin/journalctl" <<FIN
 #!/bin/sh
 echo "error de $USUARIO en $EQUIPO, abriendo $T/casa de prueba/secreto.txt"
 echo "ip 192.168.1.77 mac aa:bb:cc:dd:ee:ff correo alguien@ejemplo.com v6 fe80::1234:5678:9abc:def0"
+echo "v6 cortas 2806:2f0::1 y [2806:106e:13::5c1]:443 fe80::a1%eth0 ::ffff:c0a8:114 inet6 fe80::21f:5bff:fe39:6789/64 2001:db8::"
+echo "addr:2806:2f0::7. y 2806:2f0::8: fallo"
+echo "codigo std::fs::write Error::new en ::1"
 echo "normal y tres horas: 12:30:45"
 FIN
 cat >"$T/bin/vortex-arreglar" <<'FIN'
@@ -62,6 +65,8 @@ probar "sin el nombre del equipo" "! grep -qw '$EQUIPO' '$R'"
 probar "sin la carpeta personal, pero se entiende la ruta" "! grep -q 'casa de prueba' '$R' && grep -q '~/secreto.txt' '$R'"
 probar "sin IP" "! grep -q '192.168.1.77' '$R' && grep -q '\[ip\]' '$R'"
 probar "sin IPv6" "! grep -q 'fe80::1234' '$R'"
+probar "sin IPv6 acortadas" "! grep -qE '2806:|fe80::[0-9a-f]|c0a8|2001:db8|5bff' '$R'"
+probar "sin comerse el código ni ::1" "grep -q 'std::fs::write Error::new en ::1' '$R'"
 probar "sin MAC" "! grep -q 'aa:bb:cc' '$R'"
 probar "sin correos" "! grep -q 'alguien@' '$R'"
 probar "sin el nombre de tu wifi" "! grep -q 'WiFi de mi casa' '$R'"

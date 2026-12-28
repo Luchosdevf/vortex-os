@@ -18,6 +18,7 @@ import "./SearchProviders.js" as SearchProviders
 import "Cuentas.js" as CuentasJs
 import "Ajustes.js" as AjustesJs
 import "../guide/Busqueda.js" as Busqueda
+import "../reusables/Abrir.js" as Abrir
 
 PanelWindow {
     id: launcherWindow
@@ -1538,12 +1539,9 @@ PanelWindow {
             // entry.command es una lista de Qt: concat podría meterla como un solo argumento
             let orden = ["bash", "-c", term + " \"$@\"", "_"];
             for (let i = 0; i < entry.command.length; i++) orden.push(entry.command[i]);
-            Quickshell.execDetached({
-                command: orden,
-                workingDirectory: entry.workingDirectory || Quickshell.env("HOME")
-            });
+            Abrir.orden(Quickshell, orden, entry.workingDirectory);
         } else if (entry) {
-            entry.execute();
+            Abrir.entrada(Quickshell, entry);
         }
         if (Caching.qsDir) {
             Quickshell.execDetached(["serpantinum-core", "launcher", "log", appName]);
@@ -1916,6 +1914,7 @@ PanelWindow {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         width: parent.width - launcherWindow.s(24)
                         visible: launcherWindow.nadaEncontrado
@@ -2235,6 +2234,7 @@ PanelWindow {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 id: delegateFontIcon
                                                 anchors.centerIn: parent
                                                 visible: !delegateIcon.visible
@@ -2261,6 +2261,7 @@ PanelWindow {
                                         spacing: launcherWindow.s(1)
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             id: delegateText
                                             Layout.fillWidth: true
                                             text: model.name
@@ -2276,6 +2277,7 @@ PanelWindow {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             id: delegateDesc
                                             Layout.fillWidth: true
                                             visible: model.description !== undefined && model.description !== null && model.description !== ""
@@ -2294,6 +2296,7 @@ PanelWindow {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         visible: delegateRoot.isSelected && delegateRoot.ajuste !== null && delegateRoot.ajuste.on !== null
                                         text: I18n.t("applauncher.setting_open", "Ctrl+Enter: open it")
                                         font.family: ThemeBackend.fontFamily
@@ -2505,6 +2508,7 @@ PanelWindow {
                                     spacing: launcherWindow.s(1)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
                                         text: model.emoji
                                         font.pixelSize: launcherWindow.s(22)
@@ -2513,6 +2517,7 @@ PanelWindow {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         Layout.alignment: Qt.AlignHCenter | Qt.AlignBottom
                                         text: model.name
@@ -2560,11 +2565,13 @@ PanelWindow {
                             anchors.centerIn: parent
                             spacing: launcherWindow.s(6)
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignHCenter
                                 text: "🔍"
                                 font.pixelSize: launcherWindow.s(24)
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignHCenter
                                 text: typeof I18n !== "undefined" ? I18n.t("applauncher.no_emojis_found", "No emojis found") : "No emojis found"
                                 font.family: ThemeBackend.fontFamily

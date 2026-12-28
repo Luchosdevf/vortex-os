@@ -18,8 +18,8 @@ Item {
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
-        Text { width: parent.width; text: raiz.texto; color: Tema.texto; font.pixelSize: 13; wrapMode: Text.WordWrap }
-        Text { width: parent.width; visible: text !== ""; text: raiz.detalle; color: Tema.tenue; font.pixelSize: 11; wrapMode: Text.WordWrap }
+        Text { textFormat: Text.PlainText; width: parent.width; text: raiz.texto; color: Tema.texto; font.pixelSize: 13; wrapMode: Text.WordWrap }
+        Text { textFormat: Text.PlainText; width: parent.width; visible: text !== ""; text: raiz.detalle; color: Tema.tenue; font.pixelSize: 11; wrapMode: Text.WordWrap }
     }
     Rectangle {
         id: palanca

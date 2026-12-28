@@ -45,18 +45,21 @@ impl Config {
     }
 
     /// Guarda la clave (solo si cambió), con un temporal y `rename`, como la de Python.
-    pub fn poner(&mut self, clave: &str, valor: Value) {
+    /// `Err`: no llegó al disco (lleno o sin permiso); en memoria sí queda, hasta cerrar la app.
+    pub fn poner(&mut self, clave: &str, valor: Value) -> std::io::Result<()> {
         if self.datos.get(clave) == Some(&valor) {
-            return;
+            return Ok(());
         }
         self.datos.insert(clave.to_string(), valor);
-        let _ = self.guardar();
+        self.guardar()
     }
 
     fn guardar(&self) -> std::io::Result<()> {
         if let Some(p) = self.ruta.parent() {
             std::fs::create_dir_all(p)?;
         }
+        // Si está cortado o no se entiende, queda copia «.danado» antes de pisarlo.
+        vortex_core::config::apartar_danado(&self.ruta);
         let temporal = self.ruta.with_extension("tmp");
         std::fs::write(
             &temporal,

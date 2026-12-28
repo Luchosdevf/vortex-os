@@ -261,13 +261,13 @@ PanelWindow {
             }
 
             if (cmd === "network" && targetWidget === "airplane") {
-                let isAirplane = !Networking.wifiEnabled && !(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled);
+                let isAirplane = !(Networking.wifiEnabled && Networking.wifiHardwareEnabled) && !(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled);
                 if (isAirplane) {
-                    Networking.wifiEnabled = true;
-                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = true;
+                    RedAvisos.encenderWifi(true);
+                    RedAvisos.encenderBt(true);
                 } else {
-                    Networking.wifiEnabled = false;
-                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = false;
+                    RedAvisos.encenderWifi(false);
+                    RedAvisos.encenderBt(false);
                 }
                 return;
             }

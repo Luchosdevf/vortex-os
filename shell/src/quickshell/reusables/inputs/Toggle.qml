@@ -64,6 +64,7 @@ Item {
         spacing: 10
 
         Text {
+            textFormat: Text.PlainText
             id: iconLabel
             visible: root.buttonIcon !== ""
             text: root.buttonIcon
@@ -74,6 +75,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: mainLabel
             visible: root.buttonText !== ""
             text: root.buttonText

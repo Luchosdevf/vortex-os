@@ -8,7 +8,7 @@ use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use vortex_camera::camaras::{Almacen, Camara, limpiar_serie};
+use vortex_camera::camaras::{Almacen, Camara, carpeta_config, limpiar_serie, traer_de_la_5_2};
 use vortex_camera::cripto::{base64, base64_leer, md5_hex, sha1};
 use vortex_camera::descubrir::{Prueba, probar_rtsp};
 use vortex_camera::fecha::FechaHora;
@@ -523,4 +523,103 @@ fn ptz_clave_mala() {
     let cam = cam_ptz(&host, "p-mala", "MALO");
     assert!(ptz::mover(&cam, "abajo").is_err());
     assert!(ptz::mover(&cam, "de lado").is_err());
+}
+
+#[test]
+fn un_archivo_de_camaras_danado_no_se_pierde() {
+    let d = std::env::temp_dir().join(format!("vortex-camaras-danado-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("camaras.json"), "{\"camaras\": [").unwrap();
+    let a = Almacen::new(Some(&d));
+    a.guardar().unwrap();
+    assert_eq!(
+        std::fs::read_to_string(d.join("camaras.json.danado")).unwrap(),
+        "{\"camaras\": ["
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+// Si camaras.json no se puede guardar, la cámara se queda en la sesión y hay un aviso (una sola vez).
+#[test]
+fn sin_poder_guardar_avisa_y_no_pierde_la_camara() {
+    let d = tempfile::tempdir().unwrap();
+    // un archivo donde iría la carpeta: no hay dónde escribir
+    std::fs::write(d.path().join("tapado"), "").unwrap();
+    let mut a = Almacen::new(Some(&d.path().join("tapado")));
+    assert_eq!(a.aviso_sin_guardar(), None);
+    a.agregar(&mapa(json!({"nombre": "Patio", "codigo": "X", "ip": "10.0.0.2"})));
+    assert_eq!(a.camaras.len(), 1);
+    let aviso = a.aviso_sin_guardar().expect("sin aviso");
+    assert!(aviso.contains("No se pudo guardar"), "{aviso}");
+    assert_eq!(a.aviso_sin_guardar(), None);
+}
+
+#[test]
+fn la_carpeta_de_siempre() {
+    // `~/.config/vortex-camera`, no dentro de `vortex/`.
+    let c = carpeta_config();
+    assert_eq!(c.file_name().unwrap(), "vortex-camera");
+    assert_ne!(c.parent().unwrap().file_name().unwrap(), "vortex", "{c:?}");
+}
+
+#[test]
+fn traer_las_camaras_de_la_5_2() {
+    use std::os::unix::fs::PermissionsExt;
+    let archivo = |camaras: Value| {
+        json!({"version": 1, "camaras": camaras, "ventanas": [{"nombre": "Casa", "division": 4, "celdas": []}]})
+            .to_string()
+    };
+    let cam =
+        |id: &str, serie: &str| json!({"id": id, "nombre": id, "serie": serie, "codigo": "c", "canal": 1});
+    let nombres = |d: &std::path::Path| {
+        Almacen::new(Some(d))
+            .camaras
+            .iter()
+            .map(|c| c.id.clone())
+            .collect::<Vec<_>>()
+    };
+    let t = tempfile::tempdir().unwrap();
+    let (mala, buena) = (
+        t.path().join("vortex/vortex-camera"),
+        t.path().join("vortex-camera"),
+    );
+    std::fs::create_dir_all(&mala).unwrap();
+
+    // Cortada: no se toca.
+    std::fs::write(mala.join("camaras.json"), "{\"camaras\": [").unwrap();
+    traer_de_la_5_2(&mala, &buena).unwrap();
+    assert!(mala.join("camaras.json").exists() && !buena.join("camaras.json").exists());
+
+    // Solo la de la 5.2.0: se trae, con permisos 600.
+    std::fs::write(mala.join("camaras.json"), archivo(json!([cam("nueva", "AAA")]))).unwrap();
+    traer_de_la_5_2(&mala, &buena).unwrap();
+    assert_eq!(nombres(&buena), ["nueva"]);
+    let modo = std::fs::metadata(buena.join("camaras.json"))
+        .unwrap()
+        .permissions()
+        .mode();
+    assert_eq!(modo & 0o777, 0o600);
+    assert!(!mala.join("camaras.json").exists());
+    let antes = std::fs::metadata(mala.join("camaras.json.antes")).unwrap();
+    assert_eq!(antes.permissions().mode() & 0o777, 0o600);
+
+    // Las dos: se juntan, sin repetir la que volviste a agregar, y queda copia de las dos.
+    let vieja = archivo(json!([cam("patio", "BBB"), cam("repetida", "CCC")]));
+    std::fs::write(buena.join("camaras.json"), &vieja).unwrap();
+    std::fs::write(mala.join("camaras.json"), archivo(json!([cam("otra", "CCC")]))).unwrap();
+    traer_de_la_5_2(&mala, &buena).unwrap();
+    assert_eq!(nombres(&buena), ["otra", "patio"]);
+    assert_eq!(
+        std::fs::read_to_string(buena.join("camaras.json.antes")).unwrap(),
+        vieja
+    );
+
+    // La de la 5.2.0 sin ninguna cámara no cambia la de siempre.
+    std::fs::write(buena.join("camaras.json"), &vieja).unwrap();
+    std::fs::write(mala.join("camaras.json"), archivo(json!([]))).unwrap();
+    traer_de_la_5_2(&mala, &buena).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(buena.join("camaras.json")).unwrap(),
+        vieja
+    );
 }

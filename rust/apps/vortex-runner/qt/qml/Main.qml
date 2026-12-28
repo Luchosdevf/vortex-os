@@ -8,8 +8,9 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: ventana
-    width: 1180
-    height: 780
+    // Nunca más grande que la pantalla: en modo KDE flota con este tamaño (la barra y el título aparte).
+    width: Math.min(1180, Screen.width - 40)
+    height: Math.min(780, Screen.height - 110)
     minimumWidth: 760
     minimumHeight: 520
     visible: true
@@ -77,6 +78,7 @@ ApplicationWindow {
         contentItem: ColumnLayout {
             spacing: 14
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: dialogoQuitar.programa ? "¿Quitar «" + dialogoQuitar.programa.nombre + "»?" : ""
                 color: Tema.texto
@@ -85,6 +87,7 @@ ApplicationWindow {
                 wrapMode: Text.Wrap
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "«Solo de la biblioteca» deja sus archivos donde están. «Y borrar sus datos» también borra su espacio de Windows (lo que instaló, sus partidas guardadas y ajustes)."
                 color: Tema.suave
@@ -137,8 +140,8 @@ ApplicationWindow {
             Image { source: "logo.svg"; sourceSize.width: 96; sourceSize.height: 96; Layout.preferredWidth: 44; Layout.preferredHeight: 44 }
             ColumnLayout {
                 spacing: 0
-                Text { text: "Vortexine's"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; font.capitalization: Font.AllUppercase }
-                Text { text: "Runner"; color: Tema.texto; font.pixelSize: 22; font.weight: Font.Bold }
+                Text { textFormat: Text.PlainText; text: "Vortexine's"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; font.capitalization: Font.AllUppercase }
+                Text { textFormat: Text.PlainText; text: "Runner"; color: Tema.texto; font.pixelSize: 22; font.weight: Font.Bold }
             }
             Item { Layout.fillWidth: true }
             Rectangle {
@@ -193,6 +196,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     spacing: 2
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: runner.instalandoMotor ? "Instalando lo que hace falta…" : "Falta instalar lo que corre los programas de Windows"
                         color: Tema.texto
@@ -201,6 +205,7 @@ ApplicationWindow {
                         wrapMode: Text.Wrap
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: runner.instalandoMotor
                             ? "Puede tardar unos minutos (son unos 350 MB). Puedes seguir usando la PC."
@@ -231,6 +236,7 @@ ApplicationWindow {
                 spacing: 12
                 BusyIndicator { running: parent.visible; Layout.preferredWidth: 28; Layout.preferredHeight: 28 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Instalando «" + runner.instalando + "». Sigue los pasos en su ventana; al terminar, te pregunto cuál es el programa."
                     color: Tema.texto
@@ -270,6 +276,7 @@ ApplicationWindow {
 
         // --- nada que coincida con la búsqueda ---
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: runner.programas.length > 0 && ventana.filtrados.length === 0
@@ -304,6 +311,7 @@ ApplicationWindow {
                     opacity: 0.9
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.topMargin: 6
                     text: "Juega y usa programas de Windows"
@@ -314,6 +322,7 @@ ApplicationWindow {
                     wrapMode: Text.Wrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Arrastra aquí un .exe, o elige uno. Cada programa va en su propio espacio de Windows y corre con el Proton de CachyOS, como en Steam."
                     color: Tema.suave
@@ -330,6 +339,7 @@ ApplicationWindow {
                     Boton { icono: "mas"; text: "Agregar .exe"; onClicked: ventana.elegirArchivo("agregar") }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.topMargin: 4
                     text: "«Instalar» es para los instaladores (setup.exe); «Agregar» para un programa que ya está listo."
@@ -355,7 +365,7 @@ ApplicationWindow {
             color: Tema.tarjeta
             border.width: 2
             border.color: Tema.azul
-            Text { anchors.centerIn: parent; text: "Suelta para agregarlo"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold }
+            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: "Suelta para agregarlo"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold }
         }
     }
 
@@ -389,6 +399,7 @@ ApplicationWindow {
                 color: aviso.tipo === "error" ? Tema.peligro : aviso.tipo === "exito" ? Tema.exito : Tema.azul
             }
             Text {
+                textFormat: Text.PlainText
                 id: textoAviso
                 width: Math.min(implicitWidth, 540)
                 text: aviso.texto

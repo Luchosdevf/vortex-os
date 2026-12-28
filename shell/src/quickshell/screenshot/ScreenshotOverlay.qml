@@ -588,6 +588,7 @@ PanelWindow {
                 opacity: (!root.isSelecting && !root.hasSelection) ? 1.0 : 0.0
                 Behavior on opacity { enabled: root.animateChanges && !root.isRefreezing; NumberAnimation { duration: 150 } }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: root.isVideoMode ? I18n.t("screenshot.video_mode") : I18n.t("screenshot.select_region")
                     font.family: ThemeBackend.titleFont; font.weight: ThemeBackend.pesoTitulo(Font.DemiBold); font.pixelSize: s(24); color: ThemeBackend.text
@@ -880,6 +881,7 @@ PanelWindow {
                             spacing: s(8)
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: modelData.icon
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: s(15)
@@ -891,6 +893,7 @@ PanelWindow {
                                 spacing: 0
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: modelData.name
                                     color: root.videoBackend === modelData.id ? ThemeBackend.mauve : ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
@@ -900,6 +903,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: modelData.desc
                                     color: ThemeBackend.subtext0
                                     font.family: ThemeBackend.fontFamily
@@ -961,6 +965,7 @@ PanelWindow {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: Audio.inputs.length === 0
                     anchors.centerIn: parent
                     text: I18n.t("screenshot.no_microphones")
@@ -999,6 +1004,7 @@ PanelWindow {
                             spacing: s(8)
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: "󰍬"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: s(15)
@@ -1010,6 +1016,7 @@ PanelWindow {
                                 spacing: 0
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: (typeof Audio !== "undefined" && Audio.getNodeName) ? Audio.getNodeName(modelData) : (modelData.description || modelData.name)
                                     color: root.micDevice === modelData.name ? ThemeBackend.mauve : ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
@@ -1019,6 +1026,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: text !== ""
                                     text: (typeof Audio !== "undefined" && Audio.getNodeSubDesc) ? Audio.getNodeSubDesc(modelData) : ""
                                     color: ThemeBackend.subtext0
@@ -1223,6 +1231,7 @@ PanelWindow {
                             spacing: s(6)
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: root.videoBackend === "wf-recorder" ? "󰕧" : "󰢮"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: s(15)
@@ -1231,6 +1240,7 @@ PanelWindow {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: root.videoBackend === "wf-recorder" ? "WF-Recorder" : "GPU Recorder"
                                 font.family: ThemeBackend.fontFamily
@@ -1242,6 +1252,7 @@ PanelWindow {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: toolbar.fitsOutsideBottom ? (backendDropdown.showMenu ? "󰅃" : "󰅀") : (backendDropdown.showMenu ? "󰅀" : "󰅃")
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: s(13)
@@ -1479,6 +1490,7 @@ PanelWindow {
                     spacing: s(8)
 
                     Text {
+                        textFormat: Text.PlainText
                         text: model.qText
                         color: model.qSuccess ? ThemeBackend.text : ThemeBackend.red
                         font.family: ThemeBackend.fontFamily

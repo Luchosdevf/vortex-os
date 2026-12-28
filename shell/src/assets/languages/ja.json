@@ -10,6 +10,8 @@
       "critical_body": "バッテリー残量が{pct}%です。直ちに充電器を接続してください。"
     },
     "network": {
+      "portal_title": "このネットワークはサインインが必要です",
+      "portal_body": "ページでサインインするまでインターネットは使えません。",
       "gone_title": "インターネットに接続できません",
       "gone_body": "ネットワークには接続していますが、インターネットに届きません。復旧したらお知らせします。",
       "back_title": "インターネットが復旧しました",
@@ -225,6 +227,8 @@
       "blocked": "指紋認証オフ"
     },
     "power": {
+      "updating_title": "システムを更新中",
+      "updating": "システムを更新中です。終わるまで電源オフや再起動はできません。",
       "suspend": "サスペンド",
       "reboot": "再起動",
       "power_off": "電源オフ"
@@ -345,6 +349,18 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "bt_no_empareja": "%1 とペアリングできませんでした。ペアリングモードにして近づけ、もう一度試してください。",
+      "bt_no_conecta": "%1 に接続できませんでした。電源が入っていて近くにあるか確認してください。",
+      "bt_no_desconecta": "%1 を切断できませんでした。",
+      "bt_bloqueado": "Bluetooth がブロックされています。機内モードを確認するか、端末で「rfkill unblock bluetooth」を実行してください。",
+      "bt_no_cambia": "Bluetooth のオン・オフを切り替えられませんでした。",
+      "wifi_corta": "パスワードは8文字以上です。",
+      "wifi_bloqueado": "Wi-Fi は本体のスイッチかキーでオフになっています。そこでオンにしてください。",
+      "hidden_name": "ネットワーク名",
+      "hidden_pass": "パスワード（オープンなら空欄）",
+      "wifi_mala_fondo": "%1 のパスワードが違います。ネットワークパネルを開いて入力し直してください。",
+      "wifi_no_conecta": "%1 に接続できませんでした。",
+      "wifi_no_encuentra": "ネットワーク %1 が見つかりません。大文字小文字を含む名前と距離を確認してください。",
       "wrong_password": "パスワードが違います",
       "enterprise": "このネットワークにはユーザー名とパスワードが必要です。ターミナルの「nmtui」で一度設定してから、ここで接続してください。",
       "no_ip": "IPなし",
@@ -365,6 +381,7 @@
       "unpair": "ペアリング解除",
       "share_qr": "共有 (QR)",
       "scan": "スキャン",
+      "hidden": "非公開ネットワーク…",
       "sign_in": "サインイン",
       "forget": "削除",
       "forget_confirm": "削除しますか？",
@@ -587,7 +604,7 @@
     "welcome": "ようこそ",
     "tagline": "あなたのために作られたデスクトップシェル",
     "you": "あなた",
-    "start_preview": "プレビューを開始"
+    "start_preview": "はじめる"
   },
   "syspanel": {
     "user": {
@@ -1203,11 +1220,14 @@
     "select": "選択..."
   },
   "config": {
+    "unsaved_title": "保存できませんでした",
+    "unsaved_body": "ディスクに空きがあるか確認してください。内容はまだ画面にありますが、閉じると失われる可能性があります。",
     "save_failed_title": "設定を保存できませんでした",
     "save_failed_body": "ディスクの空きを確認してください。前の設定は残っています。",
     "damaged_title": "設定が壊れていました",
     "damaged_restored": "前回ログイン時の設定を復元しました。",
-    "damaged_default": "コピーがないため初期設定に戻しました。壊れたファイルは settings.json.danado にあります。"
+    "damaged_default": "コピーがないため初期設定に戻しました。壊れたファイルは settings.json.danado にあります。",
+    "system_damaged": "システムファイルが壊れています"
   },
   "errors": {
     "missing_vortex": "vortex コマンドがありません。",
@@ -1215,6 +1235,40 @@
     "missing_miku": "アシスタントがありません (vortex-miku パッケージ)。Vortex のフォルダーで: cd packaging/vortex-miku && makepkg -sif"
   },
   "guide": {
+    "reimagined": {
+      "perk_desktops": "MacとWindows 11風のプレミアムデスクトップ",
+      "perk_apps": "独自のファイルマネージャーと設定",
+      "perk_game": "ゲームモードPro：FPS、温度、直近30秒",
+      "perk_backup": "USBや別ディスクへの自動バックアップ",
+      "perk_wallpapers": "時間帯で変わるダイナミック壁紙",
+      "perk_search": "ユニバーサル検索",
+      "perk_captures": "スクリーンショットPro",
+      "perk_fast": "高速起動、システムはわずか500 MB",
+      "paste_first": "先にキーを貼り付けてください。",
+      "err_outdated": "ライセンスの有効化にはVortexineの更新が必要です。「vortex actualizar」を実行してください。",
+      "err_revoked": "このキーは無効化されたため使えません。",
+      "err_other_pc": "このキーは別のPCで有効になっています。移行は30日に1回できます。",
+      "err_network": "サーバーに接続できません。ネット接続を確認して再試行してください。",
+      "err_install": "キーは正しいですが、インストールできませんでした。しばらくしてから再試行してください。",
+      "err_password": "Vortex Reimaginedのインストールにはパスワードが必要です。",
+      "err_old_version": "このバージョンのVortexineはまだライセンスを有効化できません。更新してください。",
+      "err_save": "有効化を保存できませんでした。もう一度お試しください。",
+      "err_invalid": "キーが無効です。全部入力され、余分な空白がないか確認してください。",
+      "owned": "Vortex Reimaginedを利用中 ✓",
+      "installed_restart": "インストール済み。再ログインするとお試しいただけます。",
+      "thanks": "Vortexine'sのご支援ありがとうございます。",
+      "had_it": "このPCでは以前利用していました。キーを貼り付けると再インストールできます。",
+      "tagline": "Vortexine's OSのプレミアム版",
+      "one_time": "買い切り",
+      "and_more": "ほかにも…",
+      "paste_here": "ここにキーを貼り付け",
+      "installing": "インストール中…",
+      "activate": "有効化",
+      "buy": "購入",
+      "activate_license": "ライセンスを有効化",
+      "cancel": "キャンセル",
+      "not_now": "今はしない"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "読み込み中...",
@@ -1428,6 +1482,7 @@
       }
     },
     "welcome": {
+      "ayuda": "Super キー（Windows ロゴのキー）でアプリが開きます。\nSuper + T：ターミナル   ·   Super + F1：すべてのショートカット\nWi-Fi はバーのネットワークアイコンにあります。\n不具合があれば、ターミナルで「vortex reporte」と入力し、作られたファイルを送ってください。",
       "by_author": "by @{author}",
       "about": "概要",
       "hold_for_tutorial": "長押しでチュートリアル開始",
@@ -1563,6 +1618,12 @@
       "gamma": {
         "title": "ブルーライトフィルター",
         "desc": "画面の暖色照明を切り替えます"
+      },
+      "confirm": {
+        "title": "この変更を保持しますか？",
+        "desc": "{n} 秒後にモニターは自動で元に戻ります。",
+        "keep": "保持 (Enter)",
+        "revert": "元に戻す (Esc)"
       },
       "enable": {
         "title": "このモニターを有効化",
@@ -3171,5 +3232,81 @@
     "words_on": "",
     "words_next": "来週の",
     "words_list": "カウントダウン"
+  },
+  "sistema": {
+    "fps_titulo": "FPSカウンター",
+    "fps_flatpak": "Flatpakのゲームで表示するには、MangoHudのレイヤーをインストールしてください: {cmd}",
+    "fps_steam": "ゲームに表示するにはSteamを閉じて開き直してください（右Shift + F12で隠せます）。",
+    "fondos_elegir": "壁紙を追加（動画または画像）",
+    "fondos_filtro": "動画と画像",
+    "fondos_todos": "すべてのファイル",
+    "fondo_error": "壁紙を追加できませんでした",
+    "fondo_error_c": "{nombre}: ディスクに空きがあるか確認してください。",
+    "fondo_ok": "壁紙を追加しました",
+    "fondo_ok_c": "{nombre} を壁紙にし、{carpeta} に保存しました。",
+    "atajos": "キーボードショートカット",
+    "atajos_c": "Super + F1ですべてのショートカットを表示します。Superだけ（押して離す）でアプリを開きます。",
+    "juego_on": "ゲームモードをオンにしました",
+    "juego_on_c": "プレイ中は効果がオフになります",
+    "juego_off": "ゲームモードをオフにしました",
+    "ia_grafica": "AIモード: グラフィックカードを {programa} に割り当てました",
+    "ia_grafica_c": "動作中は効果と動く壁紙を止めました。終わると自動で戻ります。",
+    "ia_on": "AIモードをオンにしました",
+    "ia_on_c": "AIの動作中は効果と動く壁紙を一時停止します。",
+    "claude_listo": "Claudeの準備ができました",
+    "claude_listo_c": "Super+Aを押してください。スペースキーを軽く押すとマイクで話せます。",
+    "windows_no": "このPCの起動項目にWindowsが見つかりませんでした。",
+    "claude_activando": "Claudeを有効にしています",
+    "claude_activando_c": "あなたのユーザーにインストールしています（インターネットが必要）…",
+    "claude_activado": "Claudeを有効にしました",
+    "claude_activado_c": "Super+Aで開きます。初回はClaudeアカウントでのサインインが必要です。",
+    "claude_fallo": "Claudeを有効にできませんでした",
+    "claude_fallo_c": "インターネット接続を確認して、設定からもう一度試してください。",
+    "claude_sesion": "すでにサインインしています。ほかに必要なことはありません。",
+    "claude_apagado": "Claudeはオフです",
+    "claude_apagado_c": "設定 → 一般 → Claude でオンにしてください。Claudeアカウントが必要です。",
+    "claude_entrar": "Claudeにサインイン",
+    "cambios": "Vortexine'sの変更を保存しました",
+    "cambios_c": "公式版と異なり更新と衝突していました。保存先: {carpeta}",
+    "ligero": "軽量プロファイルにしました",
+    "ligero_c": "このPCのRAMは{gb} GBです。効果を減らすと滑らかになります。設定 → 画面 → パフォーマンス で変更できます。",
+    "mosaico": "タイル表示のウィンドウ",
+    "mosaico_c": "各ウィンドウがタイルの位置に収まります。",
+    "kde": "KDE風のウィンドウ",
+    "kde_c": "タイトルバー付きの自由配置です。バーをドラッグすると端に吸着します。",
+    "dns": "広告なしDNS",
+    "dns_c": "システム全体で広告とトラッカーをブロックします。ページやホテルのWi-Fiが開けない場合: 「{cmd}」。",
+    "act_boton": "更新",
+    "act_fallo": "前回はシステムのパッケージを更新できませんでした。「更新」で理由がわかります。",
+    "act_vortex": "Vortexine'sの新しいバージョンがあります。",
+    "act_paquetes": "システムのパッケージ: {n}件。",
+    "act_apps": "アプリ: {n}件。",
+    "act_toca": "「更新」を押すか、次を実行してください: {cmd}",
+    "act_titulo": "更新があります",
+    "act_ventana": "Vortexine'sの更新",
+    "reim_invalida": "インストール時に貼り付けたキーは無効です。確認してここに貼り付けてください。",
+    "reim_anulada": "インストール時に貼り付けたキーは失効しています。",
+    "reim_otra_pc": "このキーは別のPCで有効になっています。移動は30日に1回できます。",
+    "reim_sin_red": "インストール時にサーバーへ接続できませんでした。ここにキーを貼り付けて有効にしてください。",
+    "reim_pega": "Vortex Reimaginedのカードにキーを貼り付けて有効にしてください。",
+    "reim_fallo": "インストール時に有効にできませんでした。ここにキーを貼り付けて再試行してください。",
+    "captura": "スクリーンショット",
+    "captura_no": "スクリーンショットを撮れませんでした",
+    "captura_ventana": "ウィンドウのスクリーンショット",
+    "captura_ventana_no": "アクティブなウィンドウがありません",
+    "captura_ok": "スクリーンショットをコピーしました",
+    "captura_ok_c": "Ctrl+Vで貼り付けます。{carpeta} にも保存しました。",
+    "captura_sin": "コピーしましたが、保存できませんでした",
+    "captura_sin_c": "Ctrl+Vで貼り付けます。{carpeta} に書き込めません。ディスクの空きを確認してください。",
+    "terminal": "ターミナルを開けませんでした",
+    "terminal_disco": "ディスクまたはUSBメモリで読み取りエラーが出ています。USBから試している場合は、書き直すか別のものを使ってください。({error})",
+    "terminal_nada": "kittyが理由を示さずに終了しました。",
+    "ocr_titulo": "画面の文字をコピー",
+    "ocr_falta": "tesseractがありません。次でインストールしてください: {cmd}",
+    "ocr_corto": "文字をコピー",
+    "ocr_captura": "範囲を取り込めませんでした",
+    "ocr_nada": "その範囲に文字が見つかりません。範囲を広げるか、はっきりした文字で試してください。",
+    "ocr_ok": "文字をコピーしました",
+    "ocr_acentos": "アクセント記号やñを正しく読むには: {cmd}"
   }
 }

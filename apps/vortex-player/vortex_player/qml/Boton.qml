@@ -19,6 +19,8 @@ Button {
     rightPadding: leftPadding
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
+    // Con el foco del teclado, Espacio es de este botón y no el atajo de pausa
+    Keys.onShortcutOverride: (e) => e.accepted = raiz.visualFocus && e.key === Qt.Key_Space
     font.pixelSize: grande ? 15 : 13
     font.weight: Font.DemiBold
 
@@ -55,6 +57,7 @@ Button {
                 height: width
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: raiz.text
                 color: raiz.colorTexto

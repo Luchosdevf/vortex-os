@@ -34,6 +34,7 @@ Rectangle {
         color: raiz.seleccionado ? Tema.azul : raiz.destacado ? Tema.violeta : Tema.suave
     }
     Text {
+        textFormat: Text.PlainText
         anchors.left: icon.right
         anchors.leftMargin: 12
         anchors.right: insignia.visible ? insignia.left : nuevo.visible ? nuevo.left : parent.right
@@ -56,6 +57,7 @@ Rectangle {
         radius: 11
         color: Tema.violeta
         Text {
+            textFormat: Text.PlainText
             id: cuenta
             anchors.centerIn: parent
             text: raiz.contador > 99 ? "99+" : raiz.contador
@@ -77,6 +79,7 @@ Rectangle {
         border.width: 1
         border.color: Tema.violeta
         Text {
+            textFormat: Text.PlainText
             id: etiquetaNuevo
             anchors.centerIn: parent
             text: "Nuevo"

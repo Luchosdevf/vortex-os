@@ -35,6 +35,17 @@ fn magick(argumentos: impl IntoIterator<Item = impl AsRef<OsStr>>) -> io::Result
     salida_comando(Command::new("magick").args(argumentos).output()?, "magick falló")
 }
 
+/// ImageMagick lee «%d», «%20d»… en un nombre de archivo como plantilla: «%%» es un «%» de verdad.
+fn literal(ruta: &OsStr) -> OsString {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+    OsString::from_vec(
+        ruta.as_bytes()
+            .split(|&b| b == b'%')
+            .collect::<Vec<_>>()
+            .join(&b"%%"[..]),
+    )
+}
+
 fn leer_caja(caja: &str) -> Option<(u32, u32, i32, i32)> {
     let (ancho, resto) = caja.split_once('x')?;
     let (alto, resto) = resto.split_once('+')?;
@@ -239,7 +250,7 @@ fn hacer(rutas: impl IntoIterator<Item = PathBuf>) -> io::Result<ExitCode> {
     let temporal = tempfile::Builder::new().prefix("vortex-pdf-").tempdir()?;
     let mut paginas = Vec::with_capacity(fotos.len());
     for (i, foto) in fotos.iter().enumerate() {
-        let mut entrada = std::path::absolute(foto)?.into_os_string();
+        let mut entrada = literal(std::path::absolute(foto)?.as_os_str());
         entrada.push("[0]");
         let pagina = temporal.path().join(format!("{i:03}.jpg"));
         let base = pagina.with_extension("png");
@@ -280,7 +291,8 @@ fn hacer(rutas: impl IntoIterator<Item = PathBuf>) -> io::Result<ExitCode> {
         .prefix(".vortex-pdf-")
         .suffix(".pdf")
         .tempfile_in(std::path::absolute(directorio)?)?;
-    magick(
+    let salida = literal(pdf.path().as_os_str());
+    let hecho = magick(
         paginas
             .iter()
             .map(|pagina| pagina.as_os_str())
@@ -297,8 +309,14 @@ fn hacer(rutas: impl IntoIterator<Item = PathBuf>) -> io::Result<ExitCode> {
                 ]
                 .map(OsStr::new),
             )
-            .chain([pdf.path().as_os_str()]),
-    )?;
+            .chain([salida.as_os_str()]),
+    );
+    if let Err(error) = hecho {
+        // Desde Thunar no hay terminal: sin aviso, parece que no pasó nada.
+        let mensaje = "No pude guardarlo junto a tus fotos. ¿Hay espacio en el disco?";
+        aviso(TITULO_ERROR, mensaje, None);
+        return Err(error);
+    }
     let mut numero = 1;
     let destino = loop {
         let destino = nombre_pdf(primera, fecha.as_deref(), numero);

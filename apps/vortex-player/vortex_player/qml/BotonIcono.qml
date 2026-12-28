@@ -17,9 +17,11 @@ Button {
     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
+    // Con el foco del teclado, Espacio es de este botón y no el atajo de pausa
+    Keys.onShortcutOverride: (e) => e.accepted = raiz.visualFocus && e.key === Qt.Key_Space
     ToolTip.visible: ayuda !== "" && hovered
     ToolTip.delay: 600
-    ToolTip.text: ayuda
+    ToolTip.text: Tema.plano(ayuda)
     background: Rectangle {
         radius: width / 2
         color: raiz.relleno && raiz.acento ? (raiz.down ? Tema.azulPresion : raiz.hovered ? Tema.azulHover : Tema.azul)

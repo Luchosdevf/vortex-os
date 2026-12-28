@@ -18,6 +18,7 @@ Item {
         border.color: Tema.borde
         visible: imagen.status !== Image.Ready
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: raiz.nombre.length > 0 ? raiz.nombre.charAt(0).toUpperCase() : "?"
             color: Tema.texto

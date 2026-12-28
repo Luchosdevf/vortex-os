@@ -5,6 +5,7 @@ import Quickshell
 import "../"
 import "../reusables"
 import "../reusables/media"
+import "../reusables/Texto.js" as Texto
 
 ColumnLayout {
     id: controls
@@ -25,7 +26,7 @@ ColumnLayout {
         MarqueeText {
             Layout.fillWidth: true
             Layout.preferredHeight: root.s(25)
-            text: (root.targetPlayer && root.targetPlayer.trackTitle !== "") ? root.targetPlayer.trackTitle : I18n.t("music.nothing_playing")
+            text: (root.targetPlayer && root.targetPlayer.trackTitle !== "") ? Texto.unaLinea(root.targetPlayer.trackTitle) : I18n.t("music.nothing_playing")
             color: root.dynamicTextColor
             font.family: ThemeBackend.fontFamily
             font.pixelSize: root.s(19)
@@ -38,7 +39,8 @@ ColumnLayout {
         }
 
         Text {
-            text: root.targetPlayer && root.targetPlayer.trackArtist ? I18n.t("music.by_artist", { "artist": root.targetPlayer.trackArtist }) : I18n.t("music.by_artist", { "artist": I18n.t("music.unknown_artist") })
+            textFormat: Text.PlainText
+            text: root.targetPlayer && root.targetPlayer.trackArtist ? I18n.t("music.by_artist", { "artist": Texto.unaLinea(root.targetPlayer.trackArtist) }) : I18n.t("music.by_artist", { "artist": I18n.t("music.unknown_artist") })
             color: root.dynamicTextColor
             font.family: ThemeBackend.fontFamily
             font.pixelSize: root.s(13.5)
@@ -96,7 +98,7 @@ ColumnLayout {
                 horizontalPadding: root.s(10)
                 // Vortex 2.0: sin nada sonando, el chip abre Vortex Player (que comparte este ecualizador)
                 buttonText: root.targetPlayer
-                    ? I18n.t("music.via_source", { "source": root.targetPlayer.identity || root.targetPlayer.desktopEntry || "Media" })
+                    ? I18n.t("music.via_source", { "source": Texto.unaLinea(root.targetPlayer.identity || root.targetPlayer.desktopEntry || "Media") })
                     : I18n.t("music.open_player")
                 onClicked: if (!root.targetPlayer) Quickshell.execDetached(["vortex-player"])
                 textFontSize: root.s(11.5)
@@ -158,6 +160,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Text { 
+                textFormat: Text.PlainText
                 text: root.formatTime(root.currentLivePosition); 
                 color: root.dynamicTextColor; 
                 font.family: ThemeBackend.fontFamily; 
@@ -167,6 +170,7 @@ ColumnLayout {
             }
             Item { Layout.fillWidth: true }
             Text { 
+                textFormat: Text.PlainText
                 text: root.formatTime(root.targetPlayer ? root.targetPlayer.length : 0); 
                 color: root.dynamicTextColor; 
                 font.family: ThemeBackend.fontFamily; 

@@ -21,6 +21,10 @@ Rectangle {
     property string eleccion: ""
     // Cuánto mide la partición EFI que ya hay (0: no hay o no se sabe). La escribe vortex-instalador al abrir.
     property int efiMb: 0
+    // Ya hay un linux-cachyos en una partición de arranque (lo escribe vortex-instalador): no se puede compartir.
+    property bool otroCachyos: false
+    // Hay una partición con BitLocker (lo escribe vortex-instalador).
+    property bool conBitlocker: false
     // Calamares dibuja la página un instante antes de avisar que ya se entró: hasta leer no se dice nada, para no
     // asustar con un «No pude leer» que no es cierto. Si nunca avisa, el reloj de abajo la enseña de todos modos.
     property bool leido: false
@@ -45,13 +49,19 @@ Rectangle {
             color: pagina.azul, signo: "✓",
             titulo: "Lo que ya tienes se queda",
             cuerpo: "Vortexine's OS se instala junto a lo que hay en el disco. Windows y tus archivos no se borran, y al prender la PC eliges con cuál entrar.",
-            consejo: "Para hacer espacio se achica una partición, y eso siempre tiene algo de riesgo: respalda antes lo que no quieras perder."
+            consejo: "Para hacer espacio se achica una partición, y eso siempre tiene algo de riesgo: respalda antes lo que no quieras perder. Si tienes Windows, desactiva antes su «Inicio rápido» y apágalo del todo."
         },
         "alongside-efi-chica": {
             color: pagina.ambar, signo: "!",
             titulo: "Así no va a caber: elige «Particionado manual»",
             cuerpo: "La partición de arranque que ya tiene tu disco mide " + pagina.efiMb + " MB y Vortexine's OS necesita 300 o más: la instalación se cortaría casi al final.",
             consejo: "Regresa con «Atrás» y elige «Particionado manual». La guía «Junto a Windows» dice paso por paso cómo crear una partición de arranque propia de 1 GB; Windows no se toca."
+        },
+        "otro-cachyos": {
+            color: pagina.ambar, signo: "!",
+            titulo: "Ya hay un CachyOS o un Vortexine's en esta PC",
+            cuerpo: "Si vas a conservarlo, no pueden compartir la partición de arranque: los dos guardan su kernel con el mismo nombre. «Instalar junto a» la compartiría y la instalación se detendría a la mitad.",
+            consejo: "Para conservarlo, elige «Particionado manual» y crea una partición de arranque propia de 1 GB montada en /boot. Si lo vas a reemplazar, puedes seguir."
         },
         "replace": {
             color: pagina.ambar, signo: "!",
@@ -72,7 +82,8 @@ Rectangle {
             consejo: "Si algo no te cuadra, no instales: regresa y vuelve a elegir."
         }
     })
-    readonly property var mensaje: mensajes[eleccion === "alongside" && efiMb > 0 && efiMb < 300 ? "alongside-efi-chica" : eleccion] ?? mensajes[""]
+    readonly property var mensaje: mensajes[otroCachyos && (eleccion === "alongside" || eleccion === "replace" || eleccion === "manual") ? "otro-cachyos"
+        : eleccion === "alongside" && efiMb > 0 && efiMb < 300 ? "alongside-efi-chica" : eleccion] ?? mensajes[""]
 
     function leer() {
         try {
@@ -158,7 +169,9 @@ Rectangle {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: pagina.mensaje.consejo
+                    text: pagina.mensaje.consejo + (pagina.conBitlocker && pagina.eleccion !== "erase" && pagina.eleccion !== ""
+                        ? "\nTu Windows tiene BitLocker: antes, suspende la protección en Windows y ten a mano tu clave de recuperación (account.microsoft.com/devices/recoverykey)."
+                        : "")
                     wrapMode: Text.WordWrap
                     color: pagina.textoSuave
                     font.family: pagina.fuente

@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 
-rm -f /tmp/serpantinumd.lock /tmp/serpantinumd.pid 2>/dev/null
-
 if command -v systemctl &>/dev/null; then
     systemctl --user stop graphical-session.target 2>/dev/null
     systemctl --user stop graphical-session-pre.target 2>/dev/null

@@ -79,6 +79,36 @@ pub fn ahora() -> i64 {
         .unwrap_or(0)
 }
 
+/// Lo que se dice cuando algo no llega al disco (`que`: «tus cuentas», «tus ajustes»…).
+pub fn aviso_sin_guardar(que: &str, e: &str) -> String {
+    let porque = if e.contains("No space left") || e.contains("disk is full") {
+        "el disco está lleno. "
+    } else if e.contains("Permission denied") || e.contains("readonly") {
+        "no hay permiso. "
+    } else {
+        ""
+    };
+    format!("No pude guardar {que}: {porque}Se quedan solo hasta que cierres Vortex Web.")
+}
+
+#[cfg(test)]
+mod pruebas_sin_guardar {
+    /// Con el disco lleno (/dev/full) guardar falla de verdad y el aviso dice por qué.
+    #[test]
+    fn disco_lleno() {
+        let d = tempfile::tempdir().unwrap();
+        for tmp in ["perfiles.json.tmp", "ajustes.tmp"] {
+            std::os::unix::fs::symlink("/dev/full", d.path().join(tmp)).unwrap();
+        }
+        let e = crate::perfiles::Perfiles::cargar(d.path()).guardar().unwrap_err();
+        let a = crate::aviso_sin_guardar("tus cuentas", &e.to_string());
+        assert!(a.contains("tus cuentas") && a.contains("disco está lleno"), "{a}");
+        let r = d.path().join("ajustes.json");
+        assert!(crate::sesion::Ajustes::default().guardar(&r).is_err());
+        assert!(!r.exists());
+    }
+}
+
 #[cfg(test)]
 mod pruebas_idiomas {
     #[test]

@@ -65,9 +65,22 @@ pub fn terminar(pids: &[i32], forzar: bool) -> Option<String> {
     let error = senal(pids, if forzar { SIGKILL } else { SIGTERM });
     if !forzar && error.is_none() {
         // Un proceso en pausa (SIGSTOP) no atiende SIGTERM hasta que lo reanudan: se reanuda para que termine.
-        senal(pids, SIGCONT);
+        // Los ajenos solo si de verdad están en pausa: si no, se pediría la clave dos veces.
+        let toca: Vec<i32> = pids
+            .iter()
+            .copied()
+            .filter(|&p| sys::kill(p, 0) != Err(sys::EPERM) || en_pausa(p))
+            .collect();
+        senal(&toca, SIGCONT);
     }
     error
+}
+
+fn en_pausa(pid: i32) -> bool {
+    std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|s| {
+        s.rsplit_once(')')
+            .is_some_and(|(_, r)| r.trim_start().starts_with('T'))
+    })
 }
 
 pub fn suspender(pids: &[i32], si: bool) -> Option<String> {

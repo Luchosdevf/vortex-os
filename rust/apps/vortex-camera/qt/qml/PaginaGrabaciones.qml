@@ -53,7 +53,18 @@ Item {
         // Qt.formatDateTime con formato propio siempre sale en inglés.
         return new Date(base.getTime() + player.position).toLocaleString(Qt.locale("es_MX"), "dddd d 'de' MMMM, HH:mm:ss")
     }
-    onActivaChanged: if (!activa) player.stop()
+    // Al salir de la pestaña se corta el video; al volver se pide otra vez desde donde ibas (antes se quedaba en
+    // «Pidiéndole el video…» sin pedir nada).
+    onActivaChanged: {
+        if (activa) {
+            if (url !== "") ver()
+        } else if (url !== "") {
+            var visto = cam.moverHora(fecha, hora, Math.floor(player.position / 60000))
+            player.stop()
+            campoFecha.text = fecha = visto[0]
+            campoHora.text = hora = visto[1]
+        }
+    }
     Component.onCompleted: if (!camId && cam.camaras.length) camId = cam.camaras[0].id
 
     MediaPlayer {
@@ -70,8 +81,8 @@ Item {
 
         ColumnLayout {
             spacing: 3
-            Text { text: "Grabaciones"; color: Tema.texto; font.pixelSize: 24; font.weight: Font.DemiBold }
-            Text { text: "Lo que cada cámara guardó en su microSD."; color: Tema.suave; font.pixelSize: 14 }
+            Text { textFormat: Text.PlainText; text: "Grabaciones"; color: Tema.texto; font.pixelSize: 24; font.weight: Font.DemiBold }
+            Text { textFormat: Text.PlainText; text: "Lo que cada cámara guardó en su microSD."; color: Tema.suave; font.pixelSize: 14 }
         }
 
         RowLayout {
@@ -79,7 +90,7 @@ Item {
             spacing: 12
             ColumnLayout {
                 spacing: 6
-                Text { text: "Cámara"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; text: "Cámara"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
                 Selector {
                     id: selector
                     Layout.preferredWidth: 240
@@ -114,7 +125,7 @@ Item {
             }
             Item { Layout.fillWidth: true }
         }
-        Text { id: error; visible: text !== ""; color: Tema.peligro; font.pixelSize: 13 }
+        Text { textFormat: Text.PlainText; id: error; visible: text !== ""; color: Tema.peligro; font.pixelSize: 13 }
 
         Rectangle {
             Layout.fillWidth: true
@@ -138,6 +149,7 @@ Item {
                     color: raiz.fallo ? Tema.peligro : Tema.tenue
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.min(implicitWidth, 420)
                     horizontalAlignment: Text.AlignHCenter
@@ -159,6 +171,7 @@ Item {
                 radius: 15
                 color: Tema.flotante
                 Text {
+                    textFormat: Text.PlainText
                     id: horaTexto
                     anchors.centerIn: parent
                     text: raiz.conVideo ? raiz.horaVista() : ""

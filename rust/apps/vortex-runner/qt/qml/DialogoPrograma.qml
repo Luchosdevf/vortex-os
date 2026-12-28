@@ -7,6 +7,13 @@ import QtQuick.Layouts
 Popup {
     id: raiz
     property var programa: null
+    // `programa` es una copia de cuando se abrió: tras «Cambiar», el .exe nuevo está en la lista.
+    readonly property string exe: {
+        var lista = runner.programas
+        for (var i = 0; i < lista.length; i++)
+            if (programa && lista[i].id === programa.id) return lista[i].exe
+        return ""
+    }
 
     function abrir(p) {
         programa = p
@@ -42,15 +49,16 @@ Popup {
     contentItem: ColumnLayout {
         spacing: 8
         Text {
+            textFormat: Text.PlainText
             text: "Configurar"
             color: Tema.texto
             font.pixelSize: 18
             font.weight: Font.Bold
         }
-        Text { Layout.topMargin: 8; text: "Nombre"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
+        Text { textFormat: Text.PlainText; Layout.topMargin: 8; text: "Nombre"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
         CampoTexto { id: nombre; Layout.fillWidth: true; onAccepted: guardar.clicked() }
 
-        Text { Layout.topMargin: 8; text: "Proton"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
+        Text { textFormat: Text.PlainText; Layout.topMargin: 8; text: "Proton"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
         Selector {
             id: proton
             Layout.fillWidth: true
@@ -58,6 +66,7 @@ Popup {
             textRole: "nombre"
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: "El Proton de CachyOS va bien con casi todo. Si algo no abre, prueba GE-Proton: trae arreglos para muchos juegos (se baja solo la primera vez)."
             color: Tema.tenue
@@ -65,16 +74,18 @@ Popup {
             wrapMode: Text.Wrap
         }
 
-        Text { Layout.topMargin: 8; text: "Argumentos (opcional)"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
+        Text { textFormat: Text.PlainText; Layout.topMargin: 8; text: "Argumentos (opcional)"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
         CampoTexto { id: argumentos; Layout.fillWidth: true; placeholderText: "Por ejemplo: -windowed -dx11"; onAccepted: guardar.clicked() }
 
-        Text { Layout.topMargin: 8; text: "Programa"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
+        Text { textFormat: Text.PlainText; Layout.topMargin: 8; text: "Programa"; color: Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold }
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
-                text: raiz.programa ? raiz.programa.exe : ""
+                objectName: "rutaExe"
+                text: raiz.exe
                 color: Tema.tenue
                 font.pixelSize: 12
                 elide: Text.ElideMiddle

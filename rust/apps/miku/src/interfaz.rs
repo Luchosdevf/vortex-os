@@ -52,7 +52,7 @@ pub fn escala_ui(ruta: &Path) -> f64 {
 /// «#rrggbb» o «#aarrggbb» (Qt) -> «rgba(r, g, b, a)» para CSS.
 pub fn a_css(color: &str) -> String {
     let h = color.trim_start_matches('#');
-    let (alfa, h) = if h.len() == 8 {
+    let (alfa, h) = if h.len() == 8 && h.is_ascii() {
         (
             u8::from_str_radix(&h[0..2], 16).unwrap_or(255) as f64 / 255.0,
             &h[2..],
@@ -163,6 +163,11 @@ pub fn llamada(funcion: &str, args: &[Value]) -> String {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn un_color_raro_no_truena() {
+        assert!(a_css("#aébcdef").starts_with("rgba("));
+    }
 
     #[test]
     fn colores_de_css_y_variables() {

@@ -43,6 +43,7 @@ PanelWindow {
     // Vacía el campo sin hacer ruido (clear() suena a tecla).
     function olvidarContrasena() {
         passwordInput.text = "";
+        passwordInput.hideAll();
     }
 
     // También al cerrarse: si no, la contraseña se quedaba escrita en la memoria del shell hasta el
@@ -150,6 +151,7 @@ PanelWindow {
                     color: ThemeBackend.surface0
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: {
                             if (!PolkitService.flow || !PolkitService.flow.iconName) return "󰌾";
@@ -235,6 +237,7 @@ PanelWindow {
                     layoutDirection: I18n.layoutDirection
 
                     Text {
+                        textFormat: Text.PlainText
                         text: "󰅚"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: polkitWindow.s(14)
@@ -242,6 +245,7 @@ PanelWindow {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: errorText
                         text: PolkitService.errorMessage
                         color: ThemeBackend.red

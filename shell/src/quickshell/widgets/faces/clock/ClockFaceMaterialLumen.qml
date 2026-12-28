@@ -161,6 +161,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: numDelegate.hourVal
                         font.family: ThemeBackend.fontFamily

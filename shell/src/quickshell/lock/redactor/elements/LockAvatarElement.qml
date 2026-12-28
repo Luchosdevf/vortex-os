@@ -33,6 +33,7 @@ Item {
         backgroundColor: el.avatarSource === "" ? ThemeBackend.blue : "transparent"
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             visible: el.avatarSource === ""
             text: el.iniciales

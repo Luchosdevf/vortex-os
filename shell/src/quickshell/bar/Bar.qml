@@ -69,14 +69,18 @@ Variants {
                 }
             }
 
+            // Al quitar la pantalla modelData ya es null: se guarda el nombre al nacer.
+            property string nombrePantalla: ""
+
             Component.onCompleted: {
                 if (typeof Config !== "undefined" && Config.dataReady) {
                     barWindowRoot.configRevision++;
                 }
-                ShellSurfaces.register("bars", modelData.name, barWindowRoot);
+                nombrePantalla = modelData.name;
+                ShellSurfaces.register("bars", nombrePantalla, barWindowRoot);
             }
 
-            Component.onDestruction: ShellSurfaces.unregister("bars", modelData.name, barWindowRoot)
+            Component.onDestruction: ShellSurfaces.unregister("bars", nombrePantalla, barWindowRoot)
 
             property string barStyle: {
                 let dummy = configRevision;

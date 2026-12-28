@@ -139,7 +139,13 @@ pub fn leer_lrc(lrc: &str) -> Vec<LineaLrc> {
             let seg: i64 = m[2].parse().unwrap_or(0);
             let frac_str = m.get(3).map(|x| x.as_str()).unwrap_or("0");
             let frac_padded = format!("{frac_str:0<3}");
-            let frac: i64 = frac_padded[..3].parse().unwrap_or(0);
+            // Por letras y no por bytes: `\d` también acepta cifras de dos bytes.
+            let frac: i64 = frac_padded
+                .chars()
+                .take(3)
+                .collect::<String>()
+                .parse()
+                .unwrap_or(0);
             let ms = (min * 60 + seg) * 1000 + frac;
             salida.push(LineaLrc {
                 ms,

@@ -111,6 +111,7 @@ Item {
             spacing: 8
 
             Text {
+                textFormat: Text.PlainText
                 id: iconLabel
                 visible: root.buttonIcon !== ""
                 text: root.buttonIcon
@@ -127,6 +128,7 @@ Item {
                 spacing: 0
 
                 Text {
+                    textFormat: Text.PlainText
                     id: mainLabel
                     visible: root.buttonText !== ""
                     text: root.buttonText
@@ -140,6 +142,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: subLabel
                     visible: root.subText !== ""
                     text: root.subText
@@ -190,6 +193,7 @@ Item {
 
         onWheel: wheel => {
             if (!root.enabled) return;
+            wheel.accepted = false;
             root.wheel(wheel);
         }
     }

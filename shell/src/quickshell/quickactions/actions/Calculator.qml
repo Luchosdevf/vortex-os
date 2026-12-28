@@ -700,6 +700,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: I18n.t("quickactions.calculator.copied")
                     visible: root.copiedFlash
@@ -874,6 +875,7 @@ Item {
                             color: Qt.alpha(ThemeBackend.surface1, ThemeBackend.elementOpacity)
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.fill: parent
                                 anchors.leftMargin: root.s(12)
                                 anchors.rightMargin: root.s(12)
@@ -928,6 +930,7 @@ Item {
                         spacing: root.s(6)
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: root.convStatus
                             elide: Text.ElideRight
@@ -980,6 +983,7 @@ Item {
                         Layout.minimumHeight: 0
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             width: parent.width - root.s(28)
                             visible: root.history.length === 0
@@ -1033,6 +1037,7 @@ Item {
                                 height: parent.height
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.fill: parent
                                     text: historyRow.entry ? historyRow.entry.expr : ""
                                     verticalAlignment: Text.AlignVCenter
@@ -1057,6 +1062,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: "="
                                 color: ThemeBackend.subtext0
@@ -1072,6 +1078,7 @@ Item {
                                 height: parent.height
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.fill: parent
                                     text: historyRow.entry ? historyRow.entry.result : ""
                                     horizontalAlignment: Text.AlignRight
@@ -1108,6 +1115,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.fillHeight: false
                         Layout.preferredHeight: visible ? root.s(22) : 0

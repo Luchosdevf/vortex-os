@@ -87,6 +87,7 @@ Item {
                     { dy: 0.022, alpha: 0.26 }
                 ]
                 delegate: Text {
+                    textFormat: Text.PlainText
                     x: cell.textX
                     y: cell.height - baselineOffset + root.effectivePixelSize * modelData.dy
                     text: cell.digit
@@ -100,6 +101,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 x: cell.textX
                 y: cell.height - baselineOffset
                 text: cell.digit

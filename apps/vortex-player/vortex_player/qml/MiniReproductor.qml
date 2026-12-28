@@ -55,8 +55,9 @@ Window {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text { Layout.fillWidth: true; text: rep.cancion.titulo || "Nada sonando"; color: "white"; font.pixelSize: 15; font.weight: Font.Bold; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: rep.cancion.titulo || "Nada sonando"; color: "white"; font.pixelSize: 15; font.weight: Font.Bold; elide: Text.ElideRight }
                 Text {   // 1.5: la línea de la letra que va sonando (si la letra va con tiempos); si no, el artista
+                    textFormat: Text.PlainText
                     readonly property string linea: {
                         const l = vp.letra
                         if (!raiz.visible || !l.sincronizada || l.ruta !== rep.cancion.ruta) return ""

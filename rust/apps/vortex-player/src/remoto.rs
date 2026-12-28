@@ -386,6 +386,8 @@ fn leer_archivo(carpeta: &Path) -> Archivo {
 }
 
 fn guardar_archivo(carpeta: &Path, a: &Archivo) -> std::io::Result<()> {
+    // Si está cortado o no se entiende, queda copia «.danado» antes de perder los aparatos conectados.
+    vortex_core::config::apartar_danado(&carpeta.join(ARCHIVO_APARATOS));
     // escribir_atomico deja el archivo en 0600
     vortex_core::config::escribir_atomico(
         &carpeta.join(ARCHIVO_APARATOS),

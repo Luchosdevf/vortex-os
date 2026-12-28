@@ -26,7 +26,29 @@ Item {
     }
 
     readonly property string carpeta: decodeURIComponent(String(StandardPaths.writableLocation(StandardPaths.DocumentsLocation)).replace(/^file:\/\//, ""))
-    readonly property string ruta: carpeta + "/" + t("file", "Quick note") + ".md"
+    readonly property string rutaPropia: carpeta + "/" + t("file", "Quick note") + ".md"
+    readonly property string rutaIngles: carpeta + "/Quick note.md"
+    // Hasta la 5.1.9 varios idiomas no traducían el nombre y la nota quedó en «Quick note.md»: si la del idioma
+    // no existe todavía, se sigue usando esa, para que no parezca que se borró.
+    property string ruta: ""
+
+    function existe(cual) {
+        mirar.path = cual;
+        mirar.reload();
+        mirar.waitForJob();
+        return mirar.loaded;
+    }
+    function elegirArchivo() {
+        if (sinGuardar) return;
+        ruta = rutaPropia !== rutaIngles && !existe(rutaPropia) && existe(rutaIngles) ? rutaIngles : rutaPropia;
+    }
+    onRutaPropiaChanged: Qt.callLater(elegirArchivo) // el idioma llega después de abrir
+
+    FileView {
+        id: mirar
+        printErrors: false
+        blockLoading: true
+    }
 
     property bool cargando: false
     property bool sinGuardar: false
@@ -36,8 +58,15 @@ Item {
     function guardar() {
         guardarTimer.stop();
         if (!sinGuardar) return;
-        archivo.setText(editor.text);
+        // FileView no vuelve a escribir un texto igual al último aunque aquel intento fallara: se relee antes.
+        // Si el disco ya lo tiene, no llega onSaved.
+        if (falloAlGuardar) {
+            archivo.reload();
+            archivo.waitForJob();
+            if (archivo.text() === editor.text) falloAlGuardar = false;
+        }
         sinGuardar = false;
+        archivo.setText(editor.text);
         guardadoEn = Date.now();
     }
 
@@ -88,11 +117,24 @@ Item {
         blockLoading: true
         // Disco lleno o sin permiso: sigue «sin guardar», y al volver a abrir no se pisa lo escrito
         // con lo viejo del archivo
-        onSaved: window.falloAlGuardar = false
-        onSaveFailed: {
+        function fallo() {
             window.falloAlGuardar = true;
             window.sinGuardar = true;
+            Config.noSeGuardo(path, text());
         }
+        // Con el disco lleno Quickshell puede decir «saved» sin haberlo escrito: se mira el disco.
+        onSaved: {
+            if (Config.estaEnDisco(path, text())) window.falloAlGuardar = false;
+            else duda.restart();
+        }
+        property Timer duda: Timer {
+            interval: 400
+            onTriggered: {
+                if (Config.estaEnDisco(archivo.path, archivo.text())) window.falloAlGuardar = false;
+                else archivo.fallo();
+            }
+        }
+        onSaveFailed: fallo()
         onLoaded: {
             let nuevo = text();
             if (nuevo !== editor.text && !window.sinGuardar) {
@@ -130,6 +172,7 @@ Item {
 
     onVisibleChanged: {
         if (visible) {
+            elegirArchivo();
             if (!sinGuardar) archivo.reload();
             editor.forceActiveFocus();
             editor.cursorPosition = editor.length;
@@ -143,6 +186,7 @@ Item {
     }
 
     Component.onCompleted: {
+        elegirArchivo();
         if (visible) {
             editor.forceActiveFocus();
             resetAndPlayIntro();
@@ -181,6 +225,7 @@ Item {
         radius: height / 2
         color: zonaBoton.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.95) : Qt.alpha(ThemeBackend.surface0, 0.75)
         Text {
+            textFormat: Text.PlainText
             id: textoBoton
             anchors.centerIn: parent
             text: boton.texto
@@ -229,12 +274,14 @@ Item {
                 spacing: window.s(10)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: "󰎞"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: window.s(22)
                     color: ThemeBackend.yellow
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: window.t("title", "Quick note")
                     font.family: ThemeBackend.titleFont
@@ -243,6 +290,7 @@ Item {
                     color: ThemeBackend.text
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: window.pasada ? window.t("moved", "Moved to Obsidian") : window.falloAlGuardar ? window.t("save_failed", "No se pudo guardar: ¿disco lleno?") : window.sinGuardar ? window.t("saving", "Saving…") : window.guardadoEn > 0 ? window.t("saved", "Saved") : ""
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(11)
@@ -289,6 +337,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: editor.text === ""
                             text: window.t("placeholder", "Write whatever: it saves itself.")
                             font: editor.font
@@ -303,6 +352,7 @@ Item {
                 spacing: window.s(8)
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideMiddle
                     text: window.t("where", "Saved in Documents") + " · " + window.ruta.replace(Quickshell.env("HOME"), "~")

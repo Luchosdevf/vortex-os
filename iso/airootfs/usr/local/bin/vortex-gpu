@@ -68,6 +68,16 @@ avisar() {
   done < <(loginctl list-users --no-legend 2>/dev/null)
 }
 
+# Un apagón a media instalación deja db.lck y pacman ya no hace nada nunca más: se quita solo si no hay ningún
+# pacman vivo ni nadie lo tiene abierto (lo mismo que hace «vortex actualizar»).
+candado="${VORTEX_RAIZ:-}/var/lib/pacman/db.lck"
+candado_en_uso() {
+  pgrep -x pacman >/dev/null 2>&1 || [[ -n "$(find /proc/[0-9]*/fd -lname "$candado" -print -quit 2>/dev/null)" ]]
+}
+if [[ -e "$candado" ]] && ! candado_en_uso && sleep 1 && ! candado_en_uso; then
+  rm -f -- "$candado" && log "quité el candado de pacman que dejó una instalación que no terminó"
+fi
+
 # Las bases de pacman no vienen en la imagen, y actualizar todo junto (nunca «-Sy» a secas: sería una
 # actualización parcial). Primero los llaveros, por si el de la imagen es más viejo que las firmas.
 log "sincronizando pacman y actualizando el sistema"

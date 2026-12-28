@@ -60,7 +60,18 @@ fn es_rastreo(host: &str, clave: &str) -> bool {
         || RASTREO.contains(&c.as_str())
         || RASTREO_SITIO
             .iter()
-            .any(|(sitio, claves)| host.contains(sitio) && claves.contains(&c.as_str()))
+            .any(|(sitio, claves)| es_sitio(host, sitio) && claves.contains(&c.as_str()))
+}
+
+/// Ese dominio o uno suyo: «dropbox.com» no es «x.com». «amazon.» vale con cualquier país.
+fn es_sitio(host: &str, sitio: &str) -> bool {
+    let host = host.split(':').next().unwrap_or(host);
+    let con_punto = format!(".{sitio}");
+    if sitio.ends_with('.') {
+        host.starts_with(sitio) || host.contains(&con_punto)
+    } else {
+        host == sitio || host.ends_with(&con_punto)
+    }
 }
 
 /// Un enlace sin sus parámetros de rastreo.

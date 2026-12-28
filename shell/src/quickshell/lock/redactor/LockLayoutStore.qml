@@ -477,6 +477,8 @@ QtObject {
     }
 
     property FileView layoutWriter: FileView {
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         path: root.filePath
         printErrors: false
         watchChanges: true

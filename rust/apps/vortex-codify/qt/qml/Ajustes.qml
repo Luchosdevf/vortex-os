@@ -27,7 +27,7 @@ Popup {
             y: 22
             spacing: 10
             Icono { nombre: "ajustes"; width: 20; height: 20; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "Ajustes"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; text: "Ajustes"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.Bold }
         }
         BotonIcono { x: parent.width - width - 14; y: 16; icono: "cerrar"; onClic: raiz.close() }
 
@@ -45,17 +45,17 @@ Popup {
                 width: parent.width - 48
                 spacing: 14
 
-                Text { text: "EDITOR"; color: Tema.suave; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+                Text { textFormat: Text.PlainText; text: "EDITOR"; color: Tema.suave; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8 }
                 Item {
                     width: parent.width
                     height: 36
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Tamaño de la letra del código"; color: Tema.texto; font.pixelSize: 13 }
+                    Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: "Tamaño de la letra del código"; color: Tema.texto; font.pixelSize: 13 }
                     Row {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 6
                         BotonIcono { icono: "abajo"; ayuda: "Más chica (Ctrl+-)"; onClic: raiz.tamanoCambiado(Math.max(10, raiz.tamano - 1)) }
-                        Text { width: 34; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; text: raiz.tamano; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { textFormat: Text.PlainText; width: 34; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; text: raiz.tamano; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold }
                         BotonIcono { icono: "arriba"; ayuda: "Más grande (Ctrl++)"; onClic: raiz.tamanoCambiado(Math.min(32, raiz.tamano + 1)) }
                     }
                 }
@@ -73,8 +73,9 @@ Popup {
                 }
 
                 Item { width: 1; height: 6 }
-                Text { text: "LENGUAJES"; color: Tema.suave; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+                Text { textFormat: Text.PlainText; text: "LENGUAJES"; color: Tema.suave; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: "Todos tienen colores. Los que tienen ▶ se pueden correr en este equipo; a los demás les falta su programa (se instala con pacman)."
                     color: Tema.tenue
@@ -98,8 +99,8 @@ Popup {
                                 anchors.centerIn: parent
                                 spacing: 6
                                 PuntoLenguaje { nombre: "a." + modelData.extension; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: modelData.nombre; color: modelData.corre ? Tema.texto : Tema.tenue; font.pixelSize: 12 }
-                                Text { visible: modelData.corre; text: "▶"; color: Tema.exito; font.pixelSize: 9; anchors.verticalCenter: parent.verticalCenter }
+                                Text { textFormat: Text.PlainText; text: modelData.nombre; color: modelData.corre ? Tema.texto : Tema.tenue; font.pixelSize: 12 }
+                                Text { textFormat: Text.PlainText; visible: modelData.corre; text: "▶"; color: Tema.exito; font.pixelSize: 9; anchors.verticalCenter: parent.verticalCenter }
                             }
                         }
                     }

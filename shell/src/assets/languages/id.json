@@ -1,5 +1,39 @@
 {
   "guide": {
+    "reimagined": {
+      "perk_desktops": "Desktop premium bergaya Mac dan Windows 11",
+      "perk_apps": "Pengelola file dan Pengaturan sendiri",
+      "perk_game": "Mode game Pro: FPS, suhu, dan 30 detik terakhir",
+      "perk_backup": "Cadangan otomatis ke USB atau disk lain",
+      "perk_wallpapers": "Wallpaper dinamis yang berubah sesuai jam",
+      "perk_search": "Pencarian universal",
+      "perk_captures": "Tangkapan layar Pro",
+      "perk_fast": "Boot cepat dan sistem hanya 500 MB",
+      "paste_first": "Tempel kunci Anda dulu.",
+      "err_outdated": "Vortexine perlu diperbarui untuk mengaktifkan lisensi: jalankan «vortex actualizar».",
+      "err_revoked": "Kunci itu sudah tidak berlaku: telah dibatalkan.",
+      "err_other_pc": "Kunci itu sudah aktif di PC lain. Bisa dipindah sekali setiap 30 hari.",
+      "err_network": "Tidak terhubung ke server. Periksa internet lalu coba lagi.",
+      "err_install": "Kuncinya benar, tetapi gagal dipasang. Coba lagi nanti.",
+      "err_password": "Kata sandi Anda diperlukan untuk memasang Vortex Reimagined.",
+      "err_old_version": "Versi Vortexine ini belum bisa mengaktifkan lisensi: perbarui.",
+      "err_save": "Aktivasi tidak bisa disimpan. Coba lagi.",
+      "err_invalid": "Kunci itu tidak valid. Pastikan lengkap dan tanpa spasi berlebih.",
+      "owned": "Anda punya Vortex Reimagined ✓",
+      "installed_restart": "Terpasang. Masuk lagi untuk mencobanya.",
+      "thanks": "Terima kasih telah mendukung Vortexine's.",
+      "had_it": "PC ini sudah pernah memilikinya: tempel kunci untuk memasang lagi.",
+      "tagline": "Edisi premium Vortexine's OS",
+      "one_time": "sekali bayar",
+      "and_more": "dan lainnya…",
+      "paste_here": "Tempel kunci di sini",
+      "installing": "Memasang…",
+      "activate": "Aktifkan",
+      "buy": "Beli",
+      "activate_license": "Aktifkan lisensi",
+      "cancel": "Batal",
+      "not_now": "Nanti saja"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "Memuat...",
@@ -213,6 +247,7 @@
       }
     },
     "welcome": {
+      "ayuda": "Tombol Super (berlogo Windows) membuka aplikasi.\nSuper + T: terminal   ·   Super + F1: semua pintasan\nWi-Fi ada di ikon jaringan pada bilah.\nAda masalah? Ketik «vortex reporte» di terminal dan kirim berkas yang dibuatnya.",
       "by_author": "oleh @{author}",
       "about": "Tentang",
       "hold_for_tutorial": "Tahan untuk tutorial",
@@ -348,6 +383,12 @@
       "gamma": {
         "title": "Filter cahaya biru",
         "desc": "Alihkan pencahayaan layar hangat"
+      },
+      "confirm": {
+        "title": "Pertahankan perubahan ini?",
+        "desc": "Monitor akan menyala lagi sendiri dalam {n} dtk.",
+        "keep": "Pertahankan (Enter)",
+        "revert": "Kembalikan (Esc)"
       },
       "enable": {
         "title": "Aktifkan monitor ini",
@@ -1465,6 +1506,8 @@
       "critical_body": "Tingkat baterai berada di {pct}%. Sambungkan pengisi daya Anda segera."
     },
     "network": {
+      "portal_title": "Jaringan ini meminta Anda masuk",
+      "portal_body": "Tidak akan ada internet sampai Anda masuk di halamannya.",
       "gone_title": "Internet putus",
       "gone_body": "Anda tersambung ke jaringan tapi internet tidak masuk. Saya kabari kalau sudah kembali.",
       "back_title": "Internet sudah kembali",
@@ -1680,6 +1723,8 @@
       "blocked": "Sidik jari mati"
     },
     "power": {
+      "updating_title": "Memperbarui sistem",
+      "updating": "Sistem sedang diperbarui: tidak akan dimatikan atau dimulai ulang sampai selesai.",
       "suspend": "Suspensi",
       "reboot": "Mulai ulang",
       "power_off": "Matikan daya"
@@ -1800,6 +1845,18 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "bt_no_empareja": "Tidak bisa memasangkan %1. Aktifkan mode pemasangan, dekatkan, lalu coba lagi.",
+      "bt_no_conecta": "Tidak bisa terhubung ke %1. Pastikan menyala dan berada di dekat.",
+      "bt_no_desconecta": "Tidak bisa memutuskan %1.",
+      "bt_bloqueado": "Bluetooth diblokir. Periksa mode pesawat atau ketik «rfkill unblock bluetooth» di terminal.",
+      "bt_no_cambia": "Bluetooth tidak bisa dinyalakan atau dimatikan.",
+      "wifi_corta": "Kata sandi minimal 8 karakter.",
+      "wifi_bloqueado": "Wi-Fi dimatikan oleh sakelar atau tombol di komputer. Nyalakan dari sana.",
+      "hidden_name": "Nama jaringan",
+      "hidden_pass": "Kata sandi (kosong jika terbuka)",
+      "wifi_mala_fondo": "Kata sandi %1 salah. Buka panel jaringan untuk mengetiknya lagi.",
+      "wifi_no_conecta": "Tidak bisa terhubung ke %1.",
+      "wifi_no_encuentra": "Jaringan %1 tidak ditemukan. Periksa nama beserta huruf besarnya dan pastikan cukup dekat.",
       "wrong_password": "Kata sandi salah",
       "enterprise": "Jaringan ini perlu nama pengguna dan sandi. Atur sekali dengan “nmtui” di terminal, lalu sambungkan dari sini.",
       "no_ip": "Tidak ada IP",
@@ -1820,6 +1877,7 @@
       "unpair": "Putuskan pasangan",
       "share_qr": "Bagikan (QR)",
       "scan": "Pindai",
+      "hidden": "Jaringan tersembunyi…",
       "sign_in": "Masuk",
       "forget": "Lupakan",
       "forget_confirm": "Lupakan?",
@@ -2042,7 +2100,7 @@
     "welcome": "Selamat Datang",
     "tagline": "Shell desktop yang dibangun untuk",
     "you": "Anda",
-    "start_preview": "Mulai pratinjau"
+    "start_preview": "Mulai"
   },
   "syspanel": {
     "user": {
@@ -2658,11 +2716,14 @@
     "select": "Pilih..."
   },
   "config": {
+    "unsaved_title": "Gagal menyimpan",
+    "unsaved_body": "Periksa apakah disk masih punya ruang. Hasil kerja Anda masih di layar, tetapi bisa hilang saat ditutup.",
     "save_failed_title": "Pengaturan tidak tersimpan",
     "save_failed_body": "Periksa apakah disk masih ada ruang. Yang sebelumnya masih tersimpan.",
     "damaged_title": "Pengaturan Anda rusak",
     "damaged_restored": "Saya pulihkan pengaturan dari login terakhir.",
-    "damaged_default": "Tidak ada salinan: kembali ke bawaan pabrik. Berkas rusak ada di settings.json.danado."
+    "damaged_default": "Tidak ada salinan: kembali ke bawaan pabrik. Berkas rusak ada di settings.json.danado.",
+    "system_damaged": "Ada berkas sistem yang rusak"
   },
   "errors": {
     "missing_vortex": "Perintah vortex tidak ada.",
@@ -3171,5 +3232,81 @@
     "words_on": "tanggal,pada",
     "words_next": "depan",
     "words_list": "hitung mundur"
+  },
+  "sistema": {
+    "fps_titulo": "Penghitung FPS",
+    "fps_flatpak": "Untuk melihatnya di game Flatpak, pasang lapisan MangoHud: {cmd}",
+    "fps_steam": "Tutup lalu buka lagi Steam agar muncul di game Anda (Shift kanan + F12 menyembunyikannya).",
+    "fondos_elegir": "Tambah wallpaper (video atau gambar)",
+    "fondos_filtro": "Video dan gambar",
+    "fondos_todos": "Semua berkas",
+    "fondo_error": "Wallpaper tidak bisa ditambahkan",
+    "fondo_error_c": "{nombre}: periksa apakah masih ada ruang di disk.",
+    "fondo_ok": "Wallpaper ditambahkan",
+    "fondo_ok_c": "{nombre} sekarang jadi wallpaper Anda dan disimpan di {carpeta}.",
+    "atajos": "Pintasan papan ketik",
+    "atajos_c": "Super + F1 menampilkan semua pintasan. Super saja (tekan lalu lepas) membuka aplikasi.",
+    "juego_on": "Mode gim aktif",
+    "juego_on_c": "Efek dimatikan selama Anda bermain",
+    "juego_off": "Mode gim nonaktif",
+    "ia_grafica": "Mode AI: kartu grafis dipakai untuk {programa}",
+    "ia_grafica_c": "Efek dan wallpaper animasi saya matikan selagi ia bekerja; akan kembali sendiri setelah selesai.",
+    "ia_on": "Mode AI aktif",
+    "ia_on_c": "Efek dan wallpaper animasi dijeda selagi AI bekerja.",
+    "claude_listo": "Claude sudah siap",
+    "claude_listo_c": "Tekan Super+A. Ketuk Spasi untuk berbicara dengannya lewat mikrofon.",
+    "windows_no": "Windows tidak ditemukan di daftar boot PC ini.",
+    "claude_activando": "Mengaktifkan Claude",
+    "claude_activando_c": "Sedang dipasang untuk pengguna Anda (perlu internet)…",
+    "claude_activado": "Claude aktif",
+    "claude_activado_c": "Buka dengan Super+A. Pertama kali Anda diminta masuk dengan akun Claude.",
+    "claude_fallo": "Claude tidak bisa diaktifkan",
+    "claude_fallo_c": "Periksa koneksi internet lalu coba lagi dari Pengaturan.",
+    "claude_sesion": "Anda sudah masuk: tidak perlu apa-apa lagi.",
+    "claude_apagado": "Claude nonaktif",
+    "claude_apagado_c": "Aktifkan di Pengaturan → Umum → Claude. Perlu akun Claude.",
+    "claude_entrar": "Masuk ke Claude",
+    "cambios": "Perubahan Vortexine's Anda sudah disimpan",
+    "cambios_c": "Berbeda dari versi resmi dan bentrok dengan pembaruan. Ada di {carpeta}",
+    "ligero": "Profil ringan dipakai",
+    "ligero_c": "PC Anda punya RAM {gb} GB: dengan efek lebih sedikit jadi lebih lancar. Ubah di Pengaturan → Layar → Performa.",
+    "mosaico": "Jendela ubin",
+    "mosaico_c": "Setiap jendela menempati tempatnya di susunan ubin.",
+    "kde": "Jendela seperti KDE",
+    "kde_c": "Mengambang, dengan bilah judul. Seret lewat bilahnya dan akan menempel di tepi.",
+    "dns": "DNS tanpa iklan",
+    "dns_c": "Iklan dan pelacak kini diblokir di seluruh sistem. Jika halaman atau Wi-Fi hotel tidak termuat: «{cmd}».",
+    "act_boton": "Perbarui",
+    "act_fallo": "Terakhir kali paket sistem gagal diperbarui; «Perbarui» akan memberi tahu sebabnya.",
+    "act_vortex": "Ada versi baru Vortexine's.",
+    "act_paquetes": "Paket sistem: {n}.",
+    "act_apps": "Aplikasi: {n}.",
+    "act_toca": "Ketuk «Perbarui» atau jalankan: {cmd}",
+    "act_titulo": "Ada pembaruan",
+    "act_ventana": "Perbarui Vortexine's",
+    "reim_invalida": "Kunci yang Anda tempel saat instalasi tidak valid. Periksa lalu tempel di sini.",
+    "reim_anulada": "Kunci yang Anda tempel saat instalasi telah dibatalkan.",
+    "reim_otra_pc": "Kunci Anda sudah aktif di PC lain. Bisa dipindah sekali tiap 30 hari.",
+    "reim_sin_red": "Saat instalasi tidak ada koneksi ke server. Tempel kunci di sini untuk mengaktifkan.",
+    "reim_pega": "Tempel kunci di kartu Vortex Reimagined untuk mengaktifkan.",
+    "reim_fallo": "Aktivasi gagal saat instalasi. Tempel kunci di sini untuk mencoba lagi.",
+    "captura": "Tangkapan layar",
+    "captura_no": "Tangkapan layar gagal diambil",
+    "captura_ventana": "Tangkapan jendela",
+    "captura_ventana_no": "Tidak ada jendela aktif",
+    "captura_ok": "Tangkapan layar disalin",
+    "captura_ok_c": "Tempel dengan Ctrl+V. Tersimpan juga di {carpeta}.",
+    "captura_sin": "Tangkapan disalin, tetapi tidak tersimpan",
+    "captura_sin_c": "Tempel dengan Ctrl+V. Tidak bisa menulis ke {carpeta}: periksa ruang disk.",
+    "terminal": "Terminal tidak bisa dibuka",
+    "terminal_disco": "Disk atau flashdisk USB memberi galat baca. Jika mencoba dari USB, tulis ulang atau pakai yang lain. ({error})",
+    "terminal_nada": "kitty tertutup tanpa memberi alasan.",
+    "ocr_titulo": "Salin teks dari layar",
+    "ocr_falta": "tesseract tidak ada. Pasang dengan: {cmd}",
+    "ocr_corto": "Salin teks",
+    "ocr_captura": "Area tidak bisa ditangkap",
+    "ocr_nada": "Tidak ada teks di area itu. Coba area lebih besar atau huruf lebih jelas.",
+    "ocr_ok": "Teks disalin",
+    "ocr_acentos": "Agar aksen dan ñ terbaca baik: {cmd}"
   }
 }

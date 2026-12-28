@@ -21,6 +21,7 @@ fn carpeta_qml() -> Option<PathBuf> {
 }
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     cxx_qt::init_crate!(vortex_video_qt);
     if std::env::args().any(|a| a == "--version") {
         println!("{} {} (Rust)", vortex_video::NOMBRE, vortex_video::VERSION);

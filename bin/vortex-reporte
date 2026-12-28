@@ -138,12 +138,17 @@ limpiar() {
   local usuario equipo
   usuario="$(id -un)"
   equipo="$(cat /proc/sys/kernel/hostname 2>/dev/null)"
+  # IPv6 acortadas («2806:…::1», «fe80::…%wlan0», «::ffff:c0a8:114»). «::1» se queda: es la propia PC.
+  # Los bordes evitan comerse cosas como «std::fs» o «Error::new».
+  local h='[0-9a-fA-F]{1,4}' antes='(^|[^[:alnum:]_])' despues='($|[^[:alnum:]_])'
+  local corta="$h(:$h){0,6}::($h(:$h){0,6})?|::($h:){1,6}$h"
   sed -E \
     -e "s#${HOME//#/\\#}#~#g" \
     -e "s/\\b${usuario}\\b/usuario/g" \
     ${equipo:+-e "s/\\b${equipo}\\b/equipo/g"} \
     -e 's/\b([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b/[mac]/g' \
     -e 's/\b([0-9]{1,3}\.){3}[0-9]{1,3}\b/[ip]/g' \
+    -e ":v6" -e "s/$antes($corta)$despues/\\1[ip]\\7/" -e "t v6" \
     -e 's/\b([0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F:]+\b/[ip]/g' \
     -e 's/[[:alnum:]._%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}/[correo]/g' \
     -e 's/Conectado a «[^»]*»/Conectado a «[red]»/g'

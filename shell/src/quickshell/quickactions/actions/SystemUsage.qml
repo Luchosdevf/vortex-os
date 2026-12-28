@@ -77,32 +77,32 @@ Item {
 
 
     property real rawCpu: isNaN(SysData.cpu) ? 0.0 : SysData.cpu / 100.0
-    property real cpuUsage: rawCpu
-    Behavior on cpuUsage { enabled: root.widgetVisible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Suave suaveCpuUsage: Suave { destino: root.rawCpu; activo: root.widgetVisible }
+    readonly property real cpuUsage: suaveCpuUsage.valor
 
     property real rawTemp: isNaN(SysData.temp) ? 0.0 : SysData.temp
-    property real tempC: rawTemp
-    Behavior on tempC { enabled: root.widgetVisible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Suave suaveTempC: Suave { destino: root.rawTemp; activo: root.widgetVisible; umbral: 0.5 }
+    readonly property real tempC: suaveTempC.valor
 
     property real rawRam: isNaN(SysData.ramPercent) ? 0.0 : SysData.ramPercent / 100.0
-    property real ramUsage: rawRam
-    Behavior on ramUsage { enabled: root.widgetVisible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Suave suaveRamUsage: Suave { destino: root.rawRam; activo: root.widgetVisible }
+    readonly property real ramUsage: suaveRamUsage.valor
 
     property real rawRamGb: isNaN(SysData.ramGb) ? 0.0 : SysData.ramGb
-    property real ramUsedGb: rawRamGb
-    Behavior on ramUsedGb { enabled: root.widgetVisible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Suave suaveRamUsedGb: Suave { destino: root.rawRamGb; activo: root.widgetVisible; umbral: 0.05 }
+    readonly property real ramUsedGb: suaveRamUsedGb.valor
 
-    property real netRx: isNaN(SysData.netRx) ? 0 : SysData.netRx
-    Behavior on netRx { enabled: root.widgetVisible; NumberAnimation { duration: 1200; easing.type: Easing.OutCubic } }
-    property real netTx: isNaN(SysData.netTx) ? 0 : SysData.netTx
-    Behavior on netTx { enabled: root.widgetVisible; NumberAnimation { duration: 1200; easing.type: Easing.OutCubic } }
+    property Suave suaveNetRx: Suave { destino: isNaN(SysData.netRx) ? 0 : SysData.netRx; activo: root.widgetVisible; umbral: 1024; ms: 1000 }
+    readonly property real netRx: suaveNetRx.valor
+    property Suave suaveNetTx: Suave { destino: isNaN(SysData.netTx) ? 0 : SysData.netTx; activo: root.widgetVisible; umbral: 1024; ms: 1000 }
+    readonly property real netTx: suaveNetTx.valor
 
     property string rxSpeedStr: root.formatBytes(netRx)
     property string txSpeedStr: root.formatBytes(netTx)
 
     property real rawDisk: isNaN(SysData.diskPercent) ? 0.0 : SysData.diskPercent / 100.0
-    property real diskUsagePercent: rawDisk
-    Behavior on diskUsagePercent { enabled: root.widgetVisible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Suave suaveDiskUsagePercent: Suave { destino: root.rawDisk; activo: root.widgetVisible }
+    readonly property real diskUsagePercent: suaveDiskUsagePercent.valor
 
     property string diskUsedText: SysData.diskGb > 0 ? (SysData.diskGb.toFixed(1) + "G") : "..."
     property string diskTotalText: SysData.diskTotalGb > 0 ? (SysData.diskTotalGb.toFixed(1) + "G") : ""
@@ -164,7 +164,7 @@ Item {
             colorFill: root.cMauve
             icon: "\uF2C9"
             title: I18n.t("quickactions.systemusage.temp")
-            valueText: Math.round(root.tempC) + "°"
+            valueText: SysData.temp > 0 ? Math.round(root.tempC) + "°" : "--"
             isLive: root.widgetVisible
             scaleFunc: root.s
             bgOpacity: ThemeBackend.elementOpacity
@@ -238,6 +238,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: root.rxSpeedStr
                             color: root.textPrimary
@@ -279,6 +280,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: root.txSpeedStr
                             color: root.textPrimary

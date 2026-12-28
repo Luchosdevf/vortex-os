@@ -8,6 +8,7 @@ ComboBox {
     hoverEnabled: true
     font.pixelSize: 13
     contentItem: Text {
+        textFormat: Text.PlainText
         leftPadding: 14
         rightPadding: 30
         text: raiz.displayText
@@ -39,6 +40,7 @@ ComboBox {
         height: 36
         hoverEnabled: true
         contentItem: Text {
+            textFormat: Text.PlainText
             text: raiz.textRole ? opcion.modelData[raiz.textRole] : (raiz.textoDe ? raiz.textoDe(opcion.modelData) : opcion.modelData)
             color: raiz.currentIndex === opcion.index ? Tema.azul : Tema.texto
             font.pixelSize: 13

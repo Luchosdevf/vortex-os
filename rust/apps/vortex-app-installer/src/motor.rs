@@ -255,7 +255,13 @@ pub fn para_mostrar(ctx: &Contexto, info: &Info) -> Value {
                 ));
             } else if info.extra_si("pide_contrasena") || !info.error.is_empty() || !entradas.is_empty() {
                 vista["descripcion"] = if entradas.is_empty() {
-                    json!(ctx.tr("desc_comprimido_sin_lista", &[]))
+                    // Solo se habla de contraseña si de verdad la pide: un archivo dañado dice su error aparte.
+                    let clave = if info.extra_si("pide_contrasena") {
+                        "desc_comprimido_sin_lista"
+                    } else {
+                        "desc_comprimido_sin_ver"
+                    };
+                    json!(ctx.tr(clave, &[]))
                 } else {
                     json!(ctx.tr("desc_comprimido", &[("destino", &nombre_de(&destino))]))
                 };
@@ -452,7 +458,7 @@ pub fn para_mostrar(ctx: &Contexto, info: &Info) -> Value {
                     "abrir",
                     Some(confirmar(
                         &ctx.tr("conf_abrir_titulo", &[("nombre", &info.nombre)]),
-                        &ctx.tr("conf_windows", &[]),
+                        &ctx.tr("conf_windows", &[("programa", &texto_de(o, "nombre"))]),
                         &ctx.tr("boton_abrir", &[]),
                     )),
                     false,

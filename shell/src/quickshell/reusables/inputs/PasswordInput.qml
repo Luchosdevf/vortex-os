@@ -34,20 +34,11 @@ FocusScope {
     property int maximumLength: -1
     property var validator: null
 
-    property bool isRevealed: (typeof Config !== "undefined") ? Config.getSetting("inputs.passwordReveal", false) : false
-    property bool _isUpdatingFromConfig: false
-
-    Connections {
-        target: (typeof Config !== "undefined") ? Config : null
-        function onSettingsLoaded() {
-            let saved = Config.getSetting("inputs.passwordReveal", false);
-            if (root.isRevealed !== saved) {
-                root._isUpdatingFromConfig = true;
-                root.isRevealed = saved;
-                root._isUpdatingFromConfig = false;
-            }
-        }
-    }
+    // En el bloqueo las dos van en false: quien esté frente a la PC no puede leer el portapapeles pegándolo aquí
+    // y enseñándolo. «Ver» no se guarda: cada casilla nace oculta y clear() la vuelve a ocultar.
+    property bool permiteVer: true
+    property bool permitePegar: true
+    property bool isRevealed: false
 
     property real revealProgress: isRevealed ? 1.0 : 0.0
     Behavior on revealProgress {
@@ -100,7 +91,7 @@ FocusScope {
     signal triggered()
 
     function revealAll() {
-        root.isRevealed = true;
+        root.isRevealed = root.permiteVer;
     }
 
     function hideAll() {
@@ -108,10 +99,11 @@ FocusScope {
     }
 
     function toggleReveal() {
-        root.isRevealed = !root.isRevealed;
+        root.isRevealed = root.permiteVer && !root.isRevealed;
     }
 
     function clear() {
+        root.hideAll();
         if (innerInput.text !== "" && typeof Sounds !== "undefined") {
             Sounds.playSfx(root.keySound);
         }
@@ -255,11 +247,11 @@ FocusScope {
     }
 
     onIsRevealedChanged: {
-        submitButton.triggerSpin();
-        if (root._isUpdatingFromConfig) return;
-        if (typeof Config !== "undefined") {
-            Config.setSetting("inputs.passwordReveal", root.isRevealed);
+        if (root.isRevealed && !root.permiteVer) {
+            root.isRevealed = false;
+            return;
         }
+        submitButton.triggerSpin();
     }
 
     property real typePulse: 0.0
@@ -741,6 +733,7 @@ FocusScope {
             onWidthChanged: root.updateScroll()
 
             Text {
+                textFormat: Text.PlainText
                 id: placeholderLabel
                 text: root.placeholderText
                 font.family: root.fontFamily
@@ -921,6 +914,7 @@ FocusScope {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: charText
                         anchors.centerIn: parent
                         text: charSlot.glyph
@@ -949,13 +943,13 @@ FocusScope {
 
                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-                SequentialAnimation on opacity {
+                // Vortex: prende y apaga con un Timer; desvaneciéndolo, la ventana se redibujaba sin parar.
+                Timer {
+                    interval: 500
+                    repeat: true
                     running: root.showCaret && (root.hasFocus || root.action_highlight) && (root.isRevealed || root.revealProgress > 0.01) && root.isWidgetVisible
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 0; duration: 120; easing.type: Easing.InQuad }
-                    PauseAnimation { duration: 380 }
-                    NumberAnimation { to: 1; duration: 120; easing.type: Easing.OutQuad }
-                    PauseAnimation { duration: 380 }
+                    onRunningChanged: parent.opacity = 1
+                    onTriggered: parent.opacity = parent.opacity > 0.5 ? 0 : 1
                 }
             }
 
@@ -967,6 +961,9 @@ FocusScope {
                 color: "transparent"
                 selectionColor: "transparent"
                 selectedTextColor: "transparent"
+                // Con Password, TextInput no copia ni corta al portapapeles ni manda lo seleccionado a la selección
+                // primaria, con ningún atajo. No se ve: el texto lo pinta charRow.
+                echoMode: TextInput.Password
                 selectByMouse: true
                 mouseSelectionMode: TextInput.SelectCharacters
                 horizontalAlignment: root.horizontalAlignment
@@ -989,6 +986,11 @@ FocusScope {
                     if (event.matches(StandardKey.Copy) || (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_C)) {
                         event.accepted = true;
                     }
+                    if (!root.permitePegar && (event.matches(StandardKey.Paste)
+                            || (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_V)
+                            || (event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_Insert))) {
+                        event.accepted = true;
+                    }
                 }
 
                 onTextEdited: {
@@ -1004,6 +1006,14 @@ FocusScope {
                 onAccepted: {
                     root.submit();
                 }
+            }
+
+            // El clic central pega la selección primaria: aquí se lo queda esto.
+            MouseArea {
+                anchors.fill: parent
+                enabled: !root.permitePegar
+                acceptedButtons: Qt.MiddleButton
+                cursorShape: Qt.IBeamCursor
             }
         }
     }

@@ -390,6 +390,7 @@ Item {
                 Layout.fillHeight: true
 
                 Text {
+                    textFormat: Text.PlainText
                     id: displayText
                     anchors.fill: parent
                     visible: !root.isEditing
@@ -410,6 +411,7 @@ Item {
                     onWidthChanged: root.updateScroll()
 
                     Text {
+                        textFormat: Text.PlainText
                         id: placeholderLabel
                         text: root.placeholderText
                         font.family: root.fontFamily
@@ -488,6 +490,7 @@ Item {
                             transformOrigin: Item.Center
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: model.char
                                 color: root.textColor
@@ -508,13 +511,13 @@ Item {
 
                         Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutQuad } }
 
-                        SequentialAnimation on opacity {
+                        // Vortex: prende y apaga con un Timer; desvaneciéndolo, la ventana se redibujaba sin parar.
+                        Timer {
+                            interval: 500
+                            repeat: true
                             running: root.isEditing && (innerInput.activeFocus || root.action_highlight)
-                            loops: Animation.Infinite
-                            NumberAnimation { to: 0; duration: 100; easing.type: Easing.InQuad }
-                            PauseAnimation { duration: 400 }
-                            NumberAnimation { to: 1; duration: 100; easing.type: Easing.OutQuad }
-                            PauseAnimation { duration: 400 }
+                            onRunningChanged: parent.opacity = 1
+                            onTriggered: parent.opacity = parent.opacity > 0.5 ? 0 : 1
                         }
                     }
 
@@ -989,6 +992,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.fill: parent
                         anchors.leftMargin: I18n.rtl ? (listView.hasOverflow ? 12 : 8) : 8
                         anchors.rightMargin: I18n.rtl ? 8 : (listView.hasOverflow ? 12 : 8)

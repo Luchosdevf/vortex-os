@@ -51,7 +51,8 @@ pub fn empaquetar(rutas: &[PathBuf], carpeta: &Path) -> io::Result<PathBuf> {
         [una] => una.file_name().unwrap_or_default().to_string_lossy().into_owned(),
         _ => "Archivos de Vortexine".into(),
     };
-    let destino = carpeta.join(format!("{nombre}.zip"));
+    // Un nombre no pasa de 255 bytes: con «.zip» puede que haya que recortarlo.
+    let destino = carpeta.join(format!("{}.zip", &nombre[..nombre.floor_char_boundary(251)]));
     let mut z = ZipWriter::new(File::create(&destino)?);
     let mut puestos = std::collections::HashSet::new();
     for ruta in rutas {
@@ -84,4 +85,19 @@ pub fn empaquetar(rutas: &[PathBuf], carpeta: &Path) -> io::Result<PathBuf> {
     }
     z.finish().map_err(io::Error::other)?;
     Ok(destino)
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn una_carpeta_con_nombre_larguisimo() {
+        let t = tempfile::tempdir().unwrap();
+        let carpeta = t.path().join("ñ".repeat(127));
+        std::fs::create_dir(&carpeta).unwrap();
+        std::fs::write(carpeta.join("a.txt"), "a").unwrap();
+        let z = empaquetar(&[carpeta], t.path()).unwrap();
+        assert!(z.to_string_lossy().ends_with("ñ.zip"));
+    }
 }

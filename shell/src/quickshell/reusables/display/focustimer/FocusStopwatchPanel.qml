@@ -52,6 +52,7 @@ FocusPanel {
                     spacing: root.s(10)
 
                     Text {
+                        textFormat: Text.PlainText
                         id: timeText
                         Layout.alignment: Qt.AlignHCenter
                         text: FocusTimer.formatTime(root.displayMs, true)
@@ -96,9 +97,9 @@ FocusPanel {
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: root.s(15); anchors.rightMargin: root.s(15)
-                                    Text { text: I18n.t("quickactions.timer.stopwatch.lap", { number: trueIdx + 1 }); color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(12); font.bold: true; Layout.fillWidth: true }
-                                    Text { text: lapItem ? "+" + FocusTimer.formatTime(lapItem.diff, true) : ""; color: ThemeBackend.mauve; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(12) }
-                                    Text { text: lapItem ? FocusTimer.formatTime(lapItem.total, true) : ""; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(12); font.bold: true; Layout.alignment: Qt.AlignRight }
+                                    Text { textFormat: Text.PlainText; text: I18n.t("quickactions.timer.stopwatch.lap", { number: trueIdx + 1 }); color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(12); font.bold: true; Layout.fillWidth: true }
+                                    Text { textFormat: Text.PlainText; text: lapItem ? "+" + FocusTimer.formatTime(lapItem.diff, true) : ""; color: ThemeBackend.mauve; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(12) }
+                                    Text { textFormat: Text.PlainText; text: lapItem ? FocusTimer.formatTime(lapItem.total, true) : ""; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(12); font.bold: true; Layout.alignment: Qt.AlignRight }
                                 }
                             }
                         }

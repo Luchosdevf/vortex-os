@@ -37,6 +37,7 @@ Pagina {
                 width: parent.width - 48
                 spacing: 12
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: raiz.cat.intro ? raiz.cat.intro : ""
                     color: Tema.texto

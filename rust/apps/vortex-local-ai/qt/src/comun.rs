@@ -91,6 +91,14 @@ pub fn msg_io(e: &std::io::Error) -> String {
     msg_vault(&ErrorVault::from(std::io::Error::new(e.kind(), e.to_string())))
 }
 
+/// Guarda un ajuste de la ventana; si no llega al disco, lo dice (se queda solo hasta cerrar).
+pub fn poner_config(clave: &str, valor: serde_json::Value) {
+    let r = comun().config.lock().unwrap().poner(clave, valor);
+    if let Err(e) = r {
+        avisar(format!("No pude guardar tus ajustes: {}", msg_io(&e)), "error");
+    }
+}
+
 // --- el directorio de hilos ---
 
 struct Hilos {

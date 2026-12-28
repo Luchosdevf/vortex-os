@@ -393,7 +393,7 @@ impl Motor for MotorFalso {
         Ok(())
     }
 
-    fn instalar(&self, app_id: &str, progreso: Progreso) -> Resultado<()> {
+    fn instalar(&self, app_id: &str, progreso: Progreso) -> Resultado<bool> {
         self.control
             .registro
             .lock()
@@ -404,7 +404,7 @@ impl Motor for MotorFalso {
         if !i.iter().any(|x| x == app_id) {
             i.push(app_id.into());
         }
-        Ok(())
+        Ok(false)
     }
 
     fn quitar(&self, app_id: &str, progreso: Progreso) -> Resultado<()> {

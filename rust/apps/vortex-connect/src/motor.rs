@@ -354,14 +354,35 @@ impl Connect {
 
     /// Entra a esa red y la protege. Da `ErrorRed` si no se puede entrar.
     pub fn conectar(&self, ssid: &str, cancelar: &Cancelar) -> Result<Estado, ErrorRed> {
+        let mut pausada = None;
         if self.condiciones() && self.warp.conectado() {
             // un túnel prendido no deja ver el portal
+            pausada = Some(self.warp.modo());
             self.avisar("Pausando la protección para entrar…");
             self.warp.apagar();
         }
         self.avisar(&format!("Entrando a «{ssid}»…"));
-        self.redes.conectar(ssid)?;
+        if let Err(e) = self.redes.conectar(ssid) {
+            if let Some(modo) = pausada {
+                self.reponer_proteccion(modo);
+            }
+            return Err(e);
+        }
         Ok(self.asegurar(cancelar))
+    }
+
+    /// No se entró a la red nueva: la protección que estaba puesta vuelve a quedar como estaba.
+    fn reponer_proteccion(&self, modo: Modo) {
+        let volvio = if modo == Modo::Dns {
+            self.warp.activar_solo_dns()
+        } else {
+            self.warp.activar_cifrado()
+        };
+        if volvio {
+            self.warp.blindar_dns();
+        } else {
+            self.avisar("La protección no volvió a encenderse. Actívala de nuevo.");
+        }
     }
 
     /// Ya dentro de una red: pasa el portal si lo hay y luego protege.

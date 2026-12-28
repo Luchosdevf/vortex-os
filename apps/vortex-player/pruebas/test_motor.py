@@ -153,6 +153,15 @@ PAGINA_SPOTIFY = """<html><script id="__NEXT_DATA__" type="application/json">%s<
                       {"title": "", "subtitle": "nadie"}]}}}}}})
 
 
+class Ilegibles(unittest.TestCase):
+    def test_un_solo_aviso(self) -> None:
+        aviso = biblioteca.Biblioteca.aviso_ilegibles
+        una = Path("/m/dañada d'Ana.mp3")
+        self.assertEqual(aviso([]), "")
+        self.assertEqual(aviso([una]), "«dañada d'Ana.mp3» está dañado o no es audio: no se agregó")
+        self.assertEqual(aviso([una, una]), "2 archivos están dañados o no son audio: no se agregaron")
+
+
 class Descargas(Temporal):
     def test_tipo_de(self) -> None:
         self.assertEqual(descargas.tipo_de("https://open.spotify.com/playlist/37i9dQZF1DX?si=1"),

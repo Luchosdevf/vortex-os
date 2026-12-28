@@ -5,7 +5,7 @@
 #   cd packaging/vortex-shell && makepkg -si
 pkgname=vortex-shell
 pkgver=2.5.1
-pkgrel=58
+pkgrel=59
 pkgdesc="Shell de Vortexine's OS (Serpantinum con parches de Vortex)"
 arch=('any')
 url='https://github.com/MikePianoXD777/vortex-os'
@@ -15,6 +15,8 @@ license=('AGPL-3.0-only')
 # qt5-*, qt5ct/qt6ct, websockets, sddm, fastfetch, git, wget, unzip, fd, ripgrep...
 depends=(
     'quickshell' 'qt6-multimedia' 'qt6-5compat' 'qt6-wayland'
+    # El lector de .webp de Qt (los fondos .webp salen en el selector): nada más lo trae.
+    'qt6-imageformats'
     'matugen' 'cava' 'jq' 'socat' 'inotify-tools' 'imagemagick' 'ffmpeg' 'file' 'curl'
     'wl-clipboard' 'cliphist' 'grim' 'satty' 'zbar' 'brightnessctl' 'ddcutil' 'iw'
     'networkmanager' 'bluez' 'bluez-utils' 'libnotify' 'inter-font'

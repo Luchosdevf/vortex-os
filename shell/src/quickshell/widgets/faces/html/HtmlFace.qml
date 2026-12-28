@@ -85,6 +85,7 @@ Item {
         spacing: 6
         visible: root.ruta === "" || root.fuente === ""
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             text: "󰌝"
             font.family: ThemeBackend.iconFont
@@ -92,6 +93,7 @@ Item {
             color: ThemeBackend.subtext0
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap

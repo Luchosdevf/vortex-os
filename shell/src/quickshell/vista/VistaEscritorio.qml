@@ -26,6 +26,7 @@ Item {
         clip: true
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             visible: raiz.modelData.nuevo === true
             text: "󰐕"

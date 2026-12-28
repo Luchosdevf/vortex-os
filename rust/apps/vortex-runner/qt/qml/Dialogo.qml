@@ -51,6 +51,7 @@ Popup {
     contentItem: ColumnLayout {
         spacing: 14
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: raiz.titulo
             color: Tema.texto
@@ -59,6 +60,7 @@ Popup {
             wrapMode: Text.Wrap
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: raiz.mensaje !== ""
             text: raiz.mensaje

@@ -157,6 +157,8 @@ Item {
 
     FileView {
         id: notesStore
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         path: root.getStorageDir() + "/notes.json"
         // Hay un panel por monitor: cada uno relee cuando otro guarda, o pisaba sus notas.
@@ -400,6 +402,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: root.selectedCount > 0
                             text: {
                                 let t = I18n.t("quickactions.notes.selected_count", { count: root.selectedCount });
@@ -480,6 +483,7 @@ Item {
                         visible: section && section !== ""
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.left: parent.left
                             anchors.leftMargin: root.s(4)
                             anchors.verticalCenter: parent.verticalCenter
@@ -563,6 +567,7 @@ Item {
                                         Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             font.family: root.nerdFont
                                             font.pixelSize: root.s(14)
@@ -580,6 +585,7 @@ Item {
                                     spacing: root.s(1)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: modelData.title || I18n.t("quickactions.notes.new_note_title")
                                         color: (noteDelegateWrapper.isSelected && !noteGlass.active) ? ThemeBackend.crust : ThemeBackend.text
                                         font.family: ThemeBackend.fontFamily
@@ -592,6 +598,7 @@ Item {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: {
                                             let c = (modelData.content || "").replace(/\n/g, " ").trim();
                                             return c.length > 0 ? c : "...";
@@ -613,6 +620,7 @@ Item {
                                     spacing: root.s(6)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: root.formatRelativeTime(modelData.updatedAt)
                                         color: (noteDelegateWrapper.isSelected && !noteGlass.active) ? ThemeBackend.crust : (noteDelegateWrapper.isSelected ? ThemeBackend.text : ThemeBackend.subtext1)
                                         font.family: ThemeBackend.fontFamily
@@ -729,6 +737,7 @@ Item {
                         spacing: root.s(10)
 
                         Text {
+                            textFormat: Text.PlainText
                             text: "󰈙"
                             font.family: root.nerdFont
                             font.pixelSize: root.s(36)
@@ -737,6 +746,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: I18n.t("quickactions.notes.no_notes")
                             color: ThemeBackend.subtext0
                             font.family: ThemeBackend.fontFamily
@@ -814,6 +824,7 @@ Item {
                                         spacing: 0
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: root.isMarkdownPreview ? I18n.t("quickactions.notes.preview_note") : I18n.t("quickactions.notes.edit_note")
                                             color: ThemeBackend.text
                                             font.family: ThemeBackend.fontFamily
@@ -824,6 +835,7 @@ Item {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: root.formatPreciseTime(root.editingUpdatedAt)
                                             color: ThemeBackend.subtext0
                                             font.family: ThemeBackend.fontFamily
@@ -962,6 +974,7 @@ Item {
                                 visible: root.isMarkdownPreview
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.fill: parent
                                     anchors.leftMargin: root.s(12)
                                     anchors.rightMargin: root.s(12)

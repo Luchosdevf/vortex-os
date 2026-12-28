@@ -6,6 +6,7 @@ fn main() {
     CxxQtBuilder::new_qml_module(QmlModule::new("Vortex.LocalAI"))
         .qt_module("Quick")
         .qt_module("QuickControls2")
+        .qt_module("Network")
         .files([
             "src/general.rs",
             "src/modelos.rs",
@@ -23,4 +24,5 @@ fn main() {
         .cpp_file("cpp/arranque.cpp")
         .build();
     println!("cargo:rerun-if-changed=cpp/arranque.h");
+    println!("cargo:rerun-if-changed=cpp/sin_red.h");
 }

@@ -83,6 +83,23 @@ probar "un .zip con pack.mcmeta va a resourcepacks/" "[[ -f '$DEST/resourcepacks
 echo otro >"$H/Descargas/jei-1.21.1.jar"
 probar "no pisa uno con el mismo nombre" "! mods mover '$H/Descargas/jei-1.21.1.jar' '$DEST' 2>/dev/null && [[ \$(cat '$DEST/mods/jei-1.21.1.jar') == jar ]]"
 
+# El disco de la instancia se llena a media copia: no debe quedar un .jar cortado (Minecraft no arranca con él).
+printf '#!/bin/sh\nprintf medio >"$4$(basename "$3")"\nexit 1\n' >"$T/bin/mv"
+chmod +x "$T/bin/mv"
+echo entero >"$H/Descargas/grande.jar"
+# shellcheck disable=SC2034  # err lo lee probar (eval)
+err="$(mods mover "$H/Descargas/grande.jar" "$DEST" 2>&1)"
+probar "disco lleno al mover: no deja el .jar a medias y el tuyo sigue en Descargas" \
+  "[[ ! -e '$DEST/mods/grande.jar' && \$(cat '$H/Descargas/grande.jar') == entero ]]"
+probar "y dice que no pudo, no que ya estaba" "[[ \$err == *'no pude mover'* ]]"
+rm "$T/bin/mv"
+# Una lista tuya que no es UTF-8 no se reemplaza por una sola línea.
+cp "$H/.config/vortex/minecraft-carpetas" "$T/lista.antes" 2>/dev/null || mkdir -p "$H/.config/vortex"
+printf '/juegos/dise\361o\n' >"$H/.config/vortex/minecraft-carpetas"
+probar "una lista que no se puede leer no se pisa" \
+  "! mods agregar '$T/otro launcher/juego' >/dev/null 2>&1 && grep -qa juegos '$H/.config/vortex/minecraft-carpetas'"
+rm "$H/.config/vortex/minecraft-carpetas"
+
 echo "== vortex mods con un Modrinth de mentira (en esta PC, sin internet)"
 mkdir -p "$T/api"
 cat >"$T/servidor.py" <<'PY'

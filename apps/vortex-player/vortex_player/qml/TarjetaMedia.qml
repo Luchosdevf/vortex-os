@@ -42,7 +42,7 @@ Rectangle {
                 onClicked: tarj.tocar()
             }
         }
-        Text { width: parent.width; text: tarj.titulo; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight; horizontalAlignment: tarj.redonda ? Text.AlignHCenter : Text.AlignLeft }
-        Text { width: parent.width; text: tarj.detalle; color: Tema.suave; font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; horizontalAlignment: tarj.redonda ? Text.AlignHCenter : Text.AlignLeft }
+        Text { textFormat: Text.PlainText; width: parent.width; text: tarj.titulo; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight; horizontalAlignment: tarj.redonda ? Text.AlignHCenter : Text.AlignLeft }
+        Text { textFormat: Text.PlainText; width: parent.width; text: tarj.detalle; color: Tema.suave; font.pixelSize: 12; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; horizontalAlignment: tarj.redonda ? Text.AlignHCenter : Text.AlignLeft }
     }
 }

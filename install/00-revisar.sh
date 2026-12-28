@@ -41,6 +41,9 @@ minimo_gb=20
 VORTEX_ES_CACHYOS=0
 grep -qi '^ID=cachyos' /etc/os-release && VORTEX_ES_CACHYOS=1
 export VORTEX_ES_CACHYOS
+if ((!VORTEX_ES_CACHYOS)) && cachyos_ajeno; then
+  error "En /boot ya está el kernel de otro CachyOS (vmlinuz-linux-cachyos) y el nuestro se llama igual: instalarlo dejaría a ese sistema sin arrancar. No toqué nada. Si es un resto de algo que ya no usas, bórralo y vuelve a instalar."
+fi
 
 info "RAM: $(ram_mb) MB · núcleos: $(nproc) · libre en /: ${libre_gb} GB"
 gpus | sed 's/^/    GPU: /' || true

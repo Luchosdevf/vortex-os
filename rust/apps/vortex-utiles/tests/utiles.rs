@@ -269,3 +269,174 @@ fn snapshot_deja_lugar_al_kernel_nuevo() {
     assert!(!instantanea::cabe_copia(76 * mb, 60 * mb));
     assert!(!instantanea::cabe_copia(0, u64::MAX));
 }
+
+/// «dropbox.com» termina en «x.com», pero no es X: sus parámetros no se tocan.
+#[test]
+fn pegar_no_confunde_sitios_que_se_parecen() {
+    for url in [
+        "https://www.dropbox.com/s/abc/x.pdf?s=1&t=2",
+        "https://netflix.com/watch?t=30",
+        "https://ejemplo.mx/youtube.com?si=1",
+    ] {
+        assert_eq!(pegar::limpiar_enlace(url), url);
+    }
+    assert_eq!(
+        pegar::limpiar_enlace("https://mobile.twitter.com:443/a?s=20"),
+        "https://mobile.twitter.com:443/a"
+    );
+    assert_eq!(
+        pegar::limpiar_enlace("https://www.amazon.com.mx/dp/B0?th=1"),
+        "https://www.amazon.com.mx/dp/B0"
+    );
+}
+
+/// aria2 aparta todo el espacio al empezar y deja «x.iso.aria2» mientras baja.
+#[test]
+fn una_descarga_de_aria2_a_medias_no_se_mueve() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    archivo(&d.join("disco.iso"), 10, 600);
+    archivo(&d.join("disco.iso.aria2"), 10, 1);
+    let v = descargas::ordenar(
+        d,
+        SystemTime::now(),
+        Duration::from_secs(120),
+        SystemTime::UNIX_EPOCH,
+    );
+    assert!(v.movidos.is_empty(), "{:?}", v.movidos);
+}
+
+/// magick entiende «%d» en los nombres: sin escaparlo, la copia salía con otro nombre y pisaba ese archivo.
+#[test]
+fn convertir_nombres_con_porcentaje() {
+    if !vortex_utiles::existe("magick") {
+        return;
+    }
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let origen = d.join("a 100%d.png");
+    let ok = std::process::Command::new("magick")
+        .args(["-size", "4x4", "xc:red"])
+        .arg(d.join("base.png"))
+        .status()
+        .unwrap()
+        .success();
+    assert!(ok);
+    fs::copy(d.join("base.png"), &origen).unwrap();
+    fs::write(d.join("a 1000.jpg"), "mío").unwrap();
+    assert_eq!(
+        convertir::convertir_uno("jpg", &origen),
+        Some(d.join("a 100%d.jpg"))
+    );
+    assert_eq!(fs::read_to_string(d.join("a 1000.jpg")).unwrap(), "mío");
+    // A PNG (con su «[0]»): que no lea «a 1000.jpg» en su lugar.
+    let webp = d.join("b 50%d.webp");
+    fs::copy(d.join("base.png"), &webp).unwrap();
+    assert_eq!(convertir::convertir_uno("png", &webp), Some(d.join("b 50%d.png")));
+}
+
+/// Corre `vortex-utiles` con programas falsos (scripts de sh) delante en el PATH.
+fn con_falsos(dir: &Path, falsos: &[(&str, &str)], args: &[&str]) {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = dir.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    for (nombre, cuerpo) in falsos {
+        let f = bin.join(nombre);
+        fs::write(&f, format!("#!/bin/sh\n{cuerpo}\n")).unwrap();
+        fs::set_permissions(&f, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let _ = std::process::Command::new(env!("CARGO_BIN_EXE_vortex-utiles"))
+        .args(args)
+        .env("PATH", path)
+        .env("HOME", dir)
+        .env("XDG_RUNTIME_DIR", dir)
+        .output()
+        .unwrap();
+}
+
+/// nmcli en modo `-g` escapa «:» y «\» si no se le pide que no: la contraseña del QR salía mal.
+#[test]
+fn qr_con_dos_puntos_en_la_clave() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    // Como el de verdad: escapa salvo con «--escape no».
+    let nmcli = r#"e=1; case "$*" in *"--escape no"*) e=0;; esac
+case "$*" in
+  *NAME,TYPE*) echo "Casa:802-11-wireless" ;;
+  *ssid*) v='Casa:2' ;;
+  *key-mgmt*) v='wpa-psk' ;;
+  *psk*) v='ab:cd\ef' ;;
+esac
+[ -z "$v" ] && exit 0
+if [ $e = 1 ]; then printf '%s\n' "$v" | sed 's/\\/\\\\/g; s/:/\\:/g'; else printf '%s\n' "$v"; fi"#;
+    let qrencode = format!("cat >'{}'", d.join("qr.txt").display());
+    con_falsos(
+        d,
+        &[
+            ("nmcli", nmcli),
+            ("qrencode", &qrencode),
+            ("magick", "exit 1"),
+            ("setsid", "exit 0"),
+            ("notify-send", "exit 0"),
+        ],
+        &["wifi-qr"],
+    );
+    assert_eq!(
+        fs::read_to_string(d.join("qr.txt")).unwrap(),
+        r"WIFI:T:WPA;S:Casa\:2;P:ab\:cd\\ef;;"
+    );
+}
+
+/// Con el disco lleno pdfunite deja un «Unidos.pdf» a medias: no se queda.
+#[test]
+fn unir_pdf_que_falla_no_deja_restos() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    fs::write(d.join("a.pdf"), "a").unwrap();
+    fs::write(d.join("b.pdf"), "b").unwrap();
+    let a = d.join("a.pdf").to_string_lossy().into_owned();
+    let b = d.join("b.pdf").to_string_lossy().into_owned();
+    con_falsos(
+        d,
+        &[
+            ("pdfunite", r#"for f; do :; done; echo medio >"$f"; exit 1"#),
+            ("notify-send", "exit 0"),
+        ],
+        &["convertir", "pdf", &a, &b],
+    );
+    assert!(!d.join("Unidos.pdf").exists());
+}
+
+#[test]
+fn volver_atras_nunca_quita_la_ultima_entrada_que_arranca() {
+    use std::fs;
+    let boot = vortex_core::carpeta_de_prueba("volver");
+    let (entradas, carpeta) = (boot.join("loader/entries"), boot.join(instantanea::CARPETA));
+    fs::create_dir_all(&entradas).unwrap();
+    fs::create_dir_all(&carpeta).unwrap();
+    fs::write(carpeta.join("vmlinuz"), "kernel de antes").unwrap();
+    let kernel = boot.join("vmlinuz");
+    fs::write(&kernel, "kernel nuevo").unwrap();
+    let origen = format!("subvol\t@\nvmlinuz\t{}\n", kernel.display());
+    let snapshot = entradas.join(instantanea::ENTRADA);
+    fs::write(&snapshot, "linux /vortex-antes/vmlinuz\n").unwrap();
+    // La única otra entrada es de un kernel que el sistema de antes no tiene (kernel-install): se quitaría.
+    let nueva = entradas.join("x-7.4.conf");
+    fs::write(&nueva, "version 7.4\nlinux /vmlinuz\n").unwrap();
+
+    let r = instantanea::devolver_kernel(&boot, &carpeta, &origen, std::slice::from_ref(&nueva));
+    assert!(r.is_err());
+    assert_eq!(fs::read_to_string(&kernel).unwrap(), "kernel de antes");
+    assert!(
+        snapshot.exists() && carpeta.join("vmlinuz").exists(),
+        "se quedó sin con qué arrancar"
+    );
+
+    // Con otra entrada completa, lo de siempre: fuera la del snapshot y su copia.
+    fs::write(entradas.join("vortex-os.conf"), "linux /vmlinuz\n").unwrap();
+    instantanea::devolver_kernel(&boot, &carpeta, &origen, std::slice::from_ref(&nueva)).unwrap();
+    assert!(!snapshot.exists() && !carpeta.exists() && !nueva.exists());
+    assert!(entradas.join("vortex-os.conf").exists());
+    let _ = fs::remove_dir_all(&boot);
+}

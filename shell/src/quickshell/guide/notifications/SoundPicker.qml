@@ -19,7 +19,7 @@ FilePicker {
 
     places: [
         { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.home") : "Home", icon: "󰋜", path: "file://" + (Quickshell.env("HOME") || "") },
-        { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.downloads") : "Downloads", icon: "󰇚", path: "file://" + (Quickshell.env("HOME") || "") + "/Downloads" },
+        { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.downloads") : "Downloads", icon: "󰇚", path: carpetaUsuario("DOWNLOAD", "Downloads") },
         { name: typeof I18n !== "undefined" ? I18n.t("guide.sound_picker.places.user_sounds") : "User Sounds", icon: "󰎈", path: "file://" + (Quickshell.env("HOME") || "") + "/.local/share/sounds" },
         { name: typeof I18n !== "undefined" ? I18n.t("guide.sound_picker.places.system_sounds") : "System Sounds", icon: "󰓃", path: "file:///usr/share/sounds" }
     ]
@@ -73,6 +73,7 @@ FilePicker {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: "󰎈"
                             font.family: ThemeBackend.iconFont
@@ -87,6 +88,7 @@ FilePicker {
                         spacing: soundPickerRoot.s(4)
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: {
@@ -107,6 +109,7 @@ FilePicker {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: soundPickerRoot.selectedFilePath !== "" ? soundPickerRoot.selectedFilePath : ""

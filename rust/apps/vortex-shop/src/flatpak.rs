@@ -19,6 +19,7 @@ use crate::ids::{es_id_valido, validar_id};
 use crate::proceso::{self, Entorno, Fallo};
 use regex::Regex;
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
@@ -38,7 +39,7 @@ fn re(patron: &str) -> Regex {
 
 static RED: LazyLock<Regex> = LazyLock::new(|| {
     re(
-        r"(?i)could not resolve|unable to connect|network is unreachable|temporary failure in name|name or service not known|connection (refused|reset|timed out)|timed out|no route to host|failed to connect|unable to load summary|error (while|when) (downloading|fetching)|while fetching|no se pudo resolver|no se puede conectar|no se pudo conectar|sin conexi|error de red|tiempo de espera|nombre o servicio no conocido|red inaccesible",
+        r"(?i)could not resolve|couldn.t (resolve|connect)|timeout was reached|failure when receiving|transferred a partial file|unable to connect|network is unreachable|temporary failure in name|name or service not known|connection (refused|reset|timed out)|timed out|no route to host|failed to connect|unable to load summary|error (while|when) (downloading|fetching)|while fetching|no se pudo resolver|no se puede conectar|no se pudo conectar|sin conexi|error de red|tiempo de espera|nombre o servicio no conocido|red inaccesible",
     )
 });
 static ESPACIO: LazyLock<Regex> = LazyLock::new(|| {
@@ -238,7 +239,7 @@ impl Flatpak {
         accion: &str,
         objeto: &str,
         texto_descarga: &str,
-    ) -> Resultado<()> {
+    ) -> Resultado<bool> {
         let mut cmd = self.comando(argumentos)?;
         let (maestro, esclavo) =
             abrir_pty().map_err(|e| Error::flatpak(format!("No se pudo ejecutar Flatpak: {e}")))?;
@@ -260,6 +261,8 @@ impl Flatpak {
         let mut fichero = std::fs::File::from(maestro);
         let mut buf = [0u8; 4096];
         let mut pedazo: Vec<u8> = Vec::new();
+        // Flathub le cambió el id a la app y Flatpak pone la nueva (LC_ALL=C: lo dice en inglés).
+        let mut renombrada = false;
         loop {
             let mut pfd = libc::pollfd {
                 fd: fichero.as_raw_fd(),
@@ -303,6 +306,7 @@ impl Flatpak {
                 if linea.trim().is_empty() {
                     continue;
                 }
+                renombrada |= linea.contains("is end-of-life, in favor of app/");
                 let m = OPERACION.captures(linea);
                 if let Some(m) = &m {
                     op_actual = m[2].parse::<i32>().unwrap_or(1).max(1);
@@ -356,11 +360,11 @@ impl Flatpak {
             let salida = todo.join("\n");
             let err = error(&salida, accion, objeto);
             if YA_ESTA.is_match(&salida) {
-                return Ok(());
+                return Ok(renombrada);
             }
             return Err(err);
         }
-        Ok(())
+        Ok(renombrada)
     }
 
     // ------------------------------------------------------------------ lo que se usa desde la tienda
@@ -368,6 +372,16 @@ impl Flatpak {
     /// Ids de las apps instaladas (de tu usuario y del sistema), sin runtimes. Orden alfabético.
     pub fn instaladas(&self) -> Resultado<Vec<String>> {
         self.instaladas_en(None)
+    }
+
+    /// Las que están para todo el sistema y no en tu usuario, de una vez: preguntar app por app eran dos
+    /// «flatpak list» cada una y «Instaladas» tardaba en salir.
+    pub fn del_sistema(&self) -> Resultado<HashSet<String>> {
+        let mut sistema: HashSet<String> = self.instaladas_en(Some("--system"))?.into_iter().collect();
+        for i in self.instaladas_en(Some("--user"))? {
+            sistema.remove(&i);
+        }
+        Ok(sistema)
     }
 
     /// True si la app está instalada para todo el sistema y no en tu usuario (la tienda no puede quitarla).
@@ -411,25 +425,33 @@ impl Flatpak {
     }
 
     /// Instala la app para tu usuario. `progreso(0-100, texto)` va avisando; termina con (100, «Listo»).
-    pub fn instalar(&self, app_id: &str, progreso: Option<Progreso>) -> Resultado<()> {
+    /// Devuelve true si Flathub le cambió el id: quedó instalada con el nuevo, no con `app_id`.
+    pub fn instalar(&self, app_id: &str, progreso: Option<Progreso>) -> Resultado<bool> {
         validar(app_id)?;
         let avance = Avance::nuevo(progreso);
         let _turno = self.turno(&avance);
         if self.instaladas_en(None)?.iter().any(|i| i == app_id) {
             avance.llamar(100, "Ya estaba instalada");
-            return Ok(());
+            return Ok(false);
         }
         avance.llamar(0, "Preparando…");
         self.preparar()?;
-        self.correr_con_barra(
+        let renombrada = self.correr_con_barra(
             &["install", "--user", "--noninteractive", "-y", REMOTO, app_id],
             &avance,
             "instalar",
             &q(app_id),
             "Descargando…",
         )?;
+        // «already installed» puede ser de un runtime: solo es «Listo» si la app quedó de verdad.
+        if !renombrada && !self.instaladas_en(None)?.iter().any(|i| i == app_id) {
+            return Err(Error::flatpak(format!(
+                "No se pudo instalar {}: Flatpak no dejó la app puesta. Vuelve a intentarlo.",
+                q(app_id)
+            )));
+        }
         avance.llamar(100, "Listo");
-        Ok(())
+        Ok(renombrada)
     }
 
     /// Quita la app de tu usuario (sus datos en ~/.var/app se conservan). Si es del sistema, error
@@ -563,4 +585,21 @@ fn abrir_pty() -> std::io::Result<(OwnedFd, OwnedFd)> {
     }
     // SAFETY: descriptores recién creados que nadie más tiene.
     Ok(unsafe { (OwnedFd::from_raw_fd(m), OwnedFd::from_raw_fd(s)) })
+}
+
+#[cfg(test)]
+mod pruebas_de_errores {
+    #[test]
+    fn internet_cortado_a_media_descarga() {
+        // Lo que dice curl (por debajo de Flatpak) cuando la red se cae bajando.
+        for crudo in [
+            "error: While pulling app/x from remote flathub: [6] Couldn't resolve hostname",
+            "error: While pulling app/x from remote flathub: [7] Couldn't connect to server",
+            "error: While pulling app/x from remote flathub: [28] Timeout was reached",
+            "error: While pulling app/x from remote flathub: [56] Failure when receiving data from the peer",
+            "error: While pulling app/x from remote flathub: [18] Transferred a partial file",
+        ] {
+            assert!(super::error(crudo, "instalar", "«X»").es_sin_red(), "{crudo}");
+        }
+    }
 }

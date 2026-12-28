@@ -47,6 +47,7 @@ Item {
                 border.color: Tema.borde
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: foto.status === Image.Loading
                 text: "Cargando…"

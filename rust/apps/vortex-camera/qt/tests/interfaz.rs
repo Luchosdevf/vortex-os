@@ -73,6 +73,20 @@ fn ventana() {
     assert_eq!(d["vacio"], "Ponle un nombre a la cámara.");
     assert!(d["sin_codigo"].as_str().unwrap().contains("código de seguridad"));
     assert!(d["ip_mala"].as_str().unwrap().contains("IP"));
+    // El objeto llega entero también desde QML: falta el código, no el nombre.
+    assert!(
+        d["desde_qml"].as_str().unwrap().contains("código de seguridad"),
+        "{d}"
+    );
+    let alto = d["dialogo_bajo"][2].as_f64().unwrap();
+    for i in 0..2 {
+        let abajo = d["dialogo_bajo"][i].as_f64().unwrap();
+        assert!(
+            abajo > 0.0 && abajo <= alto - 40.0,
+            "fuera de la vista: {}",
+            d["dialogo_bajo"]
+        );
+    }
     assert_eq!(d["agregar"], "");
     assert_eq!(d["codigo_en_qml"], false);
     assert_eq!(d["mosaico_video"], true, "el mosaico no recibió video");

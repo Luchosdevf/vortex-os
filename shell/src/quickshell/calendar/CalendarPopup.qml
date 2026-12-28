@@ -170,6 +170,8 @@ Item {
     property var currentTime: DateTime.now
     property int gridDay: -1
 
+    // Vortex: fondos que flotan y latido del reloj, unos segundos al abrir; luego quietos donde estaban.
+    property Rato adorno: Rato { visto: window.visible }
     property real secondPulse: 1.0
     NumberAnimation on secondPulse {
         id: pulseReset
@@ -180,8 +182,10 @@ Item {
         target: DateTime
         enabled: window.visible
         function onNowChanged() {
-            window.secondPulse = 1.02;
-            pulseReset.start();
+            if (window.adorno.despierto) {
+                window.secondPulse = 1.02;
+                pulseReset.restart();
+            }
 
             let day = DateTime.now.getDate();
             if (day !== window.gridDay) {
@@ -192,7 +196,8 @@ Item {
     }
 
     readonly property var weatherData: Weather.data
-    readonly property var forecastList: weatherData && weatherData.forecast ? weatherData.forecast : []
+    // Un día null en un clima a medias llenaba el registro de TypeError.
+    readonly property var forecastList: weatherData && Array.isArray(weatherData.forecast) ? weatherData.forecast.filter(d => d && typeof d === "object") : []
     readonly property bool offline: !!(weatherData && weatherData.offline)
 
     property int weatherView: 0
@@ -482,18 +487,8 @@ Item {
         Behavior on color { ColorAnimation { duration: 1000 } }
 
         transform: Translate {
-            SequentialAnimation on x {
-                loops: Animation.Infinite
-                running: window.visible
-                NumberAnimation { from: blob.rangeX; to: -blob.rangeX; duration: blob.period; easing.type: Easing.InOutSine }
-                NumberAnimation { from: -blob.rangeX; to: blob.rangeX; duration: blob.period; easing.type: Easing.InOutSine }
-            }
-            SequentialAnimation on y {
-                loops: Animation.Infinite
-                running: window.visible
-                NumberAnimation { from: -blob.rangeY; to: blob.rangeY; duration: blob.period * 0.75; easing.type: Easing.InOutSine }
-                NumberAnimation { from: blob.rangeY; to: -blob.rangeY; duration: blob.period * 0.75; easing.type: Easing.InOutSine }
-            }
+            x: blob.rangeX * Math.cos(Math.PI * window.adorno.t / blob.period)
+            y: -blob.rangeY * Math.cos(Math.PI * window.adorno.t / (blob.period * 0.75))
         }
     }
 
@@ -526,6 +521,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: window.heroIcon
             font.family: ThemeBackend.fontFamily
@@ -535,14 +531,7 @@ Item {
             Behavior on color { ColorAnimation { duration: 1500 } }
 
             transform: [
-                Translate {
-                    SequentialAnimation on y {
-                        loops: Animation.Infinite
-                        running: window.visible
-                        NumberAnimation { to: -window.s(8); duration: 6000; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0; duration: 6000; easing.type: Easing.InOutSine }
-                    }
-                },
+                Translate { y: -window.s(4) * (1.0 - Math.cos(Math.PI * window.adorno.t / 6000)) },
                 Translate { x: window.dayOffset * 2 }
             ]
         }
@@ -590,6 +579,7 @@ Item {
                             anchors.centerIn: parent
                             spacing: window.s(8)
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "󰊴"
                                 font.family: ThemeBackend.iconFont
@@ -597,6 +587,7 @@ Item {
                                 color: ThemeBackend.text
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: I18n.t("widgets.juegos.short", "Game library")
                                 font.family: ThemeBackend.fontFamily
@@ -630,6 +621,7 @@ Item {
                         Behavior on color { ColorAnimation { duration: 150 } }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: "󰎞"
                             font.family: ThemeBackend.iconFont
@@ -685,6 +677,7 @@ Item {
                                     height: window.s(18)
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: accesoMods.modelData.texto
                                     font.family: ThemeBackend.fontFamily
@@ -766,6 +759,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: window.targetMonthName.toUpperCase()
                                 font.family: ThemeBackend.titleFont
@@ -802,6 +796,7 @@ Item {
                             Repeater {
                                 model: [I18n.t("calendar.days.mo"), I18n.t("calendar.days.tu"), I18n.t("calendar.days.we"), I18n.t("calendar.days.th"), I18n.t("calendar.days.fr"), I18n.t("calendar.days.sa"), I18n.t("calendar.days.su")]
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1
                                     text: modelData
@@ -878,6 +873,7 @@ Item {
                                 anchors.centerIn: parent
                                 spacing: window.s(8)
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: acceso.modelData.icono
                                     font.family: ThemeBackend.iconFont
@@ -885,6 +881,7 @@ Item {
                                     color: acceso.corriendo ? (Estudio.fase === "descanso" ? ThemeBackend.green : window.textAccent) : ThemeBackend.text
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: acceso.corriendo ? Estudio.texto(Estudio.restante) : acceso.modelData.texto
                                     font.family: ThemeBackend.fontFamily
@@ -956,6 +953,7 @@ Item {
                 Component.onCompleted: if (window.visible && typeof WindowTracker !== "undefined") { WindowTracker.subscribe(); recalcular(); }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: appsTitulo
                     anchors.left: parent.left
                     anchors.leftMargin: window.s(14)
@@ -967,6 +965,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: appsNombre
                     anchors.left: appsTitulo.right
                     anchors.leftMargin: window.s(8)
@@ -979,6 +978,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: appsNombre.right
                     anchors.leftMargin: window.s(12)
                     // Vortex: en la 2.5 la fila es más angosta y el texto se salía; se corta con «…».
@@ -1072,6 +1072,7 @@ Item {
                                     onStatusChanged: if (status === Image.Error) fallo = true
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     visible: !iconoApp.visible
                                     text: chipApp.modelData.nombre.charAt(0).toUpperCase()
@@ -1083,6 +1084,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: chipApp.modelData.nombre
                                 width: Math.min(implicitWidth, window.s(150))
@@ -1102,6 +1104,7 @@ Item {
                                 radius: height / 2
                                 color: Qt.alpha(window.textAccent, 0.3)
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: cuantasTxt
                                     anchors.centerIn: parent
                                     text: chipApp.modelData.cuantas
@@ -1122,6 +1125,7 @@ Item {
                                 opacity: chipMa.containsMouse || cerrarMa.containsMouse ? 1 : 0.45
                                 Behavior on opacity { NumberAnimation { duration: 120 } }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     text: "󰅖"
                                     font.family: ThemeBackend.iconFont
@@ -1189,6 +1193,7 @@ Item {
                             scale: 0.98 + (0.02 * window.secondPulse)
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignHCenter
                                 text: DateTime.time
                                 font.family: ThemeBackend.titleFont
@@ -1206,6 +1211,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignHCenter
                                 text: DateTime.fullDate
                                 font.family: ThemeBackend.fontFamily
@@ -1278,6 +1284,7 @@ Item {
                                         spacing: window.s(3)
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.alignment: Qt.AlignHCenter
                                             text: modelData ? modelData.time : ""
                                             font.family: ThemeBackend.fontFamily
@@ -1288,6 +1295,7 @@ Item {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.alignment: Qt.AlignHCenter
                                             text: modelData ? (modelData.icon || (window.dayData ? window.dayData.icon : "")) : ""
                                             font.family: ThemeBackend.fontFamily
@@ -1296,6 +1304,7 @@ Item {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.alignment: Qt.AlignHCenter
                                             text: modelData ? (modelData.temp + "°") : ""
                                             font.family: ThemeBackend.fontFamily
@@ -1349,6 +1358,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: window.dayData && window.dayData.day_full ? window.dayData.day_full.toUpperCase() : I18n.t("calendar.loading")
@@ -1378,6 +1388,7 @@ Item {
                         spacing: 0
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.alignment: window.vertical ? Qt.AlignHCenter : Qt.AlignRight
                             text: (window.offline ? "--" : window.displayedTemp.toFixed(1)) + (Weather.unitSym || "°")
                             font.family: ThemeBackend.titleFont
@@ -1392,6 +1403,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             horizontalAlignment: window.vertical ? Text.AlignHCenter : Text.AlignRight
                             text: window.cityName
@@ -1404,6 +1416,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             Layout.topMargin: window.s(2)
                             horizontalAlignment: window.vertical ? Text.AlignHCenter : Text.AlignRight
@@ -1451,6 +1464,7 @@ Item {
                                     spacing: window.s(2)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         text: modelData.day || ""
                                         font.family: ThemeBackend.fontFamily
@@ -1462,6 +1476,7 @@ Item {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         text: modelData.icon || ""
                                         font.family: ThemeBackend.fontFamily
@@ -1493,6 +1508,7 @@ Item {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         text: dayCell.hasRange ? Math.round(dayCell.dMax) + "°" : "--"
                                         font.family: ThemeBackend.fontFamily
@@ -1551,6 +1567,7 @@ Item {
 
                     // Vortex (pedido de Mike, 1.7.4): el panel de rendimiento, abajo de los cuadros del clima.
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignRight
                         Layout.topMargin: window.s(14)
                         text: I18n.t("calendar.performance.title")

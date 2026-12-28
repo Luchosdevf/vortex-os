@@ -257,11 +257,10 @@ fn saltos_universales(s: &str) -> String {
     s.replace("\r\n", "\n").replace('\r', "\n")
 }
 
-/// `Path.read_text()` de Python: UTF-8 estricto y saltos de línea universales.
+/// La nota tal cual, para cambiarle un renglón: una hecha en Windows se queda con sus renglones de Windows.
 fn leer_texto(ruta: &str) -> Result<String, String> {
     let bytes = fs::read(ruta).map_err(|e| format!("{ruta}: {e}"))?;
-    let s = String::from_utf8(bytes).map_err(|_| format!("{ruta}: no es UTF-8"))?;
-    Ok(saltos_universales(&s))
+    String::from_utf8(bytes).map_err(|_| format!("{ruta}: no es UTF-8"))
 }
 
 fn md_de(dir: &str, archivos: &mut Vec<String>) {
@@ -413,25 +412,32 @@ fn agregar(texto: &str, fecha: &str) -> Result<(), String> {
     } else {
         format!("- [ ] {texto} 📅 {fecha}")
     };
+    let fin = if previo.contains("\r\n") { "\r\n" } else { "\n" };
     if !previo.ends_with('\n') {
-        previo.push('\n');
+        previo.push_str(fin);
     }
     previo.push_str(&linea);
-    previo.push('\n');
+    previo.push_str(fin);
     guardar(&a, &previo)
 }
 
 fn hecha(archivo: &str, linea: i64, original: &str) -> Result<(), String> {
     let texto = leer_texto(archivo)?;
     let mut lineas: Vec<String> = texto.split('\n').map(String::from).collect();
-    if linea <= 0 || linea as usize > lineas.len() || lineas[linea as usize - 1] != original {
+    let esa = usize::try_from(linea - 1).ok().and_then(|n| lineas.get(n));
+    let cr = if esa.is_some_and(|l| l.ends_with('\r')) {
+        "\r"
+    } else {
+        ""
+    };
+    if esa.is_none_or(|l| l.trim_end_matches('\r') != original) {
         return Err("la nota cambió: vuelve a abrir el panel".into());
     }
     let Some(m) = TAREA.captures(original) else {
         return Err("no es una tarea".into());
     };
     let hoy = ahora()?.fecha.iso();
-    lineas[linea as usize - 1] = format!("{}x{}{} ✅ {hoy}", &m[1], &m[3], &m[4]);
+    lineas[linea as usize - 1] = format!("{}x{}{} ✅ {hoy}{cr}", &m[1], &m[3], &m[4]);
     guardar(archivo, &lineas.join("\n"))
 }
 

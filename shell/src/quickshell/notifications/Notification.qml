@@ -22,18 +22,21 @@ Rectangle {
     property var model
     property var root
     property var delegateWrapper
+    // En la pantalla de bloqueo un aviso se lee y se despliega; no se invoca, no se abre nada ni se borra.
+    readonly property bool conCandado: !!root && root.esBloqueo === true
     // Un aviso crítico que pide decidir enseña sus botones de una vez (no escondidos tras la flechita).
     property bool expanded: urgency === 2 && botones.length > 0
     // «default» es picarle a la tarjeta: no lleva botón propio.
-    readonly property var botones: delegateWrapper && delegateWrapper.actionArray ? delegateWrapper.actionArray.filter(a => a.id !== "default" && a.id !== "inline-reply") : []
+    readonly property var botones: !conCandado && delegateWrapper && delegateWrapper.actionArray ? delegateWrapper.actionArray.filter(a => a.id !== "default" && a.id !== "inline-reply") : []
     // Contestar aquí mismo, si la app lo permite (Telegram; los mensajes del cel con KDE Connect)
     readonly property var avisoVivo: delegateWrapper && delegateWrapper.realNotif ? delegateWrapper.realNotif : null
-    readonly property bool sePuedeContestar: !!avisoVivo && avisoVivo.hasInlineReply === true
+    readonly property bool sePuedeContestar: !conCandado && !!avisoVivo && avisoVivo.hasInlineReply === true
     // La ventana de avisos no tiene el teclado hasta que esto se prende (NotificationPopups.qml)
     property bool contestando: false
     readonly property bool conBorrador: sePuedeContestar && respuesta.text !== ""
     onSePuedeContestarChanged: if (!sePuedeContestar) contestando = false
     function empezarAContestar() {
+        if (conCandado) return;
         contestando = true; // también prende el campo: va antes de darle el foco
         respuesta.forceActiveFocus();
     }
@@ -42,6 +45,7 @@ Rectangle {
         respuesta.focus = false;
     }
     function contestar() {
+        if (conCandado) return;
         let texto = respuesta.text.trim();
         if (texto === "" || !sePuedeContestar) return;
         let aviso = avisoVivo;
@@ -229,6 +233,7 @@ Rectangle {
     }
 
     function doClose() {
+        if (conCandado) return;
         var n = delegateWrapper ? delegateWrapper.realNotif : null;
         if (n && typeof n.close === "function") {
             n.close();
@@ -316,7 +321,7 @@ Rectangle {
             let dy = pt.y - startRootY;
 
             if (!draggingH && !draggingV) {
-                if (Math.abs(dx) > s(6) && Math.abs(dx) > Math.abs(dy)) {
+                if (!typeRoot.conCandado && Math.abs(dx) > s(6) && Math.abs(dx) > Math.abs(dy)) {
                     draggingH = true;
                     cardHover.preventStealing = true;
                 } else if (Math.abs(dy) > s(6) && Math.abs(dy) >= Math.abs(dx)) {
@@ -338,6 +343,7 @@ Rectangle {
 
         onReleased: (mouse) => {
             if (mouse.button === Qt.RightButton) {
+                if (typeRoot.conCandado) return;
                 let cfg = Config.getSetting("notifications", {});
                 if (!cfg || cfg.rightClickClose !== false) {
                     typeRoot.isDismissing = true;
@@ -378,7 +384,9 @@ Rectangle {
                     }
                 }
 
-                if (overrideClick) {
+                if (typeRoot.conCandado) {
+                    if (typeRoot.canExpand) typeRoot.expanded = true;
+                } else if (overrideClick) {
                     typeRoot.cardClicked();
                 } else {
                     var n = delegateWrapper ? delegateWrapper.realNotif : null;
@@ -522,18 +530,12 @@ Rectangle {
             opacity: typeRoot.urgency === 2 ? pulseFactor : 0.0
 
             Behavior on opacity {
-                enabled: !pulseAnim.running
+                enabled: !urgencyGlow.vuelta.activo
                 NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
             }
 
-            property real pulseFactor: 1.0
-            SequentialAnimation on pulseFactor {
-                id: pulseAnim
-                running: typeRoot.urgency === 2
-                loops: Animation.Infinite
-                NumberAnimation { to: 0.40; duration: 1800; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1.0; duration: 1800; easing.type: Easing.InOutSine }
-            }
+            property Vuelta vuelta: Vuelta { ms: 3600; cada: 100; activo: typeRoot.urgency === 2 }
+            readonly property real pulseFactor: 0.7 + 0.3 * Math.cos(vuelta.fase * Math.PI * 2)
 
             readonly property color deepRed: {
                 let h = ThemeBackend.red.hsvHue;
@@ -715,6 +717,7 @@ Rectangle {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             id: dotLabel
                             x: I18n.rtl ? (collapsedSummary.x - implicitWidth - s(6)) : (collapsedSummary.x + collapsedSummary.width + s(6))
                             anchors.verticalCenter: parent.verticalCenter
@@ -727,6 +730,7 @@ Rectangle {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             id: topTimeLabel
                             anchors.verticalCenter: parent.verticalCenter
                             text: typeRoot.timeText
@@ -777,9 +781,14 @@ Rectangle {
                                     font.pixelSize: typeRoot.isPopup ? s(13) : s(12)
                                     color: ThemeBackend.text
                                     visible: typeRoot.summaryLastWord !== ""
+                                    // Una palabra larguísima (una ruta, un enlace) se salía de la tarjeta.
+                                    width: Math.max(0, Math.min(implicitWidth, parent.width - collapsedDot.implicitWidth - collapsedTime.implicitWidth - parent.spacing * 2))
+                                    elide: Text.ElideRight
                                 }
 
                                 Text {
+                                    id: collapsedDot
+                                    textFormat: Text.PlainText
                                     text: "•"
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(10)
@@ -789,6 +798,8 @@ Rectangle {
                                 }
 
                                 Text {
+                                    id: collapsedTime
+                                    textFormat: Text.PlainText
                                     text: typeRoot.timeText
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(11)
@@ -939,6 +950,7 @@ Rectangle {
                                 Keys.onEscapePressed: event => { typeRoot.dejarDeContestar(); event.accepted = true; }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.fill: parent
                                     visible: respuesta.text === "" && respuesta.preeditText === ""
                                     text: I18n.t("notifications.reply", "Reply…")
@@ -960,6 +972,7 @@ Rectangle {
                                 Behavior on color { ColorAnimation { duration: 150 } }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     text: "󰒊"
                                     rotation: I18n.rtl ? 180 : 0
@@ -1029,6 +1042,7 @@ Rectangle {
                                     accentColor: isPrimary ? typeRoot.accentColor : ThemeBackend.surface2
                                     textColor: isPrimary ? ThemeBackend.crust : typeRoot.mutedText
                                     onTriggered: {
+                                        if (typeRoot.conCandado) return;
                                         var n = delegateWrapper ? delegateWrapper.realNotif : null;
                                         if (n && n.actions) {
                                             for (var i = 0; i < n.actions.length; i++) {

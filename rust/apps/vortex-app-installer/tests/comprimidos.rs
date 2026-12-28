@@ -261,6 +261,23 @@ fn iso_de_solo_lectura_se_puede_quitar() {
 }
 
 #[test]
+fn un_zip_danado_no_habla_de_contrasenas() {
+    let c = Casa::nueva();
+    let ruta = c.descargas.join("roto.zip");
+    std::fs::write(&ruta, b"PK\x03\x04esto no es un zip de verdad").unwrap();
+    let info = c.detectar(&ruta);
+    assert!(!info.error.is_empty());
+    let v = motor::para_mostrar(&c.ctx, &info);
+    let descripcion = texto(&v, "descripcion");
+    assert!(
+        !descripcion.is_empty() && !descripcion.contains("contraseña"),
+        "{descripcion}"
+    );
+    assert_eq!(motor::tamano_legible(&c.ctx, 1), "1 byte");
+    assert_eq!(motor::tamano_legible(&c.ctx, 2), "2 bytes");
+}
+
+#[test]
 fn falta_7z_lo_dice_con_el_comando() {
     let mut c = Casa::nueva();
     // Un PATH sin 7z, 7zz, 7za ni unrar (solo lo que hace falta para leer el archivo).
@@ -282,6 +299,7 @@ fn falta_7z_lo_dice_con_el_comando() {
     }
     let info = c.detectar(&ruta);
     assert_eq!(info.falta_comando, "sudo pacman -S 7zip");
+    assert!(!texto(&motor::para_mostrar(&c.ctx, &info), "descripcion").contains("contraseña"));
     assert_eq!(
         texto(&motor::para_mostrar(&c.ctx, &info), "comando"),
         "sudo pacman -S 7zip"

@@ -2528,6 +2528,7 @@ dependencies = [
  "libc",
  "regex",
  "tempfile",
+ "vortex-core",
 ]
 
 [[package]]

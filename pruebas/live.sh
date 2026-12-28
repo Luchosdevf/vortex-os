@@ -15,6 +15,9 @@
 #
 #   pruebas/live.sh
 set -uo pipefail
+# Hyprland se niega a correr como root sin esta bandera (aquí solo analiza la config)
+COMO_ROOT=()
+((EUID == 0)) && COMO_ROOT=(--i-am-really-stupid)
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-live-prueba.XXXXXX")"
 FALLOS=0
@@ -103,12 +106,12 @@ if command -v Hyprland >/dev/null; then
   cp "$AQUI/config/hypr/hyprland.lua" "$AQUI/config/hypr/atajos.lua" "$T/hypr/"
   sed -i "s|^local serp = .*|local serp = \"$AQUI/shell/compositors/hyprland\"|" "$T/hypr/hyprland.lua"
   env -i PATH=/usr/bin:/bin HOME="$T/hypr/home" XDG_RUNTIME_DIR="$T/hypr/home" \
-    Hyprland --verify-config --config "$T/hypr/hyprland.lua" >"$T/hypr/verif.out" 2>&1
+    Hyprland "${COMO_ROOT[@]}" --verify-config --config "$T/hypr/hyprland.lua" >"$T/hypr/verif.out" 2>&1
   probar "Hyprland --verify-config: config ok" contiene "$T/hypr/verif.out" "config ok"
   # Que la verificación sí detecta errores (si no, la anterior no probaría nada).
   echo 'esto no es lua (' >>"$T/hypr/hyprland.lua"
   env -i PATH=/usr/bin:/bin HOME="$T/hypr/home" XDG_RUNTIME_DIR="$T/hypr/home" \
-    Hyprland --verify-config --config "$T/hypr/hyprland.lua" >"$T/hypr/verif2.out" 2>&1
+    Hyprland "${COMO_ROOT[@]}" --verify-config --config "$T/hypr/hyprland.lua" >"$T/hypr/verif2.out" 2>&1
   probar "Hyprland --verify-config: un error de Lua no pasa" no_contiene "$T/hypr/verif2.out" "config ok"
 else
   salto "Hyprland no está instalado: se salta --verify-config"
@@ -296,7 +299,7 @@ cat >>"$T/inst/shim/sudo" <<EOF
 [[ "\$2" == cat ]] && cat "$T/inst/registro"
 exit 0
 EOF
-printf '#!/usr/bin/env bash\necho "${LC_ALL:-}" >"%s"\ncat >"%s"\n' "$T/inst/ventana-idioma" "$T/inst/ventana" >"$T/inst/shim/zenity"; chmod +x "$T/inst/shim/zenity"
+printf '#!/usr/bin/env bash\necho "${LC_ALL:-}" >"%s"\ncat >"%s"\nexit 1\n' "$T/inst/ventana-idioma" "$T/inst/ventana" >"$T/inst/shim/zenity"; chmod +x "$T/inst/shim/zenity"
 printf '%s\n' '=== START CALAMARES 3.4.2' 'ERROR: Installation failed: "de antes"' '=== START CALAMARES 3.4.2' 'todo bien' >"$T/inst/registro"
 rm -f "$T/inst/ventana"; instalar "n/a"
 probar "instalación buena: no abre el registro" test ! -e "$T/inst/ventana"
@@ -310,6 +313,108 @@ probar "sin errores de lectura no le echa la culpa a la USB" no_contiene "$T/ins
 printf '#!/usr/bin/env bash\necho "[ 9.1] SQUASHFS error: Unable to read page"\n' >"$T/inst/shim/dmesg-malo"; chmod +x "$T/inst/shim/dmesg-malo"
 instalar "n/a" VORTEX_DMESG=dmesg-malo
 probar "con errores de lectura, lo primero que dice es que cambie la USB" bash -c 'head -n 1 "$1" | grep -q "Graba la ISO otra vez"' _ "$T/inst/ventana"
+
+# Además de la razón, dice en español qué hacer.
+falla() { printf '%s\n' '=== START CALAMARES 3.4.2' "$1" 'ERROR: Installation failed: "Script"' >"$T/inst/registro"; rm -f "$T/inst/ventana"; instalar "n/a"; }
+falla 'algo raro'
+probar "cualquier fallo: dice cómo volver a intentar" contiene "$T/inst/ventana" "Para intentar otra vez"
+falla 'error: failed retrieving file core.db from mirror : Could not resolve host'
+probar "sin internet: dice que revise el Wi-Fi" contiene "$T/inst/ventana" "Fue internet"
+falla 'error: Partition / too full: 9000 blocks needed, 10 blocks free'
+probar "disco lleno: dice que falta espacio" contiene "$T/inst/ventana" "Faltó espacio"
+
+# Siempre una causa en palabras, también con un error que no se conoce.
+causa() { falla "$1"; grep -q "^Qué pasó: .*$2" "$T/inst/ventana"; }
+probar "un error desconocido: dice en qué paso se quedó" causa '12:00:00 [6]: Starting job "Preparando el arranque" ( 29 / 33 )' "Preparando el arranque"
+probar "sin paso anotado: usa el título del error" causa 'algo raro' "Script"
+probar "no quedó el sistema en la USB: dice la frase del paso" causa 'No encuentro el sistema en la memoria USB (¿se desconectó?).' "No encuentro el sistema"
+probar "firma de un paquete: revisar la hora" causa 'error: mesa: signature from "CachyOS" is unknown trust' "fecha y la hora"
+probar "lectura o escritura: la USB o el disco" causa 'rsync error: error in file IO (code 11)' "lectura o la escritura"
+probar "el disco no se pudo preparar" causa 'The installer failed to create partition on disk' "preparar el disco"
+probar "el arranque" causa 'grub-install: error: cannot find a device' "instalar el arranque"
+
+# El registro entero queda guardado, sin contraseñas, y se puede llevar a otra USB.
+rm -f "$T/vortex-instalacion-fallo.txt"
+falla "$(printf 'primera linea del intento\nuser password: secreta'; seq 100)"
+probar "guarda el registro entero del intento" contiene "$T/vortex-instalacion-fallo.txt" "primera linea del intento"
+probar "sin contraseñas" no_contiene "$T/vortex-instalacion-fallo.txt" "secreta"
+cat >"$T/inst/shim/lsblk-usb" <<'F'
+#!/usr/bin/env bash
+case "$*" in
+  "-dnro NAME,TRAN") printf 'sda sata\nsdb usb\nsdc usb\n' ;;
+  *NAME,FSTYPE\ /dev/sdb) printf 'sdb iso9660\nsdb2 vfat\n' ;;
+  *NAME,FSTYPE\ /dev/sdc) printf 'sdc1 vfat\n' ;;
+  *FSTYPE\ /dev/sdb) printf 'iso9660\nvfat\n' ;;
+  *FSTYPE\ /dev/sdc) echo vfat ;;
+esac
+F
+mkdir -p "$T/inst/usb"
+printf '#!/usr/bin/env bash\necho "$*" >>"%s"\n[[ -n "${USB_VACIA:-}" ]] || echo "%s"\n' "$T/inst/findmnt.log" "$T/inst/usb" >"$T/inst/shim/findmnt-usb"
+cp "$T/inst/shim/sudo" "$T/inst/sudo-sin-cp"
+# (antes de su «exit 0»)
+sed -i 's/^exit 0$/[[ "$2" == cp ]] \&\& cp "$3" "$4"\n[[ "$2" != mount ]]/' "$T/inst/shim/sudo"
+# La primera vez se pulsa el botón de la USB; después se cierra.
+cat >"$T/inst/shim/zenity" <<F
+#!/usr/bin/env bash
+case "\$*" in
+  *--info*) echo "\$*" >>"$T/inst/avisos-usb" ;;
+  *) cat >"$T/inst/ventana"; echo x >>"$T/inst/ventanas"
+     if [[ \$(wc -l <"$T/inst/ventanas") == 1 ]]; then echo "\${BOTON:-Guardar en una USB}"; [[ -n "\${BOTON:-}" ]] && exit 0; fi
+     exit 1 ;;
+esac
+F
+chmod +x "$T/inst/shim"/*
+usb() { rm -f "$T/inst/ventanas" "$T/inst/avisos-usb" "$T/inst/findmnt.log" "$T/inst/usb/"*; instalar "n/a" VORTEX_LSBLK=lsblk-usb VORTEX_FINDMNT=findmnt-usb "$@"; }
+usb
+probar "«Guardar en una USB»: copia el registro" contiene "$T/inst/usb/vortex-instalacion-fallo.txt" "primera linea del intento"
+probar "y nunca en la USB del instalador" no_contiene "$T/inst/findmnt.log" "sdb"
+probar "lo dice, y la ventana sigue ahí" bash -c 'grep -q "Listo" "$1" && [[ $(wc -l <"$2") == 2 ]]' _ "$T/inst/avisos-usb" "$T/inst/ventanas"
+usb USB_VACIA=1
+probar "si no se puede guardar, dice qué hacer" contiene "$T/inst/avisos-usb" "Conecta otra memoria"
+# «Volver a intentar» (Aceptar) abre el instalador otra vez.
+usb BOTON=" "
+probar "«Volver a intentar»: abre Calamares de nuevo" bash -c '[[ $(grep -c "ALLOW_FILE_WRITE calamares" "$1") == 2 ]]' _ "$T/inst/sudo.log"
+mv "$T/inst/sudo-sin-cp" "$T/inst/shim/sudo"
+printf '#!/usr/bin/env bash\ncat >"%s"\nexit 1\n' "$T/inst/ventana" >"$T/inst/shim/zenity"
+
+# Secure Boot que no quedó listo: se avisa mientras Calamares sigue abierto, antes de reiniciar.
+cp "$T/inst/shim/sudo" "$T/inst/sudo-de-sb"
+sed -i 's/^exit 0$/[[ "$*" == *ALLOW_FILE_WRITE\\ calamares ]] \&\& sleep 3\nexit 0/' "$T/inst/shim/sudo"
+printf '%s\n' '=== START CALAMARES 3.4.2' 'vortex-post-instalacion: AVISO-SECUREBOOT: desactiva Secure Boot' >"$T/inst/registro"
+instalar "n/a" VORTEX_ESPERA_SB=0.2
+probar "llave de Secure Boot sin preparar: aviso antes de reiniciar" contiene "$T/inst/notify.log" "Antes de reiniciar desactiva Secure Boot"
+mv "$T/inst/sudo-de-sb" "$T/inst/shim/sudo"
+# Al «Volver a intentar», el registro todavía trae el intento anterior hasta que Calamares anota el nuevo: su aviso
+# (y su fallo) no son de ahora.
+cp "$T/inst/shim/sudo" "$T/inst/sudo-de-otra"
+sed -i '/^exit 0$/d' "$T/inst/shim/sudo"
+cat >>"$T/inst/shim/sudo" <<EOF
+[[ "\$2" == tee ]] && cat >>"$T/inst/registro"
+[[ "\$*" == *ALLOW_FILE_WRITE\\ calamares && -s "$T/inst/nuevo" ]] && { sleep 1; cat "$T/inst/nuevo" >>"$T/inst/registro"; sleep 1; }
+exit 0
+EOF
+anterior() { printf '%s\n' '=== START CALAMARES 3.4.2' 'vortex-post-instalacion: AVISO-SECUREBOOT: el de antes' 'ERROR: Installation failed: "de antes"' >"$T/inst/registro"; rm -f "$T/inst/ventana"; }
+anterior; printf '%s\n' '=== START CALAMARES 3.4.2' 'todo bien' >"$T/inst/nuevo"
+instalar "n/a" VORTEX_ESPERA_SB=0.2
+probar "otro intento: no repite el aviso de Secure Boot del anterior" no_contiene "$T/inst/notify.log" "el de antes"
+anterior; printf '%s\n' '=== START CALAMARES 3.4.2' 'vortex-post-instalacion: AVISO-SECUREBOOT: el de ahora' >"$T/inst/nuevo"
+instalar "n/a" VORTEX_ESPERA_SB=0.2
+probar "otro intento: el suyo sí sale" contiene "$T/inst/notify.log" "Antes de reiniciar el de ahora"
+probar "y el anterior no" no_contiene "$T/inst/notify.log" "el de antes"
+anterior; : >"$T/inst/nuevo"
+instalar "n/a" VORTEX_ESPERA_SB=0.2
+probar "si ni anota el intento, no enseña el fallo anterior como si fuera de ahora" test ! -e "$T/inst/ventana"
+mv "$T/inst/sudo-de-otra" "$T/inst/shim/sudo"; rm -f "$T/inst/nuevo"
+# Y lo que lo anota: vortex-post-instalacion según lo que diga vortex-firmar.
+firmar_falso() { printf '#!/usr/bin/env bash\n[[ "$1" == preparar ]] && exit %s\nprintf "%%s\\n" "%s" "%s"\n' "$1" "$2" "$3" >"$T/inst/firmar"; chmod +x "$T/inst/firmar"; }
+anota() { bash -c 'source "$1"; preparar_secure_boot "$2"' _ "$AQUI/iso/airootfs/usr/local/bin/vortex-post-instalacion" "$T/inst/firmar" | grep AVISO-SECUREBOOT >/dev/null; }
+firmar_falso 1 "Secure Boot: activo" "Llave de esta PC: sin aceptar"
+probar "activo y sin llave: lo anota" anota
+firmar_falso 0 "Secure Boot: activo" "Llave de esta PC: pendiente (al reiniciar)"
+if anota; then mal "llave pedida: no anota"; else bien "llave pedida: no anota"; fi
+firmar_falso 1 "Secure Boot: apagado" ""
+if anota; then mal "Secure Boot apagado: no anota"; else bien "Secure Boot apagado: no anota"; fi
+probar "soltar el disco también corre si la instalación falla" bash -c 'grep -q "^emergency: true" "$1/etc/calamares/modules/vortex-desmontar.conf" && grep -q "^emergency:  true" "$1/usr/lib/calamares/modules/vortex-desmontar/module.desc"' _ "$AQUI/iso/airootfs"
 
 # Calamares ni siquiera abrió: también se avisa, con lo que haya dicho.
 echo "=== START CALAMARES 3.4.2" >"$T/inst/registro"

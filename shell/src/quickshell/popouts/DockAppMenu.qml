@@ -8,6 +8,7 @@ import Quickshell.Io
 import "../reusables"
 import "../singletons/widgetcontrols"
 import "../"
+import "../reusables/Abrir.js" as Abrir
 
 PanelWindow {
     id: dockAppMenuWindow
@@ -267,7 +268,7 @@ PanelWindow {
                                     }
                                 } else if (typeof DesktopEntries !== "undefined" && DockAppMenuController.desktopId) {
                                     let entry = DesktopEntries.byId(DockAppMenuController.desktopId) || DesktopEntries.byId(String(DockAppMenuController.desktopId).replace(/\.desktop$/, ""));
-                                    if (entry) entry.execute();
+                                    if (entry) Abrir.entrada(Quickshell, entry);
                                 }
                                 DockAppMenuController.hide();
                             }
@@ -297,6 +298,7 @@ PanelWindow {
                             color: Qt.alpha(ThemeBackend.base, 0.6)
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: badgeText
                                 anchors.centerIn: parent
                                 text: String(dockAppMenuWindow.windowsList ? dockAppMenuWindow.windowsList.length : 0)
@@ -438,7 +440,7 @@ PanelWindow {
                             onClicked: {
                                 if (typeof DesktopEntries !== "undefined" && DockAppMenuController.desktopId) {
                                     let entry = DesktopEntries.byId(DockAppMenuController.desktopId) || DesktopEntries.byId(String(DockAppMenuController.desktopId).replace(/\.desktop$/, ""));
-                                    if (entry) entry.execute();
+                                    if (entry) Abrir.entrada(Quickshell, entry);
                                 }
                                 DockAppMenuController.hide();
                             }

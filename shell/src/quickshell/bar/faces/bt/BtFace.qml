@@ -239,6 +239,7 @@ BarFaceBase {
             height: root.isVertical ? textIcon.implicitHeight : width
 
             Text {
+                textFormat: Text.PlainText
                 id: textIcon
                 anchors.centerIn: parent
                 text: root.btIcon
@@ -252,6 +253,7 @@ BarFaceBase {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: root.showName
             text: root.isVertical ? (root.btDevice.length > 6 ? (root.btDevice.substring(0, 5) + "…") : root.btDevice) : root.btDevice
             font.family: ThemeBackend.fontFamily

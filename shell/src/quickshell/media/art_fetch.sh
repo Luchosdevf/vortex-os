@@ -8,6 +8,69 @@ DEVICE_CACHE="$QS_RUN_MUSIC/device_cache.json"
 
 mkdir -p "$TMP_DIR"
 
+# Vortex: la portada la dice cualquier programa. De internet solo http/https hacia direcciones públicas (ni esta
+# PC ni la red de casa, tampoco por redirección) y con tope de tamaño; del disco, solo de las carpetas normales;
+# y a ImageMagick solo le llega lo que empieza como una imagen de las de siempre.
+TOPE=10485760
+ip_publica() {
+    local ip="${1,,}"
+    ip="${ip#::ffff:}"
+    case "$ip" in
+        0.* | 10.* | 127.* | 169.254.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) return 1 ;;
+        100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].* | 22[4-9].* | 2[345][0-9].*) return 1 ;;
+        ::* | fe[89a-f]* | f[cd]* | ff*) return 1 ;;
+    esac
+}
+bajar() { # URL DESTINO
+    local url="$1" auth host puerto ip ips fijas resp salto
+    for salto in 1 2 3 4; do
+        [[ "$url" =~ ^(https?)://([^/?#]+) ]] || return 1
+        puerto=80
+        [[ "${BASH_REMATCH[1]}" == https ]] && puerto=443
+        auth="${BASH_REMATCH[2]##*@}"
+        if [[ "$auth" =~ ^\[([^]]+)\](:([0-9]+))?$ ]] || [[ "$auth" =~ ^([^:]+)(:([0-9]+))?$ ]]; then
+            host="${BASH_REMATCH[1]}"
+            puerto="${BASH_REMATCH[3]:-$puerto}"
+        else
+            return 1
+        fi
+        ips="$(timeout 3 getent ahosts "$host" | awk '{print $1}' | sort -u)"
+        [[ -n "$ips" ]] || return 1
+        fijas=""
+        for ip in $ips; do
+            ip_publica "$ip" || return 1
+            [[ "$ip" == *:* ]] && ip="[$ip]"
+            fijas+="${fijas:+,}$ip"
+        done
+        # Las IP ya revisadas van fijas: que el nombre no cambie de destino entre revisar y bajar. Todas, para
+        # que curl pruebe la siguiente si esta casa no tiene IPv6.
+        resp="$(curl -s -g --proto =http,https --max-time 4 --max-filesize "$TOPE" --resolve "$host:$puerto:$fijas" \
+            -o "$2" -w '%{http_code} %{redirect_url}' "$url" 2>/dev/null)" || return 1
+        case "$resp" in
+            2[0-9][0-9]\ *) (($(stat -c %s "$2" 2>/dev/null || echo 0) <= TOPE)); return ;;
+            3[0-9][0-9]\ ?*) url="${resp#* }" ;;
+            *) return 1 ;;
+        esac
+    done
+    return 1
+}
+local_permitido() {
+    local real casa
+    real="$(realpath -e -- "$1" 2>/dev/null)" && [[ -f "$real" ]] || return 1
+    casa="$(realpath -e -- "$HOME" 2>/dev/null || echo "$HOME")"
+    case "$real" in
+        "$casa"/* | /tmp/* | /var/tmp/* | /run/user/* | /run/media/* | /media/* | /mnt/* | /srv/* | /usr/share/* | /var/lib/flatpak/*) return 0 ;;
+    esac
+    return 1
+}
+es_imagen() {
+    (($(stat -c %s "$1" 2>/dev/null || echo 0) <= 3 * TOPE)) || return 1
+    case "$(head -c 12 -- "$1" 2>/dev/null | od -An -tx1 | tr -d ' \n')" in
+        ffd8ff* | 89504e47* | 47494638* | 424d* | 52494646????????57454250) return 0 ;;
+    esac
+    return 1
+}
+
 PLAYER_ID="$1"
 RAW_URL="$2"
 TITLE="$3"
@@ -31,7 +94,7 @@ if [[ "$RAW_URL" == http* ]]; then
         HASH_KEY="${TITLE}_${ARTIST}_${CLEAN_URL}"
     fi
     trackHash=$(echo -n "${HASH_KEY}" | md5sum | cut -d" " -f1)
-elif [ -n "$CLEAN_URL" ] && [ -f "$CLEAN_URL" ]; then
+elif [ -n "$CLEAN_URL" ] && local_permitido "$CLEAN_URL"; then
     file_sig=$(stat -c "%Y_%s" "$CLEAN_URL" 2>/dev/null || stat -f "%m_%z" "$CLEAN_URL" 2>/dev/null || echo "0_0")
     trackHash=$(echo -n "${PLAYER_ID}_${TITLE}_${ARTIST}_${CLEAN_URL}_${file_sig}" | md5sum | cut -d" " -f1)
 elif [ -n "$TITLE" ] || [ -n "$ARTIST" ]; then
@@ -153,8 +216,7 @@ if ! $CACHE_VALID && [ -n "$trackHash" ]; then
 
         for cand in "${candidates[@]}"; do
             [ -z "$cand" ] && continue
-            httpCode=$(curl -s -L --max-time 4 -o "$tempArt" -w "%{http_code}" "$cand" 2>/dev/null)
-            if [[ "$httpCode" =~ ^2[0-9][0-9]$ ]] && [ -s "$tempArt" ]; then
+            if bajar "$cand" "$tempArt" && [ -s "$tempArt" ] && es_imagen "$tempArt"; then
                 dims=$(identify -format "%wx%h" "$tempArt" 2>/dev/null)
                 if [ -n "$dims" ]; then
                     if [[ "$cand" =~ ytimg\.com ]] && [ "$dims" = "120x90" ]; then
@@ -167,12 +229,12 @@ if ! $CACHE_VALID && [ -n "$trackHash" ]; then
             fi
             rm -f "$tempArt"
         done
-    elif [ -n "$CLEAN_URL" ] && [ -f "$CLEAN_URL" ]; then
-        if identify "$CLEAN_URL" >/dev/null 2>&1; then
+    elif [ -n "$CLEAN_URL" ] && local_permitido "$CLEAN_URL"; then
+        if es_imagen "$CLEAN_URL" && identify "$CLEAN_URL" >/dev/null 2>&1; then
             cp "$CLEAN_URL" "$tempArt" 2>/dev/null && downloadOk=true
         elif command -v ffmpeg >/dev/null 2>&1; then
-            ffmpeg -y -i "$CLEAN_URL" -an -vcodec copy "$tempArt" >/dev/null 2>&1
-            if [ -s "$tempArt" ] && identify "$tempArt" >/dev/null 2>&1; then
+            ffmpeg -y -protocol_whitelist file,pipe -i "$CLEAN_URL" -an -vcodec copy "$tempArt" >/dev/null 2>&1
+            if [ -s "$tempArt" ] && es_imagen "$tempArt" && identify "$tempArt" >/dev/null 2>&1; then
                 downloadOk=true
             else
                 rm -f "$tempArt"
@@ -182,7 +244,7 @@ if ! $CACHE_VALID && [ -n "$trackHash" ]; then
         if ! $downloadOk; then
             dir=$(dirname "$CLEAN_URL")
             for img in "$dir/cover.jpg" "$dir/cover.png" "$dir/folder.jpg" "$dir/front.jpg" "$dir/album.jpg" "$dir/Cover.jpg" "$dir/Folder.jpg"; do
-                if [ -f "$img" ] && identify "$img" >/dev/null 2>&1; then
+                if [ -f "$img" ] && local_permitido "$img" && es_imagen "$img" && identify "$img" >/dev/null 2>&1; then
                     cp "$img" "$tempArt" 2>/dev/null && downloadOk=true
                     break
                 fi

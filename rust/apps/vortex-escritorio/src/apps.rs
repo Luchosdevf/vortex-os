@@ -139,25 +139,27 @@ pub fn desktop_de_clase(clase: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     })
 }
 
-/// Quita el escape de systemd (`\x2d` → `-`).
+/// Quita el escape de systemd (`\x2d` → `-`). Escapa byte por byte: los acentos vienen en dos (`\xc3\xb1`).
 fn desescapar(s: &str) -> String {
-    let mut o = String::new();
+    let mut o = Vec::new();
     let mut i = 0;
     let b = s.as_bytes();
     while i < b.len() {
         if b[i] == b'\\'
             && i + 3 < b.len()
             && b[i + 1] == b'x'
-            && let Ok(n) = u8::from_str_radix(&s[i + 2..i + 4], 16)
+            && let Some(n) = std::str::from_utf8(&b[i + 2..i + 4])
+                .ok()
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
         {
-            o.push(n as char);
+            o.push(n);
             i += 4;
             continue;
         }
-        o.push(b[i] as char);
+        o.push(b[i]);
         i += 1;
     }
-    o
+    String::from_utf8_lossy(&o).into_owned()
 }
 
 /// El escape de systemd para un nombre de unidad (`vortex-player` → `vortex\x2dplayer`).
@@ -484,11 +486,16 @@ pub fn reabrir(apps: &[App], espera: Option<(&str, &str)>) {
             return;
         }
         sleep(Duration::from_secs(4));
-        for a in apps {
-            let Some(o) = orden(a) else { continue };
-            let _ = hyprctl(&["eval", &format!("hl.dispatch(hl.dsp.exec_cmd([==[{o}]==]))")]);
-            sleep(Duration::from_millis(300));
-        }
+        abrir_en_hyprland(apps);
+    }
+}
+
+/// Abre cada app en el Vortex Shell que ya está arriba.
+pub fn abrir_en_hyprland(apps: &[App]) {
+    for a in apps {
+        let Some(o) = orden(a) else { continue };
+        let _ = hyprctl(&["eval", &format!("hl.dispatch(hl.dsp.exec_cmd([==[{o}]==]))")]);
+        sleep(Duration::from_millis(300));
     }
 }
 
@@ -531,6 +538,14 @@ mod pruebas {
         );
         assert!(es_de_plasma("org.kde.plasmashell"));
         assert!(!es_de_plasma("org.kde.dolphin"));
+    }
+
+    #[test]
+    fn unidades_con_acentos() {
+        assert_eq!(
+            ids_de_unidad(&format!("app-{}-123.scope", escapar("Diseño Gráfico")))[0],
+            "Diseño Gráfico"
+        );
     }
 
     #[test]

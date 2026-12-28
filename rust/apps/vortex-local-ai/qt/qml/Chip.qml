@@ -28,6 +28,7 @@ Rectangle {
             color: raiz.tinta
         }
         Text {
+            textFormat: Text.PlainText
             text: raiz.texto
             color: raiz.tinta
             font.pixelSize: 12

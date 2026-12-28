@@ -29,6 +29,7 @@ Notification {
             }
 
             Text {
+		textFormat: Text.PlainText
 		anchors.centerIn: parent
 		anchors.horizontalCenterOffset: 1
 		anchors.verticalCenterOffset: -1

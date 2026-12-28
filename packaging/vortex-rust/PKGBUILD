@@ -86,7 +86,7 @@
 #   cd packaging/vortex-rust && makepkg -si
 pkgname=vortex-rust
 pkgver=0.1.0
-pkgrel=47
+pkgrel=48
 pkgdesc="Programas de Vortexine's OS reescritos en Rust (Bluetooth, servidor MCP de Claude, gestor de recursos, tareas, USB, enlace, PDF, memoria, tirones, Task Manager, Runner, Video, Shop, App Installer, Connect, Shared, Camera, Player, Local AI, Miku, traducir, limpieza, el lenguaje Vex y el editor Vortex Codify)"
 arch=('x86_64')
 url='https://github.com/MikePianoXD777/vortex-os'

@@ -54,6 +54,7 @@ Rectangle {
         spacing: rootObj.s(6)
 
         Text {
+            textFormat: Text.PlainText
             Layout.bottomMargin: rootObj.s(6)
             Layout.leftMargin: rootObj.s(4)
             Layout.rightMargin: rootObj.s(4)

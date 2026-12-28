@@ -31,30 +31,7 @@ elif [[ -n "$grub_dir" ]]; then
   srun grub-mkconfig -o "$grub_dir/grub.cfg"
   bien "GRUB actualizado"
 elif tiene bootctl && sudo bootctl is-installed >/dev/null 2>&1; then
-  # Las entradas están en la ESP o, si hay una partición XBOOTLDR, en esa.
-  entradas="" base="" ya_hay=0
-  for raiz in "$(sudo bootctl -x 2>/dev/null || true)" "$(sudo bootctl -p 2>/dev/null || true)"; do
-    [[ -n "$raiz" ]] || continue
-    # La entrada que crea este mismo paso (vortex-os.conf) también cuenta: así es idempotente.
-    if sudo ls "$raiz/loader/entries" 2>/dev/null | grep -qE 'cachyos|^vortex-os\.conf$'; then ya_hay=1; break; fi
-    if [[ -z "$base" ]]; then
-      candidata="$(sudo ls "$raiz/loader/entries" 2>/dev/null | grep -v -e fallback -e '^vortex-os\.conf$' | head -1 || true)"
-      if [[ -n "$candidata" ]]; then entradas="$raiz/loader/entries" base="$candidata"; fi
-    fi
-  done
-  if ((ya_hay)); then
-    bien "systemd-boot ya tiene una entrada con linux-cachyos"
-  elif [[ -n "$base" ]]; then
-    # Copia la entrada actual y le cambia el kernel por linux-cachyos.
-    run sudo sh -c "sed -e 's/^title.*/title   Vortexine'\''s OS/' \
-      -e 's/vmlinuz-linux[^ ]*/vmlinuz-linux-cachyos/' \
-      -e 's/initramfs-linux[^ ]*\\.img/initramfs-linux-cachyos.img/' \
-      '$entradas/$base' > '$entradas/vortex-os.conf'"
-    srun bootctl set-default vortex-os.conf
-    bien "Entrada de systemd-boot «Vortexine's OS» creada"
-  else
-    aviso "No encontré entradas de systemd-boot (¿imagen unificada?); agrega linux-cachyos a mano."
-  fi
+  entrada_cachyos
 elif tiene limine-update || tiene limine-mkinitcpio; then
   bien "Limine se actualiza solo con el hook de mkinitcpio"
 else

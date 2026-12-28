@@ -201,13 +201,14 @@ GuideTab {
                         Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
                         Text {
+                            textFormat: Text.PlainText
                             id: customPosText
                             anchors.centerIn: parent
                             text: I18n.t("guide.position.custom", "Custom") + " (" + osdTabRoot.horizontalPosition + "%, " + osdTabRoot.verticalPosition + "%)"
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj.s(11)
                             font.bold: true
-                            color: "#ffffff"
+                            color: ThemeBackend.blancoOTexto
                         }
                     }
 
@@ -322,7 +323,7 @@ GuideTab {
                                             horizontalPadding: rootObj.s(6)
                                             textFontSize: rootObj.s(11)
                                             accentColor: ThemeBackend.surface1
-                                            textColor: "#ffffff"
+                                            textColor: ThemeBackend.blancoOTexto
                                             buttonText: "X: " + osdTabRoot.horizontalPosition + "%  Y: " + osdTabRoot.verticalPosition + "%"
                                         }
 
@@ -378,6 +379,7 @@ GuideTab {
                                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: I18n.t("guide.common.show_bar", "Show bar")
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: rootObj.s(11)
@@ -462,6 +464,7 @@ GuideTab {
                                                     }
 
                                                     Text {
+                                                        textFormat: Text.PlainText
                                                         anchors.centerIn: parent
                                                         text: "󰕾"
                                                         font.family: ThemeBackend.iconFont
@@ -511,6 +514,7 @@ GuideTab {
                                                     }
 
                                                     Text {
+                                                        textFormat: Text.PlainText
                                                         anchors.centerIn: parent
                                                         text: "󰕾"
                                                         font.family: ThemeBackend.iconFont
@@ -590,6 +594,7 @@ GuideTab {
                         spacing: rootObj.s(10)
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: osdTabRoot.isVertical
                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                             text: I18n.t("guide.common.unavailable", "Unavailable")
@@ -635,6 +640,7 @@ GuideTab {
                         spacing: rootObj.s(10)
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: osdTabRoot.isVertical
                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                             text: I18n.t("guide.common.unavailable", "Unavailable")
@@ -680,6 +686,7 @@ GuideTab {
                         spacing: rootObj.s(10)
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: osdTabRoot.isVertical
                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                             text: I18n.t("guide.common.unavailable", "Unavailable")

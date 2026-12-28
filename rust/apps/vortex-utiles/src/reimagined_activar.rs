@@ -474,7 +474,6 @@ fn bajar_e_instalar_repo(token: &str) -> Result<PathBuf, Fallo> {
         if !pk(&["--add", asc.to_str().unwrap_or_default()]) || !pk(&["--lsign-key", HUELLA_REPO]) {
             return Err((codigo::INSTALAR, "pacman-key no aceptó la llave del repo.".into()));
         }
-        escribir_conf().map_err(|e| (codigo::INSTALAR, format!("No pude preparar pacman: {e}.")))?;
 
         // La base y su firma.
         let base = trabajo.join(format!("{REPO}.db"));
@@ -527,6 +526,8 @@ fn bajar_e_instalar_repo(token: &str) -> Result<PathBuf, Fallo> {
             fs::rename(desde, carpeta.join(&nombre))
                 .map_err(|e| (codigo::INSTALAR, format!("No pude guardar {nombre}: {e}.")))?;
         }
+        // Solo ahora, con la base en su sitio: un repo sin base hace fallar «pacman -Sy» entero.
+        escribir_conf().map_err(|e| (codigo::INSTALAR, format!("No pude preparar pacman: {e}.")))?;
         Ok(carpeta.join(&paquete.archivo))
     })();
     let _ = fs::remove_dir_all(&trabajo);

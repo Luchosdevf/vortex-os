@@ -3,6 +3,7 @@
 //! También guarda la configuración pequeña: el buscador, las apps fijadas y los sitios sin bloqueo.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,17 +25,23 @@ pub struct Sesion {
 
 impl Sesion {
     pub fn cargar(ruta: &Path) -> Self {
-        std::fs::read_to_string(ruta)
-            .ok()
-            .and_then(|t| serde_json::from_str::<Sesion>(&t).ok())
-            .map(|mut s| {
-                s.pestanas.retain(|p| !p.url.is_empty());
-                if s.activa >= s.pestanas.len() {
-                    s.activa = s.pestanas.len().saturating_sub(1);
-                }
-                s
-            })
-            .unwrap_or_default()
+        let Some(v) = leer_json(ruta) else {
+            return Self::default();
+        };
+        let lista = v.get("pestanas").and_then(Value::as_array);
+        // Una pestaña rota no se lleva las demás.
+        let mut pestanas: Vec<PestanaGuardada> = lista
+            .into_iter()
+            .flatten()
+            .filter_map(|p| serde_json::from_value(p.clone()).ok())
+            .collect();
+        let activa = v.get("activa").map_or(Some(0), Value::as_u64);
+        if activa.is_none() || lista.is_none_or(|l| l.len() != pestanas.len()) {
+            apartar(ruta);
+        }
+        pestanas.retain(|p| !p.url.is_empty());
+        let activa = (activa.unwrap_or(0) as usize).min(pestanas.len().saturating_sub(1));
+        Sesion { pestanas, activa }
     }
 
     pub fn guardar(&self, ruta: &Path) -> std::io::Result<()> {
@@ -113,10 +120,24 @@ impl Default for Ajustes {
 
 impl Ajustes {
     pub fn cargar(ruta: &Path) -> Self {
-        std::fs::read_to_string(ruta)
-            .ok()
-            .and_then(|t| serde_json::from_str(&t).ok())
-            .unwrap_or_default()
+        let Some(Value::Object(leido)) = leer_json(ruta) else {
+            return Self::default();
+        };
+        let Ok(Value::Object(mut datos)) = serde_json::to_value(Self::default()) else {
+            return Self::default();
+        };
+        // Clave por clave: la que viene con otro tipo toma su valor de fábrica y las demás se quedan.
+        for (k, v) in leido {
+            let antes = datos.insert(k.clone(), v);
+            if serde_json::from_value::<Self>(Value::Object(datos.clone())).is_err() {
+                apartar(ruta);
+                match antes {
+                    Some(a) => datos.insert(k, a),
+                    None => datos.remove(&k),
+                };
+            }
+        }
+        serde_json::from_value(Value::Object(datos)).unwrap_or_default()
     }
 
     pub fn guardar(&self, ruta: &Path) -> std::io::Result<()> {
@@ -194,6 +215,25 @@ impl Ajustes {
     }
 }
 
+/// El JSON de `ruta`. Si está ahí pero no se entiende, queda copia antes de que se pise.
+pub(crate) fn leer_json(ruta: &Path) -> Option<Value> {
+    let texto = std::fs::read(ruta).ok()?;
+    let v = serde_json::from_slice(&texto).ok();
+    if v.is_none() && !texto.iter().all(u8::is_ascii_whitespace) {
+        apartar(ruta);
+    }
+    v
+}
+
+/// Copia `ruta` a `ruta.danado` (una sola vez): lo que no se entendió no se pierde al volver a guardar.
+pub(crate) fn apartar(ruta: &Path) {
+    let mut copia = ruta.as_os_str().to_owned();
+    copia.push(".danado");
+    if !Path::new(&copia).exists() {
+        let _ = std::fs::copy(ruta, copia);
+    }
+}
+
 fn guardar_json<T: Serialize>(ruta: &Path, valor: &T) -> std::io::Result<()> {
     if let Some(p) = ruta.parent() {
         std::fs::create_dir_all(p)?;
@@ -206,6 +246,44 @@ fn guardar_json<T: Serialize>(ruta: &Path, valor: &T) -> std::io::Result<()> {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    /// Un valor con un tipo equivocado (editado a mano) o una entrada rota no se lleva lo demás.
+    #[test]
+    fn un_dato_malo_no_borra_lo_demas() {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path().join("ajustes.json");
+        std::fs::write(
+            &r,
+            r#"{"buscador":"google","bloquear":false,"sitios":["https://mio.mx/"]}"#,
+        )
+        .unwrap();
+        let a = Ajustes::cargar(&r);
+        assert_eq!(a.buscador, 0);
+        assert!(!a.bloquear);
+        assert_eq!(a.sitios, ["https://mio.mx/"]);
+        assert_eq!(a.apps, apps_de_fabrica());
+        assert!(d.path().join("ajustes.json.danado").exists());
+
+        let r = d.path().join("sesion.json");
+        std::fs::write(
+            &r,
+            r#"{"pestanas":[{"url":"https://a.mx/","perfil":"personal"},{"url":5}],"activa":"x"}"#,
+        )
+        .unwrap();
+        let s = Sesion::cargar(&r);
+        assert_eq!(s.pestanas.len(), 1);
+        assert_eq!(s.activa, 0);
+        assert!(d.path().join("sesion.json.danado").exists());
+    }
+
+    #[test]
+    fn cortado_deja_copia() {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path().join("sesion.json");
+        std::fs::write(&r, r#"{"pestanas":[{"url":"https://a"#).unwrap();
+        assert!(Sesion::cargar(&r).pestanas.is_empty());
+        assert!(d.path().join("sesion.json.danado").exists());
+    }
 
     #[test]
     fn sesion_y_ajustes() {

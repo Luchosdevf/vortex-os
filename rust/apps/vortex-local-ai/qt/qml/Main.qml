@@ -6,8 +6,9 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: ventana
-    width: 1280
-    height: 820
+    // Nunca más grande que la pantalla: en modo KDE flota con este tamaño (la barra y el título aparte).
+    width: Math.min(1280, Screen.width - 40)
+    height: Math.min(820, Screen.height - 110)
     minimumWidth: 980
     minimumHeight: 600
     visible: true
@@ -70,13 +71,14 @@ ApplicationWindow {
             spacing: 12
             Icono { Layout.preferredWidth: 19; Layout.preferredHeight: 19; nombre: nav.icono; color: nav.elegido ? Tema.azul : Tema.suave }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: nav.texto
                 color: nav.elegido ? Tema.texto : Tema.suave
                 font.pixelSize: 14
                 font.weight: nav.elegido ? Font.DemiBold : Font.Normal
             }
-            Text { text: nav.atajo; color: Tema.tenue; font.pixelSize: 11; opacity: zonaNav.containsMouse ? 1 : 0 }
+            Text { textFormat: Text.PlainText; text: nav.atajo; color: Tema.tenue; font.pixelSize: 11; opacity: zonaNav.containsMouse ? 1 : 0 }
         }
         MouseArea { id: zonaNav; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nav.pulsado() }
     }
@@ -102,8 +104,8 @@ ApplicationWindow {
                     Image { source: "logo.svg"; sourceSize.width: 64; sourceSize.height: 64; Layout.preferredWidth: 34; Layout.preferredHeight: 34 }
                     ColumnLayout {
                         spacing: 0
-                        Text { text: "Vortexine's"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; font.capitalization: Font.AllUppercase }
-                        Text { text: "Local AI"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
+                        Text { textFormat: Text.PlainText; text: "Vortexine's"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; font.capitalization: Font.AllUppercase }
+                        Text { textFormat: Text.PlainText; text: "Local AI"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
                     }
                 }
                 Navegar { texto: "Chat"; icono: "chat"; atajo: "Ctrl+1"; elegido: ventana.pagina === "chat"; onPulsado: ventana.pagina = "chat" }
@@ -130,6 +132,7 @@ ApplicationWindow {
                             spacing: 8
                             Punto { estado: ia.estadoOllama }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: ia.estadoOllama === "corriendo" ? "Ollama corriendo"
                                     : ia.estadoOllama === "arrancando" ? "Arrancando Ollama…"
@@ -141,12 +144,13 @@ ApplicationWindow {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: ia.gpu !== ""
                             text: ia.gpu
                             color: Tema.tenue
                             font.pixelSize: 11
-                            elide: Text.ElideRight
+                            wrapMode: Text.Wrap
                         }
                         Boton {
                             Layout.fillWidth: true
@@ -203,6 +207,7 @@ ApplicationWindow {
                 color: aviso.tipo === "error" ? Tema.peligro : aviso.tipo === "exito" ? Tema.exito : Tema.azul
             }
             Text {
+                textFormat: Text.PlainText
                 id: textoAviso
                 width: Math.min(implicitWidth, 520)
                 text: aviso.texto

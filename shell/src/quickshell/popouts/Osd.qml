@@ -435,11 +435,11 @@ PanelWindow {
                             }
                         } else if (osdWindow.kind === "airplane") {
                             if (osdWindow.isToggleActive) {
-                                Networking.wifiEnabled = true;
-                                if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = true;
+                                RedAvisos.encenderWifi(true);
+                                RedAvisos.encenderBt(true);
                             } else {
-                                Networking.wifiEnabled = false;
-                                if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = false;
+                                RedAvisos.encenderWifi(false);
+                                RedAvisos.encenderBt(false);
                             }
                         } else if (osdWindow.kind === "brightness") {
                             briCmdThrottle.stop();
@@ -460,6 +460,7 @@ PanelWindow {
                     color: osdWindow.isToggleActive ? Qt.rgba(osdWindow.toggleActiveColor.r, osdWindow.toggleActiveColor.g, osdWindow.toggleActiveColor.b, 0.2) : ThemeBackend.surface1
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: osdWindow.toggleStatus
                         font.family: ThemeBackend.fontFamily
@@ -538,6 +539,7 @@ PanelWindow {
                     Layout.preferredHeight: osdWindow.s(26)
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: Math.round(verticalSlider.effectiveValue).toString()
                         font.family: ThemeBackend.fontFamily
@@ -603,11 +605,11 @@ PanelWindow {
                                 }
                             } else if (osdWindow.kind === "airplane") {
                                 if (osdWindow.isToggleActive) {
-                                    Networking.wifiEnabled = true;
-                                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = true;
+                                    RedAvisos.encenderWifi(true);
+                                    RedAvisos.encenderBt(true);
                                 } else {
-                                    Networking.wifiEnabled = false;
-                                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = false;
+                                    RedAvisos.encenderWifi(false);
+                                    RedAvisos.encenderBt(false);
                                 }
                             } else if (osdWindow.kind === "brightness") {
                                 briCmdThrottle.stop();
@@ -631,6 +633,7 @@ PanelWindow {
                     spacing: osdWindow.s(8)
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: osdWindow.toggleTitle
                         font.family: ThemeBackend.fontFamily
@@ -657,11 +660,11 @@ PanelWindow {
                             OsdController.restartTimer();
                             if (osdWindow.kind === "airplane") {
                                 if (osdWindow.isToggleActive) {
-                                    Networking.wifiEnabled = true;
-                                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = true;
+                                    RedAvisos.encenderWifi(true);
+                                    RedAvisos.encenderBt(true);
                                 } else {
-                                    Networking.wifiEnabled = false;
-                                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = false;
+                                    RedAvisos.encenderWifi(false);
+                                    RedAvisos.encenderBt(false);
                                 }
                             }
                         }
@@ -744,6 +747,7 @@ PanelWindow {
                     visible: !osdWindow.isToggleKind && opacity > 0.01
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: Math.round(horizontalSlider.effectiveValue).toString()
                         font.family: ThemeBackend.fontFamily

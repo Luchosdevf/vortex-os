@@ -48,6 +48,7 @@ Item {
         : [{ a: centerOf(shownStart), b: trackArea.width }, { a: 0, b: centerOf(shownEnd) }]
 
     Text {
+        textFormat: Text.PlainText
         id: summary
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
@@ -197,6 +198,7 @@ Item {
             model: Math.floor(root.hours / root.tickEvery) + 1
 
             Text {
+                textFormat: Text.PlainText
                 required property int index
                 readonly property int h: index * root.tickEvery
                 x: root.handleSize / 2 + (h / root.hours) * root.usable - width / 2

@@ -91,6 +91,7 @@ Item {
                 rotation: -45
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     height: parent.height
                     anchors.centerIn: parent
@@ -121,6 +122,7 @@ Item {
                     height: tempNumberText.implicitHeight
 
                     Text {
+                        textFormat: Text.PlainText
                         id: tempNumberText
                         anchors.centerIn: parent
                         text: root.tempNumber
@@ -133,6 +135,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: degreeText
                         anchors.left: tempNumberText.right
                         anchors.leftMargin: 1

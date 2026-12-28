@@ -81,6 +81,7 @@ Rectangle {
                         readonly property real bump: bRoot.currentFill > 0.001 && bRoot.currentFill < 0.999 ? Math.exp(-Math.pow((bRoot.currentFill - norm) * 9, 2)) : 0.0
 
                         Text {
+                            textFormat: Text.PlainText
                             id: ct
                             anchors.centerIn: parent
                             text: slot.modelData === " " ? "\u00A0" : slot.modelData
@@ -571,6 +572,7 @@ Rectangle {
                                 { dy: 0.022, alpha: 0.18 }
                             ]
                             delegate: Text {
+                                textFormat: Text.PlainText
                                 x: cell.textX
                                 y: cell.height - baselineOffset + digits.pixelSize * modelData.dy
                                 text: cell.digit
@@ -584,6 +586,7 @@ Rectangle {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             x: cell.textX
                             y: cell.height - baselineOffset
                             text: cell.digit
@@ -607,6 +610,7 @@ Rectangle {
             color: root.cSurface
 
             Text {
+                textFormat: Text.PlainText
                 id: dateText
                 anchors.centerIn: parent
                 // Qt.formatDate con formato propio siempre sale en inglés.
@@ -999,6 +1003,7 @@ Rectangle {
                     onWidthChanged: pw.updateScroll()
 
                     Text {
+                        textFormat: Text.PlainText
                         text: pw.hasError ? "Wrong password" : "Enter password"
                         font.family: root.sansFont
                         font.pixelSize: pw.fontSize
@@ -1090,6 +1095,7 @@ Rectangle {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: charSlot.glyph
                                 color: root.cText
@@ -1184,6 +1190,7 @@ Rectangle {
                         size: 16 * s
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.userName()
                         font.family: root.sansFont
@@ -1228,6 +1235,7 @@ Rectangle {
                         size: 16 * s
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.sessionName()
                         font.family: root.sansFont

@@ -45,6 +45,7 @@ Item {
         property string titulo: ""
         property string valor: ""
         property string detalle: ""
+        property string detalleCorto: ""      // para cuando el largo no cabe (ventana angosta)
         property string icono: ""
         property string iconoApp: ""
         property color tinta: Tema.azul
@@ -81,9 +82,10 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text { Layout.fillWidth: true; text: tarjeta.titulo; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
-                Text { Layout.fillWidth: true; text: tarjeta.valor; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                Text { Layout.fillWidth: true; text: tarjeta.detalle; color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight; visible: text !== "" }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: tarjeta.titulo; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: tarjeta.valor; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: tarjeta.detalleCorto !== "" && entero.advanceWidth > width ? tarjeta.detalleCorto : tarjeta.detalle; color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight; visible: text !== ""; objectName: "detalle" }
+                TextMetrics { id: entero; text: tarjeta.detalle; font.pixelSize: 12 }
             }
         }
     }
@@ -102,12 +104,12 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            Text { anchors.right: parent.right; text: col.total; color: col.activa ? Tema.azul : Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+            Text { textFormat: Text.PlainText; anchors.right: parent.right; text: col.total; color: col.activa ? Tema.azul : Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
             Row {
                 anchors.right: parent.right
                 spacing: 4
                 Icono { visible: col.activa; width: 11; height: 11; nombre: "derecha"; rotation: 90; color: Tema.azul; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: col.texto; color: col.activa ? Tema.azul : Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; text: col.texto; color: col.activa ? Tema.azul : Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold }
             }
         }
         MouseArea { id: zonaCol; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tm.orden = col.orden }
@@ -121,6 +123,7 @@ Item {
         color: pagina.calor(fraccion)
         Behavior on color { ColorAnimation { duration: 300 } }
         Text {
+            textFormat: Text.PlainText
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
@@ -142,7 +145,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: false
             spacing: 12
-            Text { text: "Procesos"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; text: "Procesos"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.Bold }
             Item { Layout.fillWidth: true }
             Campo {
                 id: buscador
@@ -171,6 +174,8 @@ Item {
                 valor: duro ? "Está trabajando duro" : "Va bien"
                 detalle: "CPU " + Fmt.pct(pagina.res.cpu || 0) + " · RAM " + Fmt.bytes(pagina.res.memUsada || 0)
                          + " de " + Fmt.bytes(pagina.res.memTotal || 0)
+                // La CPU ya se ve en la columna y a la izquierda: angosta, se queda la RAM entera
+                detalleCorto: "RAM " + Fmt.bytes(pagina.res.memUsada || 0) + " de " + Fmt.bytes(pagina.res.memTotal || 0)
             }
             Resumen {
                 icono: "cpu"
@@ -229,7 +234,7 @@ Item {
                             anchors.leftMargin: 16
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 4
-                            Text { text: "Nombre"; color: tm.orden === "nombre" ? Tema.azul : Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Text { textFormat: Text.PlainText; text: "Nombre"; color: tm.orden === "nombre" ? Tema.azul : Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold }
                             Icono { visible: tm.orden === "nombre"; width: 11; height: 11; nombre: "derecha"; rotation: 90; color: Tema.azul; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { id: zonaNombre; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tm.orden = "nombre" }
@@ -263,6 +268,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         visible: lista.count === 0
                         text: tm.filtro ? "Nada coincide con «" + tm.filtro + "»" : "Leyendo procesos…"
@@ -305,6 +311,7 @@ Item {
                                 Behavior on rotation { NumberAnimation { duration: 140 } }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: fila.f.nombre + "  ·  " + fila.f.cantidad
                                 color: Tema.suave
                                 font.pixelSize: 12
@@ -376,6 +383,7 @@ Item {
                                 Layout.leftMargin: 8
                                 spacing: 8
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: fila.f.nombre + ((fila.f.n || 0) > 1 ? "  (" + fila.f.n + ")" : "")
                                     color: Tema.texto
                                     font.pixelSize: 13
@@ -386,6 +394,7 @@ Item {
                                         fila.width - pagina.anchoColumnas - (fila.esProceso ? 78 : 72)))
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: fila.esProceso ? "PID " + fila.f.pid + (fila.f.usuario && fila.f.seccion === "sistema" ? " · " + fila.f.usuario : "")
                                                          : fila.f.subtitulo || ""
@@ -399,7 +408,7 @@ Item {
                                     implicitHeight: 20
                                     radius: 10
                                     color: Qt.rgba(Tema.violeta.r, Tema.violeta.g, Tema.violeta.b, 0.16)
-                                    Text { id: textoSusp; anchors.centerIn: parent; text: "En pausa"; color: Tema.violeta; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                    Text { textFormat: Text.PlainText; id: textoSusp; anchors.centerIn: parent; text: "En pausa"; color: Tema.violeta; font.pixelSize: 11; font.weight: Font.DemiBold }
                                 }
                             }
                             Celda { Layout.preferredWidth: pagina.anchoCpu; texto: Fmt.pct(fila.f.cpu || 0); fraccion: (fila.f.cpu || 0) / 40; fuerte: !fila.esProceso }

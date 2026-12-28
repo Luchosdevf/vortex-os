@@ -52,6 +52,7 @@ Rectangle {
                 visible: status === Image.Ready
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: !icono.visible
                 text: raiz.programa.nombre.charAt(0).toUpperCase()
@@ -72,6 +73,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: raiz.programa.nombre
             color: Tema.texto
@@ -81,6 +83,7 @@ Rectangle {
             elide: Text.ElideRight
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.topMargin: -6
             text: raiz.programa.existe ? raiz.programa.subtitulo : "No encuentro su .exe"

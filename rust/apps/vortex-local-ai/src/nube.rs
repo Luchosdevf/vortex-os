@@ -437,6 +437,10 @@ impl Nube {
     ) -> std::io::Result<()> {
         let lista: Vec<Value> = proveedores.iter().map(Proveedor::a_json).collect();
         let llaves: Map<String, Value> = llaves.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
+        // Si uno está cortado o no se entiende, queda copia «.danado» antes de pisarlo.
+        for n in ["llaves.json", "nube.json"] {
+            vortex_core::config::apartar_danado(&self.carpeta.join(n));
+        }
         // Primero las llaves: si falla, nube.json no apunta a una llave que no existe.
         escribir_privado(
             &self.carpeta.join("llaves.json"),

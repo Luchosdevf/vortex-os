@@ -301,7 +301,11 @@ impl qobject::Puente {
         });
     }
 
-    fn buscar(self: Pin<&mut Self>) {
+    fn buscar(mut self: Pin<&mut Self>) {
+        // Le diste tú a «Buscar»: lo que falló la vez pasada ya no se queda escrito arriba.
+        if !*self.as_ref().ocupado() && !*self.as_ref().buscando() {
+            self.as_mut().set_mensaje(QString::default());
+        }
         self.buscar_con(true);
     }
 

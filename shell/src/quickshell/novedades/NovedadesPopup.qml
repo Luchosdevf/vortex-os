@@ -146,6 +146,7 @@ Item {
                     radius: width / 2
                     color: Qt.alpha(ThemeBackend.blue, 0.2)
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: "󰑣"
                         font.family: ThemeBackend.iconFont
@@ -154,6 +155,7 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: window.t("title", "What's new")
                     font.family: ThemeBackend.titleFont

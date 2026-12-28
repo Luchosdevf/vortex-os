@@ -169,6 +169,8 @@ QtObject {
     }
 
     property FileView archivo: FileView {
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         path: Caching.getStateDir("estudio") + "/estado.json"
         onLoaded: root.restaurar(text())

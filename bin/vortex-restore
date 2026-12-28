@@ -35,8 +35,9 @@ PARTES=(
 aviso() { printf 'vortex restore: %s\n' "$*" >&2; }
 
 G() {
+  # -C "$HOME": git toma las rutas desde la carpeta donde estás; desde Documentos no guardaba ni regresaba nada.
   # core.fsync: que cada punto llegue al disco; sin eso, un apagón enseguida lo dejaba vacío.
-  git --git-dir="$REPO" --work-tree="$HOME" -c core.quotepath=off -c commit.gpgsign=false -c core.fsync=committed \
+  git -C "$HOME" --git-dir="$REPO" --work-tree="$HOME" -c core.quotepath=off -c commit.gpgsign=false -c core.fsync=committed \
     -c user.name="Vortexine Restore" -c user.email="restore@vortexine.local" "$@"
 }
 
@@ -95,29 +96,46 @@ iniciar() {
   printf '%s\n' 'respaldo-*' '*.antes-*' '*.bak' '*.log' '*.png' '*.jpg' '*.mp4' 'onedrive/' >"$REPO/info/exclude"
 }
 
+# ¿Está dentro de una carpeta que es un enlace (la de quien guarda su configuración en otro lado)? Git no la sigue:
+# ni la guarda ni la regresa, y pedírselo hacía fallar todo lo demás.
+tras_enlace() {
+  local d="$1"
+  while [[ "$d" == */* ]]; do
+    d="${d%/*}"
+    [[ -L "$HOME/$d" ]] && return 0
+  done
+  return 1
+}
+
 # Las rutas de las partes que existen o que ya estaban guardadas (para que un borrado también quede).
 rutas() { # [PARTE...]
   local id r ids=("$@")
   ((${#ids[@]})) || mapfile -t ids < <(partes_ids)
   for id in "${ids[@]}"; do
     for r in $(parte_campo "$id" 3); do
+      tras_enlace "$r" && continue
       if [[ -e "$HOME/$r" ]] || [[ -n "$(G ls-files -- "$r" 2>/dev/null | head -n1)" ]]; then printf '%s\n' "$r"; fi
     done
   done
 }
 
+# Sale con 1 si algo no se pudo guardar (disco lleno, sin permiso) y dice qué; lo demás sí entra.
 preparar() { # [PARTE...]: pasa al índice el estado de ahora
-  local r lista=()
+  local r lista=() fallo=0
   mapfile -t lista < <(rutas "$@")
   ((${#lista[@]})) || return 0
-  for r in "${lista[@]}"; do G add -A -- "$r" >/dev/null 2>&1 || true; done
+  for r in "${lista[@]}"; do
+    G add -A --ignore-errors -- "$r" 2>&1 >/dev/null | grep -m3 -E '^(error|fatal)' >&2
+    ((PIPESTATUS[0] == 0)) || fallo=1
+  done
+  return "$fallo"
 }
 
 hay_puntos() { G rev-parse -q --verify HEAD >/dev/null 2>&1; }
 
 guardar() { # TIPO NOTA [--siempre]
   iniciar
-  preparar
+  preparar || aviso "no pude guardar algunos archivos: este punto no los lleva"
   if hay_puntos && G diff --cached --quiet 2>/dev/null; then
     [[ "${3:-}" == --siempre ]] || return 1
   fi
@@ -181,7 +199,7 @@ cmd_diferencias() {
   local c
   c="$(punto "${1:-}")" || exit 1
   shift
-  preparar "$@"
+  preparar "$@" || true
   local lista=()
   mapfile -t lista < <(rutas "$@")
   ((${#lista[@]})) || return 0
@@ -202,7 +220,7 @@ aplicar() { # PARTE...: que se note sin cerrar sesión
 }
 
 cmd_volver() {
-  local c nota ids=() id r f
+  local c nota ids=() id r f fallo=0
   c="$(punto "${1:-}")" || exit 1
   shift
   for id in "$@"; do
@@ -212,13 +230,16 @@ cmd_volver() {
   done
   ((${#ids[@]})) || mapfile -t ids < <(partes_ids)
   nota="$(G log -1 --format=%s "$c")"
+  # Si lo que se va a pisar no se puede guardar entero, no se toca nada: se perdería.
+  preparar "${ids[@]}" || { aviso "no pude guardar lo que tienes ahora (¿disco lleno o un archivo sin permiso?): no cambié nada"; exit 1; }
   # Lo de ahora queda como punto: «volver» también se puede deshacer.
   guardar antes "Antes de volver a «$nota»" --siempre >/dev/null || true
   for id in "${ids[@]}"; do
     for r in $(parte_campo "$id" 3); do
+      tras_enlace "$r" && { aviso "$r está en una carpeta enlazada: se queda como la tienes"; continue; }
       if G cat-file -e "$c:$r" 2>/dev/null; then
         # Los archivos que se agregaron después de ese punto se quitan (--no-overlay); lo demás vuelve.
-        G checkout -q --no-overlay "$c" -- "$r" || aviso "no pude volver $r"
+        G checkout -q --no-overlay "$c" -- "$r" || { aviso "no pude volver $r"; fallo=1; }
       else
         # En ese punto no existía: se quitan los archivos guardados de esa ruta (solo esos).
         while IFS= read -r f; do rm -f -- "$HOME/$f"; G rm -q --cached -- "$f" >/dev/null 2>&1; done < <(G ls-files -- "$r")
@@ -227,6 +248,8 @@ cmd_volver() {
   done
   guardar volver "Volviste a «$nota» ($(G log -1 --format=%cd --date=format:'%d/%m %H:%M' "$c")): ${ids[*]}" >/dev/null || true
   aplicar "${ids[@]}"
+  # Disco lleno o sin permiso: que no diga «Listo» (ni el panel ni la terminal) si quedó a medias.
+  ((fallo)) && { aviso "no todo volvió a «$nota»: revisa el disco y vuelve a intentarlo"; exit 1; }
   printf 'Listo: %s volvió a «%s».\n' "${ids[*]}" "$nota"
 }
 

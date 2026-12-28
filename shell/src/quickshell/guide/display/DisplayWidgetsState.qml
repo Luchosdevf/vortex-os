@@ -350,7 +350,7 @@ GuideTab {
 
         if (formattedList.length > 0) {
             Quickshell.execDetached(["bash", "-c",
-                "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json\"",
+                "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json.nuevo\" && mv -f \"$1/layout.json.nuevo\" \"$1/layout.json\"",
                 "_", Caching.getStateDir("widgets/" + safeM), JSON.stringify(formattedList)]);
             WidgetSync.applyPreset(monName, formattedList, true);
         }
@@ -391,6 +391,8 @@ GuideTab {
 
     FileView {
         id: presetWriter
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         preload: false
     }

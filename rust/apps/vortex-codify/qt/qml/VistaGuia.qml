@@ -60,6 +60,7 @@ Rectangle {
                 width: parent.width
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     text: "GUÍA " + vg.numero + " DE " + vg.total + (vg.hecha ? "  ·  ✓ HECHA" : "")
                     color: vg.hecha ? Tema.exito : Tema.suave
                     font.pixelSize: 11
@@ -67,6 +68,7 @@ Rectangle {
                     font.letterSpacing: 0.8
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: vg.guia ? vg.guia.titulo : ""
                     color: Tema.texto
@@ -75,6 +77,7 @@ Rectangle {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: vg.guia ? vg.guia.resumen : ""
                     color: Tema.suave
@@ -97,7 +100,7 @@ Rectangle {
                         radius: 15
                         color: Tema.tarjeta
                         border.color: Tema.bordeFuerte
-                        Text { anchors.centerIn: parent; text: String(paso.index + 1); color: Tema.texto; font.pixelSize: 13; font.weight: Font.Bold }
+                        Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: String(paso.index + 1); color: Tema.texto; font.pixelSize: 13; font.weight: Font.Bold }
                     }
                     Column {
                         width: parent.width - 46
@@ -138,9 +141,10 @@ Rectangle {
                     Row {
                         spacing: 10
                         Icono { nombre: "trofeo"; width: 22; height: 22; color: Tema.aviso; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Tu reto"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                        Text { textFormat: Text.PlainText; text: "Tu reto"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: vg.guia ? vg.guia.reto : ""
                         color: Tema.texto
@@ -197,6 +201,7 @@ Rectangle {
                             width: parent.width - 28
                             spacing: 8
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width
                                 text: vg.resultado ? (vg.resultado.bien ? "🎉 " : "🤔 ") + vg.resultado.mensaje : ""
                                 color: Tema.texto
@@ -205,6 +210,7 @@ Rectangle {
                                 wrapMode: Text.WordWrap
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width
                                 visible: vg.resultado !== null && !vg.resultado.bien && vg.resultado.salida !== ""
                                 text: vg.resultado ? "Tu programa escribió:\n" + vg.resultado.salida : ""

@@ -57,6 +57,7 @@ impl Puente {
         }
         self.as_mut().em().buscando_linea = true;
         self.as_mut().poner_en_linea();
+        let buscado = t.clone();
         lanzar(
             self.qt_thread(),
             move || descargas::buscar(&t, &fuente, 20, "yt-dlp", &descargas::pedir_json),
@@ -67,8 +68,12 @@ impl Puente {
                 let e = obj.as_mut().em();
                 match r {
                     Ok(l) => {
+                        e.error_linea = if l.is_empty() {
+                            format!("No encontré nada con «{buscado}». Prueba con otras palabras.")
+                        } else {
+                            String::new()
+                        };
                         e.en_linea = l;
-                        e.error_linea.clear();
                     }
                     Err(err) => {
                         e.en_linea.clear();

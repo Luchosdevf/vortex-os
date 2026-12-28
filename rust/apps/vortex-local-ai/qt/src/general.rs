@@ -86,7 +86,7 @@ pub mod qobject {
     impl cxx_qt::Threading for General {}
 }
 
-use crate::comun::{avisar, comun, en_boveda, en_modelos, registrar_general};
+use crate::comun::{avisar, comun, en_boveda, en_modelos, poner_config, registrar_general};
 use core::pin::Pin;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
@@ -307,11 +307,7 @@ impl qobject::General {
     fn escribir_modelo_memoria(mut self: Pin<&mut Self>, nombre: &QString) {
         let nombre = nombre.to_string();
         if nombre != self.rust().modelo_memoria.to_string() {
-            comun()
-                .config
-                .lock()
-                .unwrap()
-                .poner("modelo_embeddings", json!(nombre));
+            poner_config("modelo_embeddings", json!(nombre));
             self.as_mut().rust_mut().modelo_memoria = QString::from(nombre.as_str());
             self.as_mut().config_cambio();
         }

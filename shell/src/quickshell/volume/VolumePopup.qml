@@ -134,6 +134,11 @@ Item {
     readonly property int activeVol: activeNode && activeNode.audio ? Math.round(activeNode.audio.volume * 100) : 0
     readonly property bool activeMute: activeNode && activeNode.audio ? activeNode.audio.muted : false
 
+    // Vortex: los brillos laten unos segundos al abrir y al cambiar el volumen.
+    property Rato adorno: Rato { visto: window.visible }
+    onActiveVolChanged: adorno.despierta()
+    onActiveMuteChanged: adorno.despierta()
+
     readonly property string activeIcon: {
         if (!activeNode) return "󰓃";
         if (activeTab === "inputs") return "󰍬";
@@ -232,21 +237,10 @@ Item {
                             border.width: window.s(1.5)
                             z: -2
 
-                            property real pulseOp: 0.0
-                            property real pulseSc: 1.0
+                            property real pulseOp: 0.12 + Math.sin(window.adorno.t / 400) * 0.05
+                            property real pulseSc: 1.008 + Math.cos(window.adorno.t / 333) * 0.005
                             opacity: window.activeMute ? 0.0 : pulseOp
                             scale: pulseSc
-
-                            Timer {
-                                interval: 45
-                                running: window.visible && (parent.opacity > 0.01 || !window.activeMute)
-                                repeat: true
-                                onTriggered: {
-                                    var time = Date.now() / 1000;
-                                    parent.pulseOp = 0.12 + Math.sin(time * 2.5) * 0.05;
-                                    parent.pulseSc = 1.008 + Math.cos(time * 3.0) * 0.005;
-                                }
-                            }
                         }
 
                         Rectangle {
@@ -258,12 +252,7 @@ Item {
                             opacity: coreGlass.active ? 0.0 : (window.activeMute ? 0.15 : 0.06)
                             z: -1
                             Behavior on color { ColorAnimation { duration: 250 } }
-
-                            SequentialAnimation on scale {
-                                loops: Animation.Infinite; running: window.visible
-                                NumberAnimation { to: 1.015; duration: 2000; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: 1.0; duration: 2000; easing.type: Easing.InOutSine }
-                            }
+                            scale: 1.0075 - 0.0075 * Math.cos(Math.PI * window.adorno.t / 2000)
                         }
 
                         MultiEffect {
@@ -344,6 +333,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 width: parent.width * 0.85
                                 height: parent.height * 0.4
@@ -375,6 +365,7 @@ Item {
                                 visible: window.activeVol > 0
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: centralCore.width * 0.85
                                     height: centralCore.height * 0.4
                                     x: (centralCore.width - width) / 2
@@ -421,12 +412,14 @@ Item {
                         ColumnLayout {
                             spacing: window.s(2)
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true; elide: Text.ElideRight
                                 font.family: ThemeBackend.fontFamily; font.weight: Font.Black; font.pixelSize: window.s(17)
                                 color: ThemeBackend.text
                                 text: window.activeName
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true; elide: Text.ElideRight
                                 font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(12)
                                 color: ThemeBackend.subtext0
@@ -478,6 +471,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.preferredWidth: window.s(32)
                                 Layout.alignment: Qt.AlignVCenter
                                 font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(11)
@@ -545,8 +539,8 @@ Item {
                             ColumnLayout {
                                 anchors.centerIn: parent
                                 spacing: window.s(8)
-                                Text { Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.iconFont; font.pixelSize: window.s(28); color: ThemeBackend.surface2; text: "󰖁" }
-                                Text { Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(13); color: ThemeBackend.tenue; text: I18n.t("volumepopup.no_active_streams") }
+                                Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.iconFont; font.pixelSize: window.s(28); color: ThemeBackend.surface2; text: "󰖁" }
+                                Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(13); color: ThemeBackend.tenue; text: I18n.t("volumepopup.no_active_streams") }
                             }
                         }
 
@@ -653,6 +647,7 @@ Item {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         visible: delegateRoot.iconoApp === ""
                                         font.family: ThemeBackend.iconFont; font.pixelSize: window.s(18)
                                         color: isActiveNode && !delegateGlass.active ? ThemeBackend.crust : ThemeBackend.text
@@ -669,12 +664,14 @@ Item {
                                         Layout.fillWidth: true
                                         spacing: window.s(2)
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true; elide: Text.ElideRight
                                             font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(13)
                                             color: isActiveNode && !delegateGlass.active ? ThemeBackend.crust : ThemeBackend.text
                                             text: delegateRoot.nodeDesc
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true; elide: Text.ElideRight
                                             font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(10.5)
                                             color: isActiveNode && !delegateGlass.active ? Qt.darker(ThemeBackend.crust, 1.5) : ThemeBackend.subtext0
@@ -730,6 +727,7 @@ Item {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.preferredWidth: window.s(30)
                                         Layout.alignment: Qt.AlignVCenter
                                         font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(11)

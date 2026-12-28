@@ -1,5 +1,39 @@
 {
   "guide": {
+    "reimagined": {
+      "perk_desktops": "Premium Mac and Windows 11 desktops",
+      "perk_apps": "Its own file manager and Settings",
+      "perk_game": "Game mode Pro: FPS, temperature and the last 30 s",
+      "perk_backup": "Automatic backup to a USB stick or another disk",
+      "perk_wallpapers": "Dynamic wallpapers that change with the time of day",
+      "perk_search": "Universal search",
+      "perk_captures": "Screenshots Pro",
+      "perk_fast": "Fast boot and only 500 MB of system",
+      "paste_first": "Paste your key first.",
+      "err_outdated": "Vortexine needs an update to activate licenses: run «vortex actualizar».",
+      "err_revoked": "That key no longer works: it was revoked.",
+      "err_other_pc": "That key is already active on another PC. It can be moved once every 30 days.",
+      "err_network": "Can't reach the server. Check your internet and try again.",
+      "err_install": "The key is good, but it couldn't be installed. Try again in a while.",
+      "err_password": "Your password is needed to install Vortex Reimagined.",
+      "err_old_version": "This version of Vortexine can't activate licenses yet: update it.",
+      "err_save": "The activation couldn't be saved. Try again.",
+      "err_invalid": "That key isn't valid. Check that it is complete and has no extra spaces.",
+      "owned": "You have Vortex Reimagined ✓",
+      "installed_restart": "Installed. Log in again to try it.",
+      "thanks": "Thanks for supporting Vortexine's.",
+      "had_it": "You already had it on this PC: paste your key to install it again.",
+      "tagline": "The premium edition of Vortexine's OS",
+      "one_time": "one-time payment",
+      "and_more": "and more…",
+      "paste_here": "Paste your key here",
+      "installing": "Installing…",
+      "activate": "Activate",
+      "buy": "Buy",
+      "activate_license": "Activate license",
+      "cancel": "Cancel",
+      "not_now": "Not now"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "Loading...",
@@ -213,6 +247,7 @@
       }
     },
     "welcome": {
+      "ayuda": "The Super key (the one with the Windows logo) opens your apps.\nSuper + T: terminal   ·   Super + F1: all shortcuts\nWi-Fi is on the network icon in the bar.\nSomething wrong? Type “vortex reporte” in the terminal and send the file it creates.",
       "by_author": "based on Serpantinum, by @{author}",
       "about": "About",
       "hold_for_tutorial": "Hold for tutorial",
@@ -348,6 +383,12 @@
       "gamma": {
         "title": "Blue light filter",
         "desc": "Toggle warm screen lighting"
+      },
+      "confirm": {
+        "title": "Keep this change?",
+        "desc": "The monitor comes back on its own in {n} s.",
+        "keep": "Keep (Enter)",
+        "revert": "Go back (Esc)"
       },
       "enable": {
         "title": "Enable this monitor",
@@ -1465,6 +1506,8 @@
       "critical_body": "Battery level is at {pct}%. Connect your charger immediately."
     },
     "network": {
+      "portal_title": "This network asks you to sign in",
+      "portal_body": "There will be no internet until you sign in on its page.",
       "gone_title": "The internet is down",
       "gone_body": "You're connected to the network, but there's no internet. I'll let you know when it's back.",
       "back_title": "The internet is back",
@@ -1680,6 +1723,8 @@
       "blocked": "Fingerprint disabled"
     },
     "power": {
+      "updating_title": "Updating the system",
+      "updating": "Updating the system: it will not power off or restart until it finishes.",
       "suspend": "Suspend",
       "reboot": "Reboot",
       "power_off": "Power off"
@@ -1800,6 +1845,18 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "bt_no_empareja": "Could not pair with %1. Put it in pairing mode, bring it closer and try again.",
+      "bt_no_conecta": "Could not connect to %1. Check that it is on and nearby.",
+      "bt_no_desconecta": "Could not disconnect %1.",
+      "bt_bloqueado": "Bluetooth is blocked. Check airplane mode or run “rfkill unblock bluetooth” in a terminal.",
+      "bt_no_cambia": "Could not turn Bluetooth on or off.",
+      "wifi_corta": "The password has at least 8 characters.",
+      "wifi_bloqueado": "Wi-Fi is turned off by a switch or key on this computer. Turn it on there.",
+      "hidden_name": "Network name",
+      "hidden_pass": "Password (empty if open)",
+      "wifi_mala_fondo": "The password for %1 is not correct. Open the network panel to type it again.",
+      "wifi_no_conecta": "Could not connect to %1.",
+      "wifi_no_encuentra": "Network %1 was not found. Check the name, including capitals, and that you are close enough.",
       "wrong_password": "Wrong password",
       "enterprise": "This network needs a username and password. Set it up once with “nmtui” in the terminal, then connect from here.",
       "no_ip": "No IP",
@@ -1823,6 +1880,7 @@
       "forget_connected": "Disconnect?",
       "share_qr": "Share (QR)",
       "scan": "Scan",
+      "hidden": "Hidden network…",
       "sign_in": "Sign in"
     }
   },
@@ -2042,7 +2100,7 @@
     "welcome": "Welcome",
     "tagline": "A desktop shell built for",
     "you": "You",
-    "start_preview": "Start preview"
+    "start_preview": "Get started"
   },
   "syspanel": {
     "user": {
@@ -2658,11 +2716,14 @@
     "select": "Select..."
   },
   "config": {
+    "unsaved_title": "Couldn't save",
+    "unsaved_body": "Check that there is space on the disk. What you did is still on screen, but it may be lost when closing.",
     "save_failed_title": "Your settings couldn't be saved",
     "save_failed_body": "Check that there is space on the disk. The previous ones are still saved.",
     "damaged_title": "Your settings were damaged",
     "damaged_restored": "I recovered the ones from the last time you signed in.",
-    "damaged_default": "There was no copy: the factory settings are back. The damaged file is in settings.json.danado."
+    "damaged_default": "There was no copy: the factory settings are back. The damaged file is in settings.json.danado.",
+    "system_damaged": "A system file is damaged"
   },
   "errors": {
     "missing_vortex": "The vortex command is missing.",
@@ -3171,5 +3232,81 @@
     "afternoon": "Good afternoon",
     "evening": "Good evening",
     "music": "Continue with your music?"
+  },
+  "sistema": {
+    "fps_titulo": "FPS counter",
+    "fps_flatpak": "To see it in Flatpak games, install the MangoHud layer: {cmd}",
+    "fps_steam": "Close and reopen Steam so it shows up in your games (Right Shift + F12 hides it).",
+    "fondos_elegir": "Add wallpapers (videos or images)",
+    "fondos_filtro": "Videos and images",
+    "fondos_todos": "All files",
+    "fondo_error": "Could not add the wallpaper",
+    "fondo_error_c": "{nombre}: check that there is free disk space.",
+    "fondo_ok": "Wallpaper added",
+    "fondo_ok_c": "{nombre} is now your wallpaper and was saved in {carpeta}.",
+    "atajos": "Keyboard shortcuts",
+    "atajos_c": "Super + F1 shows every shortcut. Super on its own (tap and release) opens your apps.",
+    "juego_on": "Game mode on",
+    "juego_on_c": "Effects are off while you play",
+    "juego_off": "Game mode off",
+    "ia_grafica": "AI mode: the graphics card now belongs to {programa}",
+    "ia_grafica_c": "I turned off effects and the animated wallpaper while it works; they come back when it finishes.",
+    "ia_on": "AI mode on",
+    "ia_on_c": "Effects and animated wallpaper are paused while the AI works.",
+    "claude_listo": "Claude is ready",
+    "claude_listo_c": "Press Super+A. Tap Space to talk to it with your microphone.",
+    "windows_no": "I could not find Windows in this PC's boot entries.",
+    "claude_activando": "Turning on Claude",
+    "claude_activando_c": "It is being installed for your user (needs internet)…",
+    "claude_activado": "Claude is on",
+    "claude_activado_c": "Super+A opens it. The first time it asks you to sign in with your Claude account.",
+    "claude_fallo": "Could not turn on Claude",
+    "claude_fallo_c": "Check your internet connection and try again from Settings.",
+    "claude_sesion": "You are already signed in: nothing else to do.",
+    "claude_apagado": "Claude is off",
+    "claude_apagado_c": "Turn it on in Settings → General → Claude. You need a Claude account.",
+    "claude_entrar": "Sign in to Claude",
+    "cambios": "I saved your Vortexine's changes",
+    "cambios_c": "They differed from the official version and clashed with the update. They are in {carpeta}",
+    "ligero": "Light profile applied",
+    "ligero_c": "Your PC has {gb} GB of RAM: with fewer effects it runs smoother. Change it in Settings → Display → Performance.",
+    "mosaico": "Tiled windows",
+    "mosaico_c": "Each window takes its place in the tiling.",
+    "kde": "KDE-style windows",
+    "kde_c": "Floating, with a title bar. Drag them by the bar and they snap to the edges.",
+    "dns": "Ad-free DNS",
+    "dns_c": "Ads and trackers are now blocked system-wide. If a page or a hotel Wi-Fi does not load: «{cmd}».",
+    "act_boton": "Update",
+    "act_fallo": "Last time the system packages could not be updated; «Update» tells you why.",
+    "act_vortex": "There is a new version of Vortexine's.",
+    "act_paquetes": "System packages: {n}.",
+    "act_apps": "Apps: {n}.",
+    "act_toca": "Press «Update» or run: {cmd}",
+    "act_titulo": "Updates available",
+    "act_ventana": "Update Vortexine's",
+    "reim_invalida": "The key you pasted during installation is not valid. Check it and paste it here.",
+    "reim_anulada": "The key you pasted during installation was revoked.",
+    "reim_otra_pc": "Your key is already active on another PC. It can be moved once every 30 days.",
+    "reim_sin_red": "There was no connection to the server during installation. Paste your key here to activate it.",
+    "reim_pega": "Paste your key in the Vortex Reimagined card to activate it.",
+    "reim_fallo": "It could not be activated during installation. Paste your key here to try again.",
+    "captura": "Screenshot",
+    "captura_no": "Could not take the screenshot",
+    "captura_ventana": "Window screenshot",
+    "captura_ventana_no": "There is no active window",
+    "captura_ok": "Screenshot copied",
+    "captura_ok_c": "Paste it with Ctrl+V. It was also saved in {carpeta}.",
+    "captura_sin": "Screenshot copied, but not saved",
+    "captura_sin_c": "Paste it with Ctrl+V. Could not write to {carpeta}: check that there is free disk space.",
+    "terminal": "The terminal could not open",
+    "terminal_disco": "The disk or USB drive is returning read errors. If you are trying from the USB, write it again or use another one. ({error})",
+    "terminal_nada": "kitty closed without saying why.",
+    "ocr_titulo": "Copy text from the screen",
+    "ocr_falta": "tesseract is missing. Install it with: {cmd}",
+    "ocr_corto": "Copy text",
+    "ocr_captura": "Could not capture the area",
+    "ocr_nada": "I found no text in that area. Try a larger area or clearer lettering.",
+    "ocr_ok": "Text copied",
+    "ocr_acentos": "To read accents and ñ well: {cmd}"
   }
 }

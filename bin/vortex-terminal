@@ -12,6 +12,30 @@ PRONTO="${VORTEX_TERMINAL_PRONTO:-10}"
 errores="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/vortex-terminal.XXXXXX")" || exec kitty "$@"
 trap 'rm -f "$errores"' EXIT
 
+# Textos de ventanas y avisos en el idioma de Ajustes o, sin él, del sistema (C y sin idioma: español).
+# txt CLAVE "en español" [nombre=valor…]. Sin el shell instalado o sin la clave, sale el español.
+txt() {
+  local clave="$1" texto="$2" idioma dir nuevo="" par
+  shift 2
+  dir="${SERPANTINUM_DIR:-/usr/share/serpantinum/src}/assets/languages"
+  [[ -d "$dir" ]] || dir="${VORTEX_DIR:-}/shell/src/assets/languages"
+  idioma="$(jq -r '.general.language // empty' "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json" 2>/dev/null)" || idioma=""
+  [[ -n "$idioma" ]] || idioma="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+  case "$idioma" in
+    "" | C | C.* | POSIX) idioma=es ;;
+    zh_TW* | zh_HK* | zh_MO* | zh_tw) idioma=zh_tw ;;
+    uk*) idioma=ua ;;
+    *) idioma="${idioma%%[_.@]*}"; idioma="${idioma,,}" ;;
+  esac
+  if [[ "$idioma" != es ]]; then
+    [[ -f "$dir/$idioma.json" ]] || idioma=en
+    nuevo="$(jq -r --arg k "$clave" '.sistema[$k] // empty | strings' "$dir/$idioma.json" 2>/dev/null)" || nuevo=""
+    [[ -z "$nuevo" ]] || texto="$nuevo"
+  fi
+  for par; do texto="${texto//"{${par%%=*}}"/"${par#*=}"}"; done
+  printf '%s' "$texto"
+}
+
 # 0 si abrió. kitty termina con 1 si no pudo; con 0, la cerraron.
 abrir() {
   local antes=$SECONDS codigo
@@ -24,10 +48,11 @@ abrir env LIBGL_ALWAYS_SOFTWARE=1 kitty "$@" && exit 0
 
 lectura="$({ dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null; } | grep -iE 'SQUASHFS error|I/O error|critical medium error' | tail -n 1)"
 if [[ -n "$lectura" ]]; then
-  razon="El disco o la memoria USB da errores al leer. Si estás probando desde la USB, grábala otra vez o usa otra. ($lectura)"
+  razon="$(txt terminal_disco "El disco o la memoria USB da errores al leer. Si estás probando desde la USB, grábala otra vez o usa otra. ({error})" error="$lectura")"
 else
   razon="$(grep -v '^[[:space:]]*$' "$errores" | tail -n 2 | cut -c1-300)"
 fi
-notify-send -u critical -a "Vortexine's OS" "La terminal no pudo abrir" "${razon:-kitty se cerró sin decir por qué.}" 2>/dev/null
-echo "vortex-terminal: ${razon:-kitty se cerró sin decir por qué.}" >&2
+[[ -n "$razon" ]] || razon="$(txt terminal_nada "kitty se cerró sin decir por qué.")"
+notify-send -u critical -a "Vortexine's OS" "$(txt terminal "La terminal no pudo abrir")" "$razon" 2>/dev/null
+echo "vortex-terminal: $razon" >&2
 exit 1

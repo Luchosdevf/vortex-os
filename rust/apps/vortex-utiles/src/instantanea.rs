@@ -353,6 +353,7 @@ fn desmontar_despues(
         return Err("btrfs no pudo cambiar el sistema; no se tocó nada".into());
     }
     let entradas = boot.join("loader/entries");
+    let mut viejas = Vec::new();
     if let Ok(es) = fs::read_dir(&entradas) {
         for e in es.flatten() {
             let p = e.path();
@@ -368,20 +369,79 @@ fn desmontar_despues(
             if let Some(v) = version
                 && !modulos.join(&v).is_dir()
             {
-                let _ = fs::remove_file(&p);
+                viejas.push(p);
             }
         }
     }
     desmontar();
-    // El kernel de antes vuelve a su lugar (el sistema de antes espera ese).
+    devolver_kernel(boot, carpeta, origen, &viejas)
+}
+
+/// ¿La entrada nombra un kernel y todos sus archivos están en la partición de arranque?
+fn entrada_completa(boot: &Path, entrada: &Path) -> bool {
+    let Ok(t) = fs::read_to_string(entrada) else {
+        return false;
+    };
+    let archivos: Vec<(String, String)> = leer_entrada(&t)
+        .into_iter()
+        .filter(|(k, _)| k == "linux" || k == "initrd")
+        .collect();
+    archivos.iter().any(|(k, _)| k == "linux")
+        && archivos.iter().all(|(_, v)| {
+            boot.join(v.trim_start_matches('/'))
+                .metadata()
+                .is_ok_and(|m| m.len() > 0)
+        })
+}
+
+/// Copia al lado, al disco y de un cambio de nombre. Si no caben los dos, encima: la entrada del snapshot sigue
+/// ahí hasta que todo salió bien.
+fn copiar_al_disco(de: &Path, a: &Path) -> std::io::Result<()> {
+    let mut tmp = a.as_os_str().to_os_string();
+    tmp.push(".vortex");
+    let tmp = PathBuf::from(tmp);
+    let al_lado = fs::copy(de, &tmp)
+        .and_then(|_| fs::File::open(&tmp)?.sync_all())
+        .and_then(|()| fs::rename(&tmp, a));
+    if al_lado.is_ok() {
+        return Ok(());
+    }
+    let _ = fs::remove_file(&tmp);
+    fs::copy(de, a)?;
+    fs::File::open(a)?.sync_all()
+}
+
+/// El kernel de antes vuelve a su lugar y se quitan las entradas que ya no sirven (`viejas`) y la del snapshot,
+/// solo si queda otra con todo lo suyo: con kernel-install la de antes ya no existe y se quitaban todas.
+pub fn devolver_kernel(boot: &Path, carpeta: &Path, origen: &str, viejas: &[PathBuf]) -> Result<(), String> {
     for l in origen.lines().filter(|l| !l.starts_with("subvol\t")) {
         if let Some((base, ruta)) = l.split_once('\t') {
             let ruta = Path::new(ruta);
             if let Some(d) = ruta.parent() {
                 let _ = fs::create_dir_all(d);
             }
-            fs::copy(carpeta.join(base), ruta).map_err(|e| format!("no pude regresar el kernel: {e}"))?;
+            copiar_al_disco(&carpeta.join(base), ruta)
+                .map_err(|e| format!("no pude regresar el kernel: {e}"))?;
         }
+    }
+    let entradas = boot.join("loader/entries");
+    let queda_otra = fs::read_dir(&entradas).is_ok_and(|es| {
+        es.flatten().map(|e| e.path()).any(|p| {
+            p.extension().is_some_and(|x| x == "conf")
+                && p.file_name().is_none_or(|n| n != ENTRADA)
+                && !viejas.contains(&p)
+                && entrada_completa(boot, &p)
+        })
+    });
+    if !queda_otra {
+        return Err(
+            "el sistema de antes quedó puesto, pero no hay otra entrada de arranque completa: dejo la de «antes de \
+             actualizar»; elígela al prender y avisa con «vortex reporte»"
+                .into(),
+        );
+    }
+    for p in viejas {
+        let _ = fs::remove_file(p);
     }
     let _ = fs::remove_file(entradas.join(ENTRADA));
     let _ = fs::remove_dir_all(carpeta);

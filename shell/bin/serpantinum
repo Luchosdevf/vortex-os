@@ -75,7 +75,7 @@ if [ -z "$current_lang_setting" ]; then
     env_lang_short="${env_lang:0:2}"
     current_general="$(get_setting "general" '{}')"
     new_general="$(printf '%s' "$current_general" | jq -c --arg lang "$env_lang_short" '. + {language: $lang}')"
-    set_setting "general" "$new_general"
+    set_setting "general" "$new_general" || true
 fi
 
 show_help() {
@@ -172,21 +172,18 @@ show_ipc_help() {
 }
 
 ensure_daemon() {
-    local pid=""
-    if [ -f "/tmp/serpantinumd.pid" ]; then
-        pid="$(cat "/tmp/serpantinumd.pid" 2>/dev/null)"
-    fi
+    local pid
+    pid="$(serpantinumd_pid)"
 
     if [ -z "$pid" ] || ! is_alive "$pid"; then
-        rm -f "/tmp/serpantinumd.pid" 2>/dev/null
-        rm -f "/tmp/serpantinumd.lock" 2>/dev/null
+        rm -f "$SERPANTINUMD_PID" "$SERPANTINUMD_LOCK" 2>/dev/null
 
         [ "$VERBOSE" = true ] && echo "$(t "cli.starting_daemon")"
         "$BIN_DIR/serpantinumd" start > /dev/null 2>&1 &
 
         local count=0
         while [ "$count" -lt 15 ]; do
-            if [ -f "/tmp/serpantinumd.pid" ] && is_alive "$(cat "/tmp/serpantinumd.pid" 2>/dev/null)"; then
+            if is_alive "$(serpantinumd_pid)"; then
                 break
             fi
             sleep 0.1
@@ -224,10 +221,8 @@ if [ $# -eq 0 ]; then
 fi
 
 stop_daemon() {
-    local pid=""
-    if [ -f "/tmp/serpantinumd.pid" ]; then
-        pid="$(cat "/tmp/serpantinumd.pid" 2>/dev/null)"
-    fi
+    local pid
+    pid="$(serpantinumd_pid)"
 
     if [ -n "$pid" ] && is_alive "$pid"; then
         terminate_and_wait "$pid" 3
@@ -247,8 +242,7 @@ stop_daemon() {
     command -v serpantinum-core >/dev/null 2>&1 && serpantinum-core quit >/dev/null 2>&1
     command -v serpantinum-audio >/dev/null 2>&1 && serpantinum-audio ctl quit >/dev/null 2>&1
 
-    rm -f "/tmp/serpantinumd.pid" 2>/dev/null
-    rm -f "/tmp/serpantinumd.lock" 2>/dev/null
+    rm -f "$SERPANTINUMD_PID" "$SERPANTINUMD_LOCK" /tmp/serpantinumd.pid /tmp/serpantinumd.lock 2>/dev/null
 }
 
 cli_usage() {

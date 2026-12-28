@@ -9,6 +9,7 @@ import Quickshell.Networking
 import "../../../reusables"
 import "../../../"
 import "../../"
+import "../../../reusables/Texto.js" as Texto
 
 BarFaceBase {
     id: root
@@ -58,7 +59,7 @@ BarFaceBase {
     property string wifiStatus: isPreview ? "Enabled" : "Off"
     property string wifiIcon: isPreview ? "󰤨" : "󰤮"
     property string wifiSsid: isPreview ? "Home-WiFi" : ""
-    property bool isWifiOn: isPreview ? true : Networking.wifiEnabled
+    property bool isWifiOn: isPreview ? true : Networking.wifiEnabled && Networking.wifiHardwareEnabled
     property bool showEthernet: !isPreview && (ethStatus === "Connected" || (isDesktop && !isWifiOn))
     property bool showLayout: (!barWindow || isPreview) ? true : ((!module || module.moduleActive) && barWindow.isStartupReady && barWindow.isDataReady)
     readonly property var wifiPill: pillLoader.item
@@ -128,7 +129,7 @@ BarFaceBase {
     function updateNetworkData() {
         findDevices();
 
-        let isWifiEnabled = Networking.wifiEnabled;
+        let isWifiEnabled = Networking.wifiEnabled && Networking.wifiHardwareEnabled;
         wifiStatus = isWifiEnabled ? "Enabled" : "Off";
 
         if (ethDevice) {
@@ -180,6 +181,7 @@ BarFaceBase {
             target: Networking
             ignoreUnknownSignals: true
             function onWifiEnabledChanged() { root.updateNetworkData(); }
+            function onWifiHardwareEnabledChanged() { root.updateNetworkData(); }
             function onDevicesChanged() {
                 root.findDevices();
                 root.updateNetworkData();
@@ -279,7 +281,7 @@ BarFaceBase {
         let t = I18n.t(key);
         return t === key ? status : t;
     }
-    property string effectiveName: root.showEthernet ? root.ethStatusText(root.ethStatus) : ((root.isWifiOn ? (root.wifiSsid !== "" ? root.wifiSsid : I18n.t("bar.on", "On")) : I18n.t("bar.off", "Off")))
+    property string effectiveName: root.showEthernet ? root.ethStatusText(root.ethStatus) : ((root.isWifiOn ? (root.wifiSsid !== "" ? Texto.unaLinea(root.wifiSsid) : I18n.t("bar.on", "On")) : I18n.t("bar.off", "Off")))
     readonly property bool isActive: root.showEthernet ? (root.ethStatus === "Connected") : root.isWifiOn
 
     readonly property real pillLength: pillLoader.item ? (isVertical ? pillLoader.item.height : pillLoader.item.width) : 0
@@ -342,6 +344,7 @@ BarFaceBase {
             height: root.isVertical ? textIcon.implicitHeight : width
 
             Text {
+                textFormat: Text.PlainText
                 id: textIcon
                 anchors.centerIn: parent
                 text: root.effectiveIcon
@@ -355,6 +358,7 @@ BarFaceBase {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: root.showName
             text: root.isVertical ? (root.effectiveName.length > 6 ? (root.effectiveName.substring(0, 5) + "…") : root.effectiveName) : root.effectiveName
             font.family: ThemeBackend.fontFamily

@@ -83,3 +83,43 @@ fn ventana() {
         .collect();
     assert!(ruidos.is_empty(), "{ruidos:?}");
 }
+
+/// Con un `systemctl` que falla, «Servicios» sabe que no pudo leer (no es que no haya ninguno).
+#[test]
+fn servicios_cuando_systemctl_falla() {
+    use std::os::unix::fs::PermissionsExt;
+    let t = vortex_core::carpeta_de_prueba("tm-sin-systemctl");
+    let falso = t.join("systemctl");
+    fs::write(&falso, "#!/bin/sh\necho 'Failed to connect to bus' >&2\nexit 1\n").unwrap();
+    fs::set_permissions(&falso, fs::Permissions::from_mode(0o755)).unwrap();
+    // Un «sleep» propio: es lo único que el guion de prueba puede finalizar.
+    let mut hijo = Command::new("/usr/bin/sleep").arg("60").spawn().unwrap();
+    let r = Command::new(env!("CARGO_BIN_EXE_vortex-task-manager-rs"))
+        .env("PATH", format!("{}:/usr/bin:/bin", t.display()))
+        .env("QT_QPA_PLATFORM", "offscreen")
+        .env("QT_QUICK_BACKEND", "software")
+        .env_remove("WAYLAND_DISPLAY")
+        .env_remove("DISPLAY")
+        .env_remove("HYPRLAND_INSTANCE_SIGNATURE")
+        .env("VORTEX_TASK_MANAGER_PRUEBA", "1")
+        .env("VORTEX_TASK_MANAGER_PRUEBA_NOMBRE", "vtm-no-hay-ninguno")
+        .env("VORTEX_TASK_MANAGER_PRUEBA_PID", hijo.id().to_string())
+        .env("XDG_CONFIG_HOME", &t)
+        .env("XDG_CACHE_HOME", &t)
+        .env("XDG_STATE_HOME", &t)
+        .env("TMPDIR", &t)
+        .env("VORTEX_TASK_MANAGER_COLORES", t.join("no-hay.json"))
+        .output()
+        .unwrap();
+    let _ = hijo.kill();
+    let _ = hijo.wait();
+    let salida = String::from_utf8_lossy(&r.stdout);
+    let error = String::from_utf8_lossy(&r.stderr);
+    let linea = salida
+        .lines()
+        .find_map(|l| l.strip_prefix("DATOS"))
+        .unwrap_or_else(|| panic!("{salida}\n{error}"));
+    let d: serde_json::Value = serde_json::from_str(linea).unwrap();
+    assert_eq!(d["errores"], serde_json::json!([]));
+    assert_eq!(d["serviciosFallo"], serde_json::json!([true, true]), "{d}");
+}

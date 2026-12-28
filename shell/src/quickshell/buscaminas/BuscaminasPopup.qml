@@ -200,6 +200,8 @@ Item {
 
     FileView {
         id: recordsArchivo
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         path: Caching.getStateDir("buscaminas") + "/records.json"
         onLoaded: {
@@ -207,6 +209,8 @@ Item {
                 let d = JSON.parse(text());
                 window.records = (d && typeof d === "object") ? d : {};
             } catch (e) {
+                // Un archivo dañado no se pisa sin dejar copia.
+                Quickshell.execDetached(["cp", "-n", "--", String(path), path + ".danado"]);
                 window.records = {};
             }
         }
@@ -214,8 +218,29 @@ Item {
 
     // --- teclado ----------------------------------------------------------------------------------
 
+    // Sin ratón: las flechas mueven la casilla marcada, Enter la abre y el espacio le pone bandera.
+    property bool conTeclado: false
+    function moverMarca(dx, dy) {
+        if (!tab) return;
+        conTeclado = true;
+        if (bajoMouse < 0) {
+            bajoMouse = Math.floor(tab.h / 2) * tab.w + Math.floor(tab.w / 2);
+            return;
+        }
+        let x = Math.max(0, Math.min(tab.w - 1, bajoMouse % tab.w + dx));
+        let y = Math.max(0, Math.min(tab.h - 1, Math.floor(bajoMouse / tab.w) + dy));
+        bajoMouse = y * tab.w + x;
+    }
+
     Keys.onPressed: (event) => {
-        if (event.key === Qt.Key_R || event.key === Qt.Key_F2) {
+        const flechas = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] };
+        if (flechas[event.key]) {
+            moverMarca(flechas[event.key][0], flechas[event.key][1]);
+            event.accepted = true;
+        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && bajoMouse >= 0) {
+            if (!event.isAutoRepeat) clicIzq(bajoMouse);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_R || event.key === Qt.Key_F2) {
             nuevo();
             event.accepted = true;
         } else if (event.key === Qt.Key_Space) {
@@ -307,6 +332,7 @@ Item {
         border.color: acento
         Behavior on color { ColorAnimation { duration: 120 } }
         Text {
+            textFormat: Text.PlainText
             id: textoChip
             anchors.centerIn: parent
             text: chip.texto
@@ -315,6 +341,7 @@ Item {
             font.weight: Font.Bold
             color: chip.activo ? chip.acento : ThemeBackend.text
         }
+        FocoTeclado { onActiveFocusChanged: window.ayuda = activeFocus ? chip.descripcion : ""; onActivado: chip.pulsado() }
         MouseArea {
             id: zonaChip
             anchors.fill: parent
@@ -331,6 +358,7 @@ Item {
         property color tinta: ThemeBackend.text
         spacing: 0
         Text {
+            textFormat: Text.PlainText
             text: parent.titulo
             font.family: ThemeBackend.fontFamily
             font.pixelSize: window.s(10)
@@ -338,6 +366,7 @@ Item {
             color: ThemeBackend.subtext0
         }
         Text {
+            textFormat: Text.PlainText
             text: parent.valor
             font.family: ThemeBackend.fontFamily
             font.pixelSize: window.s(20)
@@ -399,6 +428,7 @@ Item {
                     radius: width / 2
                     color: Qt.alpha(window.termino && window.tab.perdio ? ThemeBackend.red : ThemeBackend.mauve, 0.2)
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: window.bomba
                         font.family: ThemeBackend.iconFont
@@ -411,6 +441,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("title", "Tryhard Minesweeper")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(22)
@@ -418,6 +449,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: window.ayuda !== "" ? window.ayuda : window.t("intro", "The first click is always safe. After that, it's on you.")
@@ -451,6 +483,7 @@ Item {
                 spacing: window.s(8)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: window.t("modifiers", "Modifiers:")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(13)
@@ -575,6 +608,8 @@ Item {
                             y: Math.floor(index / window.tab.w) * area.celda
                             width: area.celda - Math.max(1, Math.round(area.celda * 0.08))
                             height: width
+                            border.width: window.conTeclado && encima ? 2 : 0
+                            border.color: ThemeBackend.text
                             radius: Math.max(2, area.celda * 0.16)
                             color: {
                                 if (exploto) return window.colorMina;
@@ -584,6 +619,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 readonly property bool esIcono: casilla.est === Minas.BANDERA || (casilla.mina && (casilla.est === Minas.ABIERTA || casilla.perdio))
                                 text: {
@@ -607,6 +643,7 @@ Item {
 
                             // Bandera mal puesta, al final
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 visible: casilla.perdio && casilla.est === Minas.BANDERA && !casilla.mina
                                 text: "✕"
@@ -616,6 +653,12 @@ Item {
                                 color: window.colorMina
                             }
                         }
+                    }
+
+                    // Parada de Tab del tablero: las teclas las atiende el panel.
+                    FocoTeclado {
+                        usaEnter: false
+                        onActiveFocusChanged: if (activeFocus) window.moverMarca(0, 0)
                     }
 
                     MouseArea {
@@ -631,7 +674,7 @@ Item {
                             return y * window.tab.w + x;
                         }
 
-                        onPositionChanged: (mouse) => window.bajoMouse = casillaEn(mouse.x, mouse.y)
+                        onPositionChanged: (mouse) => { window.conTeclado = false; window.bajoMouse = casillaEn(mouse.x, mouse.y); }
                         onExited: window.bajoMouse = -1
                         onPressed: (mouse) => {
                             window.forceActiveFocus();
@@ -651,6 +694,7 @@ Item {
                 spacing: window.s(12)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: {
                         if (window.aviso !== "") return window.aviso;
                         if (window.termino && window.tab.gano)
@@ -670,12 +714,13 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignRight
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    text: window.t("controls", "Left: open · Right: flag · Click a number or middle: chord · Space: flag/chord · R: new · 1-4: difficulty")
+                    text: window.t("controls", "Left: open · Right: flag · Click a number or middle: chord · Space: flag/chord · R: new · 1-4: difficulty") + "  ·  ←↑↓→ Enter"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: window.s(11)
                     color: ThemeBackend.tenue

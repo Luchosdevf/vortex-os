@@ -97,6 +97,7 @@ Item {
         spacing: popup.s(10)
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             visible: barra.aviso !== ""
             text: barra.aviso

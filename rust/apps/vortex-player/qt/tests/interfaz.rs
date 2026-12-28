@@ -77,12 +77,17 @@ fn ventana() {
     .unwrap();
     std::fs::set_permissions(&eq, std::fs::Permissions::from_mode(0o755)).unwrap();
 
+    // Uno fuera de la carpeta de música, para «Agregar archivos».
+    let extra = d.join("suelta.wav");
+    std::fs::copy(disco.join("b.wav"), &extra).unwrap();
+
     let mut ventana = Command::new(env!("CARGO_BIN_EXE_vortex-player-rs"))
         .env_remove("WAYLAND_DISPLAY")
         .env_remove("DISPLAY")
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .env("QT_QPA_PLATFORM", "offscreen")
         .env("VORTEX_PLAYER_PRUEBA", "1")
+        .env("VORTEX_PLAYER_PRUEBA_EXTRA", &extra)
         .env("VORTEX_PLAYER_AO", "null")
         .env("VORTEX_PLAYER_SIN_RED", "1")
         .env("VORTEX_PLAYER_MEDIDA", "0")
@@ -128,6 +133,16 @@ fn ventana() {
     eprintln!("pico de memoria (VmHWM): {}", d["vmhwm"]);
     assert_eq!(d["errores"], json!([]), "{d}");
     assert_eq!(d["escaneo"], true, "{d}");
+    assert_eq!(d["despertador_qml"]["activo"], true, "{d}");
+    assert_eq!(d["despertador_qml"]["hora"], "07:31", "{d}");
+    assert_eq!(d["agregado_qml"], true, "{d}");
+    for b in d["borrar_playlist"].as_array().unwrap() {
+        let n = |i: usize| b[i].as_f64().unwrap_or(0.0);
+        assert!(
+            b[0] == true && n(1) <= n(3) && n(2) <= n(4),
+            "«Borrar playlist» cortado: {b}"
+        );
+    }
     assert_eq!(d["totales"]["cuantas"], 3);
     assert_eq!(d["totales"]["hires"], 1);
     assert!(d["totales"]["duracion"].as_f64().unwrap() > 0.0);

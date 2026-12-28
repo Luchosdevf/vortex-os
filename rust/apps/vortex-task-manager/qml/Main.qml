@@ -57,13 +57,14 @@ ApplicationWindow {
             spacing: 12
             Icono { Layout.preferredWidth: 19; Layout.preferredHeight: 19; nombre: nav.icono; color: nav.elegido ? Tema.azul : Tema.suave }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: nav.texto
                 color: nav.elegido ? Tema.texto : Tema.suave
                 font.pixelSize: 14
                 font.weight: nav.elegido ? Font.DemiBold : Font.Normal
             }
-            Text { text: nav.atajo; color: Tema.tenue; font.pixelSize: 11; opacity: zonaNav.containsMouse ? 1 : 0 }
+            Text { textFormat: Text.PlainText; text: nav.atajo; color: Tema.tenue; font.pixelSize: 11; opacity: zonaNav.containsMouse ? 1 : 0 }
         }
         MouseArea { id: zonaNav; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nav.pulsado() }
     }
@@ -79,8 +80,8 @@ ApplicationWindow {
         spacing: 6
         RowLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: med.texto; color: Tema.suave; font.pixelSize: 12 }
-            Text { text: med.valor; color: Tema.texto; font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: med.texto; color: Tema.suave; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; text: med.valor; color: Tema.texto; font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -118,8 +119,8 @@ ApplicationWindow {
                     Image { source: "logo.svg"; sourceSize.width: 64; sourceSize.height: 64; Layout.preferredWidth: 34; Layout.preferredHeight: 34 }
                     ColumnLayout {
                         spacing: 0
-                        Text { text: "Vortexine"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; font.capitalization: Font.AllUppercase }
-                        Text { text: "Task Manager"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
+                        Text { textFormat: Text.PlainText; text: "Vortexine"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; font.capitalization: Font.AllUppercase }
+                        Text { textFormat: Text.PlainText; text: "Task Manager"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
                     }
                 }
                 Navegar { texto: "Procesos"; icono: "procesos"; atajo: "Ctrl+1"; elegido: ventana.pagina === "procesos"; onPulsado: ventana.pagina = "procesos" }
@@ -164,6 +165,7 @@ ApplicationWindow {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: (ventana.rend.cpu ? ventana.rend.cpu.procesos : 0) + " procesos · encendida hace "
                                   + Fmt.tiempo(ventana.rend.cpu ? ventana.rend.cpu.encendido : 0)
@@ -210,6 +212,7 @@ ApplicationWindow {
             spacing: 10
             Icono { width: 18; height: 18; nombre: "alerta"; color: Tema.peligro; anchors.verticalCenter: parent.verticalCenter }
             Text {
+                textFormat: Text.PlainText
                 id: textoAviso
                 width: Math.min(implicitWidth, 480)
                 text: aviso.texto

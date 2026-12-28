@@ -205,6 +205,7 @@ const UMU_FALSO: &str = r#"#!/bin/sh
 d=$(dirname "$0")
 printf '%s\n' "$@" > "$d/umu-args"
 env | grep -E '^(WINEPREFIX|PROTONPATH|GAMEID|STORE|VORTEX_RUNNER_ID)=' | sort > "$d/umu-env"
+env | grep -E '^MALLOC_' | sort > "$d/umu-malloc"
 pwd > "$d/umu-pwd"
 if [ -f "$d/instala" ]; then
   src=$(cat "$d/instala")
@@ -797,6 +798,25 @@ fn corriendo_y_detener() {
     assert!(!correr::corriendo(&e));
 }
 
+/// Un programa a media `execve` (umu y Proton encadenan muchas) sigue contando como abierto: en ese instante
+/// su /proc/PID/environ sale vacío, y «detener» lo daba por cerrado sin haberlo cerrado.
+#[test]
+fn corriendo_mientras_se_cambia_de_programa() {
+    let casa = Casa::new("correr-exec");
+    let e = casa.bib.agregar(&casa.juego, None, None).unwrap();
+    let guion = casa.t.join("vueltas");
+    fs::write(&guion, "exec sh \"$0\"\n").unwrap();
+    let mut hijo = std::process::Command::new("sh")
+        .arg(&guion)
+        .env("WINEPREFIX", &e.prefijo)
+        .spawn()
+        .unwrap();
+    let fallos = (0..1500).filter(|_| !correr::corriendo(&e)).count();
+    let _ = hijo.kill();
+    let _ = hijo.wait();
+    assert_eq!(fallos, 0, "veces que lo dio por cerrado, de 1500");
+}
+
 #[test]
 fn correr_y_esperar_suma_tiempo() {
     let casa = Casa::new("correr-esperar");
@@ -1188,4 +1208,72 @@ fn correr_desde_un_acceso() {
     assert_eq!(vortex_runner::estado::correr_programa(&casa.ctx, &e.id), 0);
     assert!(casa.bib.por_id(&e.id).unwrap().ultima_vez > 0);
     assert_eq!(vortex_runner::estado::correr_programa(&casa.ctx, "no-hay"), 1);
+}
+
+#[test]
+fn el_juego_no_hereda_el_ahorro_de_memoria_de_la_app() {
+    let casa = Casa::new("malloc");
+    let e = casa.bib.agregar(&casa.juego, None, None).unwrap();
+    let correr = |vars: &[(&str, &str)]| {
+        let estado = std::process::Command::new(env!("CARGO_BIN_EXE_vortex-runner-motor"))
+            .args(["--correr", &e.id])
+            .env("VORTEX_RUNNER_HOME", &casa.t)
+            .env("VORTEX_RUNNER_UMU", casa.t.join("umu-run"))
+            .env("VORTEX_RUNNER_PROTONES", casa.t.join("protones"))
+            .envs(vars.iter().copied())
+            .status()
+            .unwrap();
+        assert!(estado.success(), "{estado:?}");
+        fs::read_to_string(casa.t.join("umu-malloc")).unwrap()
+    };
+    // Lo que exporta el script «vortex-runner»: no llega al juego.
+    assert_eq!(
+        correr(&[("MALLOC_ARENA_MAX", "2"), ("MALLOC_TRIM_THRESHOLD_", "131072")]),
+        ""
+    );
+    // Lo que puso la persona por su cuenta, sí.
+    assert_eq!(
+        correr(&[("MALLOC_ARENA_MAX", "8"), ("MALLOC_TRIM_THRESHOLD_", "131072")]),
+        "MALLOC_ARENA_MAX=8\n"
+    );
+}
+
+#[test]
+fn instalar_motor_dice_la_causa() {
+    let mut casa = Casa::new("correr-causa");
+    fs::remove_dir_all(casa.t.join("protones/proton-cachyos-slr")).unwrap();
+    let pk = casa.t.join("pkexec");
+    casa.ctx.pkexec = pk.to_string_lossy().into_owned();
+    let fin = "error: failed to commit transaction\nErrors occurred, no packages were upgraded.";
+    let casos = [
+        (
+            "error: failed retrieving file 'core.db' from x : Could not resolve host: x",
+            "internet",
+        ),
+        (
+            "error: failed to init transaction (unable to lock database)",
+            "otra instalación",
+        ),
+        (
+            "error: Partition / too full: 9 blocks needed, 1 blocks free",
+            "espacio",
+        ),
+        (
+            "error: failed retrieving file 'a.zst' from x : The requested URL returned error: 404",
+            "vieja",
+        ),
+        ("error: target not found: proton-cachyos-slr", "vieja"),
+        ("error: algo raro: firma inválida", "firma inválida"),
+    ];
+    for (salida, esperado) in casos {
+        fs::write(
+            &pk,
+            format!("#!/bin/sh\ncat >&2 <<'F'\n{salida}\n{fin}\nF\nexit 1\n"),
+        )
+        .unwrap();
+        fs::set_permissions(&pk, fs::Permissions::from_mode(0o755)).unwrap();
+        let r = correr::instalar_motor(&casa.ctx).unwrap();
+        assert_eq!(r.codigo, 1);
+        assert!(r.detalle.contains(esperado), "{salida} -> {}", r.detalle);
+    }
 }

@@ -5,7 +5,9 @@ source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/config.sh"
 lat="$1"
 lon="$2"
 
-if [[ -z "$lat" || -z "$lon" ]]; then
+# Con «19,43» o texto, jq fallaba y se guardaba «general» vacío: se perdían tus ajustes.
+if ! [[ "$lat" =~ ^-?[0-9]+(\.[0-9]+)?$ && "$lon" =~ ^-?[0-9]+(\.[0-9]+)?$ ]]; then
+    echo "uso: serpantinum location_manual LATITUD LONGITUD (con punto decimal, p. ej. 19.43 -99.13)" >&2
     exit 1
 fi
 
@@ -42,6 +44,6 @@ json="$(jq -n \
     }')"
 
 gen="$(get_setting "general" '{}')"
-updated="$(echo "$gen" | jq --argjson loc "$json" '.location = $loc')"
-set_setting "general" "$updated"
+updated="$(echo "$gen" | jq --argjson loc "$json" 'if type == "object" then . else {} end | .location = $loc')"
+set_setting "general" "$updated" || exit 1
 "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/weather.sh" --getdata >/dev/null 2>&1 &

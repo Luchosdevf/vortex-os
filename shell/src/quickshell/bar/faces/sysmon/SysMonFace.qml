@@ -183,6 +183,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: circleRoot.showText ? circleRoot.textVal : circleRoot.icon
             font.pixelSize: Math.round(circleRoot.showText

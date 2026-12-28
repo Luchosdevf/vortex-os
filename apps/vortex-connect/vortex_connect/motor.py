@@ -151,12 +151,26 @@ class Connect:
     def conectar(self, ssid: str, cancelar: threading.Event | None = None) -> Estado:
         """Entra a esa red y la protege. Lanza ErrorRed si no se puede entrar."""
         cancelar = cancelar or threading.Event()
+        pausada = None
         if self.ajustes.condiciones and self.warp.conectado():
+            pausada = self.warp.modo()
             self.avisar("Pausando la protección para entrar…")   # un túnel prendido no deja ver el portal
             self.warp.apagar()
         self.avisar(f"Entrando a «{ssid}»…")
-        self.redes.conectar(ssid)
+        try:
+            self.redes.conectar(ssid)
+        except ErrorRed:
+            if pausada is not None:
+                self._reponer_proteccion(pausada)
+            raise
         return self.asegurar(cancelar)
+
+    def _reponer_proteccion(self, modo: str) -> None:
+        """No se entró a la red nueva: la protección que estaba puesta vuelve a quedar como estaba."""
+        if self.warp.activar_solo_dns() if modo == "dns" else self.warp.activar_cifrado():
+            self.warp.blindar_dns()
+        else:
+            self.avisar("La protección no volvió a encenderse. Actívala de nuevo.")
 
     def asegurar(self, cancelar: threading.Event | None = None) -> Estado:
         """Ya dentro de una red: pasa el portal si lo hay y luego protege."""

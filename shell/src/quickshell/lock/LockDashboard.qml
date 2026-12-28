@@ -10,7 +10,7 @@ Item {
     required property var screenRoot
     readonly property var passwordInput: panelView.passwordInput ? panelView.passwordInput : (fallbackPassword.item ? fallbackPassword.item.input : null)
 
-    readonly property real fit: Math.min(width / LockLayoutStore.refW, height / LockLayoutStore.refH)
+    readonly property real fit: Math.min(width / Math.max(LockLayoutStore.refW, LockLayoutStore.panelW + 32), height / Math.max(LockLayoutStore.refH, LockLayoutStore.panelH + 32))
     readonly property real coreWidth: Math.min(LockLayoutStore.panelW, screenRoot.s(440))
     readonly property real shellWidth: dashboard.coreWidth + screenRoot.wingsReveal * (LockLayoutStore.panelW - dashboard.coreWidth)
     readonly property real panelLeft: LockLayoutStore.panelX >= 0 ? LockLayoutStore.panelX : (LockLayoutStore.refW - LockLayoutStore.panelW) / 2

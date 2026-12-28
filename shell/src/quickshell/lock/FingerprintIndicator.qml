@@ -347,6 +347,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 id: baseGlyph
                 x: -glyphMetrics.tightBoundingRect.x
                 y: -(glyphFontMetrics.ascent + glyphMetrics.tightBoundingRect.y)
@@ -366,6 +367,7 @@ Item {
                 clip: true
 
                 Text {
+                    textFormat: Text.PlainText
                     x: baseGlyph.x
                     y: baseGlyph.y - fillClip.y
                     text: baseGlyph.text
@@ -405,6 +407,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: labelText
         visible: fp.showLabel
         anchors.top: stage.bottom

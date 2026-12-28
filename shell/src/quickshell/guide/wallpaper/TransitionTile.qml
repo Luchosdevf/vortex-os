@@ -227,6 +227,7 @@ Rectangle {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: "󰸉"
                         font.family: ThemeBackend.iconFont
@@ -269,6 +270,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: tile.rootObj.s(2)
             Layout.rightMargin: tile.rootObj.s(2)

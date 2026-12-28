@@ -1,5 +1,39 @@
 {
   "guide": {
+    "reimagined": {
+      "perk_desktops": "Premium-Desktops im Mac- und Windows-11-Stil",
+      "perk_apps": "Eigener Dateimanager und eigene Einstellungen",
+      "perk_game": "Spielmodus Pro: FPS, Temperatur und die letzten 30 s",
+      "perk_backup": "Automatische Sicherung auf USB-Stick oder andere Platte",
+      "perk_wallpapers": "Dynamische Hintergründe, die sich mit der Uhrzeit ändern",
+      "perk_search": "Universelle Suche",
+      "perk_captures": "Bildschirmfotos Pro",
+      "perk_fast": "Schneller Start und nur 500 MB System",
+      "paste_first": "Füge zuerst deinen Schlüssel ein.",
+      "err_outdated": "Zum Aktivieren von Lizenzen muss Vortexine aktualisiert werden: führe «vortex actualizar» aus.",
+      "err_revoked": "Dieser Schlüssel gilt nicht mehr: Er wurde gesperrt.",
+      "err_other_pc": "Dieser Schlüssel ist schon auf einem anderen PC aktiv. Er kann einmal alle 30 Tage umziehen.",
+      "err_network": "Keine Verbindung zum Server. Prüfe dein Internet und versuche es erneut.",
+      "err_install": "Der Schlüssel ist gültig, aber die Installation schlug fehl. Versuche es später erneut.",
+      "err_password": "Zum Installieren von Vortex Reimagined wird dein Passwort gebraucht.",
+      "err_old_version": "Diese Version von Vortexine kann noch keine Lizenzen aktivieren: bitte aktualisieren.",
+      "err_save": "Die Aktivierung konnte nicht gespeichert werden. Versuche es erneut.",
+      "err_invalid": "Dieser Schlüssel ist ungültig. Prüfe, ob er vollständig ist und keine zusätzlichen Leerzeichen hat.",
+      "owned": "Du hast Vortex Reimagined ✓",
+      "installed_restart": "Installiert. Melde dich neu an, um es auszuprobieren.",
+      "thanks": "Danke, dass du Vortexine's unterstützt.",
+      "had_it": "Du hattest es schon auf diesem PC: Füge deinen Schlüssel ein, um es neu zu installieren.",
+      "tagline": "Die Premium-Ausgabe von Vortexine's OS",
+      "one_time": "einmalige Zahlung",
+      "and_more": "und mehr…",
+      "paste_here": "Schlüssel hier einfügen",
+      "installing": "Wird installiert…",
+      "activate": "Aktivieren",
+      "buy": "Kaufen",
+      "activate_license": "Lizenz aktivieren",
+      "cancel": "Abbrechen",
+      "not_now": "Nicht jetzt"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "Laden...",
@@ -213,6 +247,7 @@
       }
     },
     "welcome": {
+      "ayuda": "Die Super-Taste (mit dem Windows-Logo) öffnet deine Apps.\nSuper + T: Terminal   ·   Super + F1: alle Tastenkürzel\nWLAN findest du beim Netzwerksymbol in der Leiste.\nEtwas klemmt? Gib „vortex reporte“ im Terminal ein und schick die erstellte Datei.",
       "by_author": "von @{author}",
       "about": "Über",
       "hold_for_tutorial": "Für Tutorial gedrückt halten",
@@ -348,6 +383,12 @@
       "gamma": {
         "title": "Blaulichtfilter",
         "desc": "Warme Bildschirmfarben umschalten"
+      },
+      "confirm": {
+        "title": "Änderung behalten?",
+        "desc": "Der Bildschirm kommt in {n} s von selbst zurück.",
+        "keep": "Behalten (Enter)",
+        "revert": "Zurück (Esc)"
       },
       "enable": {
         "title": "Diesen Monitor aktivieren",
@@ -1465,6 +1506,8 @@
       "critical_body": "Akkustand liegt bei {pct}%. Ladegerät sofort anschließen."
     },
     "network": {
+      "portal_title": "Dieses Netzwerk verlangt eine Anmeldung",
+      "portal_body": "Ohne Anmeldung auf seiner Seite gibt es kein Internet.",
       "gone_title": "Internet ist weg",
       "gone_body": "Du bist mit dem Netzwerk verbunden, aber es kommt kein Internet an. Ich sage Bescheid, wenn es zurück ist.",
       "back_title": "Internet ist zurück",
@@ -1680,6 +1723,8 @@
       "blocked": "Fingerabdruck deaktiviert"
     },
     "power": {
+      "updating_title": "System wird aktualisiert",
+      "updating": "Das System wird aktualisiert: Ausschalten und Neustarten gehen erst danach.",
       "suspend": "Standby",
       "reboot": "Neu starten",
       "power_off": "Herunterfahren"
@@ -1800,6 +1845,18 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "bt_no_empareja": "Koppeln mit %1 fehlgeschlagen. Gerät in den Kopplungsmodus versetzen, näher bringen und erneut versuchen.",
+      "bt_no_conecta": "Verbindung mit %1 fehlgeschlagen. Ist das Gerät eingeschaltet und in der Nähe?",
+      "bt_no_desconecta": "%1 konnte nicht getrennt werden.",
+      "bt_bloqueado": "Bluetooth ist blockiert. Flugmodus prüfen oder „rfkill unblock bluetooth“ im Terminal eingeben.",
+      "bt_no_cambia": "Bluetooth konnte nicht ein- oder ausgeschaltet werden.",
+      "wifi_corta": "Das Passwort hat mindestens 8 Zeichen.",
+      "wifi_bloqueado": "WLAN ist durch einen Schalter oder eine Taste am Gerät ausgeschaltet. Dort einschalten.",
+      "hidden_name": "Netzwerkname",
+      "hidden_pass": "Passwort (leer, wenn offen)",
+      "wifi_mala_fondo": "Das Passwort für %1 ist falsch. Öffne die Netzwerkleiste, um es erneut einzugeben.",
+      "wifi_no_conecta": "Verbindung mit %1 fehlgeschlagen.",
+      "wifi_no_encuentra": "Netzwerk %1 nicht gefunden. Prüfe den Namen samt Großschreibung und ob du nah genug bist.",
       "wrong_password": "Falsches Passwort",
       "enterprise": "Dieses Netzwerk braucht Benutzername und Passwort. Richte es einmal mit «nmtui» im Terminal ein und verbinde dich dann hier.",
       "no_ip": "Keine IP",
@@ -1820,6 +1877,7 @@
       "unpair": "Entkoppeln",
       "share_qr": "Teilen (QR)",
       "scan": "Suchen",
+      "hidden": "Verborgenes Netzwerk…",
       "sign_in": "Anmelden",
       "forget": "Vergessen",
       "forget_confirm": "Vergessen?",
@@ -2042,7 +2100,7 @@
     "welcome": "Willkommen",
     "tagline": "Eine Desktop-Shell, gemacht für",
     "you": "dich",
-    "start_preview": "Vorschau starten"
+    "start_preview": "Los geht’s"
   },
   "syspanel": {
     "user": {
@@ -2658,11 +2716,14 @@
     "select": "Auswählen..."
   },
   "config": {
+    "unsaved_title": "Speichern nicht möglich",
+    "unsaved_body": "Prüfe, ob auf dem Datenträger noch Platz ist. Deine Änderungen sind noch zu sehen, können aber beim Schließen verloren gehen.",
     "save_failed_title": "Einstellungen nicht gespeichert",
     "save_failed_body": "Prüfe, ob auf der Festplatte Platz ist. Die bisherigen bleiben gespeichert.",
     "damaged_title": "Deine Einstellungen waren beschädigt",
     "damaged_restored": "Ich habe die vom letzten Anmelden wiederhergestellt.",
-    "damaged_default": "Keine Kopie vorhanden: jetzt gelten die Werkseinstellungen. Die beschädigte Datei ist in settings.json.danado."
+    "damaged_default": "Keine Kopie vorhanden: jetzt gelten die Werkseinstellungen. Die beschädigte Datei ist in settings.json.danado.",
+    "system_damaged": "Eine Systemdatei ist beschädigt"
   },
   "errors": {
     "missing_vortex": "Der Befehl vortex fehlt.",
@@ -3171,5 +3232,81 @@
     "words_on": "am,der,den",
     "words_next": "nächsten,nächste,nächstes,kommenden",
     "words_list": "countdown"
+  },
+  "sistema": {
+    "fps_titulo": "FPS-Anzeige",
+    "fps_flatpak": "Um sie in Flatpak-Spielen zu sehen, installiere die MangoHud-Ebene: {cmd}",
+    "fps_steam": "Schließe Steam und öffne es neu, damit sie in deinen Spielen erscheint (rechte Umschalttaste + F12 blendet sie aus).",
+    "fondos_elegir": "Hintergründe hinzufügen (Videos oder Bilder)",
+    "fondos_filtro": "Videos und Bilder",
+    "fondos_todos": "Alle Dateien",
+    "fondo_error": "Hintergrund konnte nicht hinzugefügt werden",
+    "fondo_error_c": "{nombre}: Prüfe, ob auf dem Datenträger noch Platz ist.",
+    "fondo_ok": "Hintergrund hinzugefügt",
+    "fondo_ok_c": "{nombre} ist jetzt dein Hintergrund und liegt in {carpeta}.",
+    "atajos": "Tastenkürzel",
+    "atajos_c": "Super + F1 zeigt alle Tastenkürzel. Super allein (antippen und loslassen) öffnet deine Apps.",
+    "juego_on": "Spielmodus aktiviert",
+    "juego_on_c": "Effekte sind aus, während du spielst",
+    "juego_off": "Spielmodus deaktiviert",
+    "ia_grafica": "KI-Modus: {programa} hat jetzt die Grafikkarte",
+    "ia_grafica_c": "Effekte und animierter Hintergrund sind aus, solange es arbeitet; danach kommen sie von selbst zurück.",
+    "ia_on": "KI-Modus aktiviert",
+    "ia_on_c": "Effekte und animierter Hintergrund pausieren, während die KI arbeitet.",
+    "claude_listo": "Claude ist bereit",
+    "claude_listo_c": "Drücke Super+A. Tippe die Leertaste an, um per Mikrofon mit Claude zu sprechen.",
+    "windows_no": "Ich habe Windows in den Starteinträgen dieses PCs nicht gefunden.",
+    "claude_activando": "Claude wird aktiviert",
+    "claude_activando_c": "Claude wird für deinen Benutzer installiert (Internet erforderlich)…",
+    "claude_activado": "Claude aktiviert",
+    "claude_activado_c": "Super+A öffnet Claude. Beim ersten Mal meldest du dich mit deinem Claude-Konto an.",
+    "claude_fallo": "Claude konnte nicht aktiviert werden",
+    "claude_fallo_c": "Prüfe deine Internetverbindung und versuche es in den Einstellungen erneut.",
+    "claude_sesion": "Du bist bereits angemeldet: Mehr ist nicht nötig.",
+    "claude_apagado": "Claude ist ausgeschaltet",
+    "claude_apagado_c": "Aktiviere es unter Einstellungen → Allgemein → Claude. Du brauchst ein Claude-Konto.",
+    "claude_entrar": "Bei Claude anmelden",
+    "cambios": "Deine Vortexine's-Änderungen wurden gesichert",
+    "cambios_c": "Sie wichen von der offiziellen Version ab und kollidierten mit dem Update. Sie liegen in {carpeta}",
+    "ligero": "Leichtes Profil eingestellt",
+    "ligero_c": "Dein PC hat {gb} GB RAM: Mit weniger Effekten läuft er flüssiger. Ändern unter Einstellungen → Anzeige → Leistung.",
+    "mosaico": "Gekachelte Fenster",
+    "mosaico_c": "Jedes Fenster nimmt seinen Platz in der Kachelung ein.",
+    "kde": "Fenster wie in KDE",
+    "kde_c": "Frei schwebend, mit Titelleiste. Man zieht sie an der Leiste und sie rasten an den Rändern ein.",
+    "dns": "DNS ohne Werbung",
+    "dns_c": "Werbung und Tracker werden jetzt systemweit blockiert. Wenn eine Seite oder ein Hotel-WLAN nicht lädt: «{cmd}».",
+    "act_boton": "Aktualisieren",
+    "act_fallo": "Beim letzten Mal konnten die Systempakete nicht aktualisiert werden; «Aktualisieren» zeigt dir, warum.",
+    "act_vortex": "Es gibt eine neue Version von Vortexine's.",
+    "act_paquetes": "Systempakete: {n}.",
+    "act_apps": "Apps: {n}.",
+    "act_toca": "Klicke auf «Aktualisieren» oder führe aus: {cmd}",
+    "act_titulo": "Updates verfügbar",
+    "act_ventana": "Vortexine's aktualisieren",
+    "reim_invalida": "Der bei der Installation eingefügte Schlüssel ist ungültig. Prüfe ihn und füge ihn hier ein.",
+    "reim_anulada": "Der bei der Installation eingefügte Schlüssel wurde gesperrt.",
+    "reim_otra_pc": "Dein Schlüssel ist bereits auf einem anderen PC aktiviert. Er kann alle 30 Tage einmal umziehen.",
+    "reim_sin_red": "Bei der Installation gab es keine Verbindung zum Server. Füge deinen Schlüssel hier ein, um zu aktivieren.",
+    "reim_pega": "Füge deinen Schlüssel in der Karte «Vortex Reimagined» ein, um ihn zu aktivieren.",
+    "reim_fallo": "Bei der Installation konnte nicht aktiviert werden. Füge deinen Schlüssel hier ein, um es erneut zu versuchen.",
+    "captura": "Bildschirmfoto",
+    "captura_no": "Bildschirmfoto konnte nicht aufgenommen werden",
+    "captura_ventana": "Bildschirmfoto des Fensters",
+    "captura_ventana_no": "Es gibt kein aktives Fenster",
+    "captura_ok": "Bildschirmfoto kopiert",
+    "captura_ok_c": "Mit Strg+V einfügen. Es liegt auch in {carpeta}.",
+    "captura_sin": "Bildschirmfoto kopiert, aber nicht gespeichert",
+    "captura_sin_c": "Mit Strg+V einfügen. In {carpeta} konnte nicht geschrieben werden: Prüfe den freien Speicherplatz.",
+    "terminal": "Das Terminal konnte nicht geöffnet werden",
+    "terminal_disco": "Der Datenträger oder USB-Stick meldet Lesefehler. Wenn du vom Stick testest, beschreibe ihn neu oder nimm einen anderen. ({error})",
+    "terminal_nada": "kitty wurde ohne Angabe von Gründen beendet.",
+    "ocr_titulo": "Text vom Bildschirm kopieren",
+    "ocr_falta": "tesseract fehlt. Installiere es mit: {cmd}",
+    "ocr_corto": "Text kopieren",
+    "ocr_captura": "Der Bereich konnte nicht aufgenommen werden",
+    "ocr_nada": "In diesem Bereich wurde kein Text gefunden. Versuche einen größeren Bereich oder deutlichere Schrift.",
+    "ocr_ok": "Text kopiert",
+    "ocr_acentos": "Damit Akzente und ñ richtig gelesen werden: {cmd}"
   }
 }

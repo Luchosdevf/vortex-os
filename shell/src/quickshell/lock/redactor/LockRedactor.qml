@@ -414,6 +414,7 @@ Scope {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: pillText
                                 anchors.centerIn: parent
                                 font.family: ThemeBackend.fontFamily
@@ -564,6 +565,7 @@ Scope {
                                     spacing: Scaler.s(8)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: Math.round((chrome.hasProxy ? win.selProxy.pOpacity : LockLayoutStore.panelOpacity) * 100) + "%"
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: Scaler.s(11)

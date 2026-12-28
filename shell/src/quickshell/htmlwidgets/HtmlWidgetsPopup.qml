@@ -39,7 +39,12 @@ Item {
     }
 
     function escribir(ruta, texto) {
-        Quickshell.execDetached(["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"", "_", ruta, texto]);
+        // Aparte y de golpe: con el disco lleno «>» dejaba cortado lo que ya tenías.
+        Quickshell.execDetached(["sh", "-c",
+            "f=$(readlink -f -- \"$1\") || f=$1; mkdir -p \"$(dirname \"$f\")\" && printf '%s' \"$2\" > \"$f.nuevo\" && mv -f \"$f.nuevo\" \"$f\" || " +
+            "{ rm -f \"$f.nuevo\"; notify-send -u critical -a \"Vortexine's OS\" \"$3\" \"$4\"; }",
+            "_", ruta, texto, I18n.t("config.unsaved_title", "Couldn't save"),
+            I18n.t("config.unsaved_body", "Check that there is space on the disk. What you did is still on screen, but it may be lost when closing.")]);
     }
 
     function abrir(ruta) {
@@ -83,9 +88,19 @@ Item {
         window.mensaje = window.t("placed", "Done: it's in the middle of your screen. Move it or resize it from «Edit widgets».");
     }
 
+    // La carpeta se crea antes de mirarla: FolderListModel no vigila una que no existe, la lista se quedaba vacía y
+    // «Nuevo widget» volvía a escribir widget-1.html encima del anterior.
+    // Se vuelve a mirar cada vez que se abre: si llegan muchos archivos juntos, FolderListModel se queda con los primeros.
+    Process {
+        id: preparar
+        command: ["mkdir", "-p", window.carpeta]
+        running: true
+        onExited: archivos.folder = "file://" + window.carpeta
+    }
+
     FolderListModel {
         id: archivos
-        folder: "file://" + window.carpeta
+        folder: "file:///var/empty"
         nameFilters: ["*.html", "*.htm"]
         showDirs: false
         sortField: FolderListModel.Name
@@ -138,9 +153,11 @@ Item {
         if (visible) {
             forceActiveFocus();
             mensaje = "";
+            preparar.running = true;
             resetAndPlayIntro();
         } else {
             if (window.sinGuardar) guardar();
+            archivos.folder = "file:///var/empty";
             introAnim.stop();
             exitAnim.stop();
             introMain = 0;
@@ -182,6 +199,7 @@ Item {
         opacity: enabled ? 1 : 0.5
         color: zonaBoton.containsMouse ? Qt.lighter(fondo, 1.15) : fondo
         Text {
+            textFormat: Text.PlainText
             id: etiquetaBoton
             anchors.centerIn: parent
             text: boton.texto
@@ -190,6 +208,7 @@ Item {
             font.weight: Font.Bold
             color: boton.letra
         }
+        FocoTeclado { onActivado: boton.pulsado() }
         MouseArea {
             id: zonaBoton
             anchors.fill: parent
@@ -234,6 +253,7 @@ Item {
                     radius: width / 2
                     color: Qt.alpha(ThemeBackend.peach, 0.2)
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: "󰌝"
                         font.family: ThemeBackend.iconFont
@@ -245,6 +265,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("title", "HTML widgets")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(21)
@@ -252,6 +273,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: window.t("intro", "Program your own desktop widgets in simple HTML. Save and it updates on its own.")
@@ -282,42 +304,54 @@ Item {
                         letra: ThemeBackend.crust
                         onPulsado: window.nuevo()
                     }
-                    ListView {
+                    // Con Repeater y no ListView: este rehace las filas al desplazarse y Tab las recorría salteadas.
+                    Flickable {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
-                        spacing: window.s(4)
-                        model: archivos
-                        delegate: Rectangle {
-                            id: filaArchivo
-                            required property string fileName
-                            required property string filePath
-                            readonly property bool activo: window.elegido === filePath
-                            width: ListView.view.width
-                            height: window.s(34)
-                            radius: window.s(10)
-                            color: activo ? Qt.alpha(ThemeBackend.peach, 0.2) : (zonaArchivo.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.5) : "transparent")
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: window.s(12)
-                                width: parent.width - window.s(24)
-                                elide: Text.ElideRight
-                                text: (filaArchivo.activo && window.sinGuardar ? "● " : "") + window.nombre(filaArchivo.fileName)
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: window.s(12)
-                                font.weight: filaArchivo.activo ? Font.Bold : Font.Normal
-                                color: ThemeBackend.text
-                            }
-                            MouseArea {
-                                id: zonaArchivo
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: window.abrir(filaArchivo.filePath)
+                        contentHeight: filasArchivos.height
+                        Column {
+                            id: filasArchivos
+                            width: parent.width
+                            spacing: window.s(4)
+                            Repeater {
+                                model: archivos
+                                delegate: Rectangle {
+                                    id: filaArchivo
+                                    required property string fileName
+                                    required property string filePath
+                                    readonly property bool activo: window.elegido === filePath
+                                    width: filasArchivos.width
+                                    height: window.s(34)
+                                    radius: window.s(10)
+                                    color: activo ? Qt.alpha(ThemeBackend.peach, 0.2) : (zonaArchivo.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.5) : "transparent")
+                                    Text {
+                                        textFormat: Text.PlainText
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: window.s(12)
+                                        width: parent.width - window.s(24)
+                                        elide: Text.ElideRight
+                                        text: (filaArchivo.activo && window.sinGuardar ? "● " : "") + window.nombre(filaArchivo.fileName)
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: window.s(12)
+                                        font.weight: filaArchivo.activo ? Font.Bold : Font.Normal
+                                        color: ThemeBackend.text
+                                    }
+                                    // Con el teclado, además deja el cursor en el editor: con Tab no se llega (ahí Tab escribe).
+                                    FocoTeclado { onActivado: { window.abrir(filaArchivo.filePath); editor.forceActiveFocus(); } }
+                                    MouseArea {
+                                        id: zonaArchivo
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: window.abrir(filaArchivo.filePath)
+                                    }
+                                }
                             }
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         visible: archivos.count === 0
                         wrapMode: Text.WordWrap
@@ -375,6 +409,10 @@ Item {
                                     if ((evento.modifiers & Qt.ControlModifier) && evento.key === Qt.Key_S) {
                                         window.guardar();
                                         evento.accepted = true;
+                                    } else if (evento.key === Qt.Key_Backtab || (evento.key === Qt.Key_Tab && (evento.modifiers & Qt.ShiftModifier))) {
+                                        const antes = editor.nextItemInFocusChain(false);
+                                        if (antes) antes.forceActiveFocus(Qt.BacktabFocusReason);
+                                        evento.accepted = true;
                                     } else if (evento.key === Qt.Key_Tab) {
                                         editor.insert(editor.cursorPosition, "  ");
                                         evento.accepted = true;
@@ -385,6 +423,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("preview", "How it looks")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(11)
@@ -444,6 +483,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: window.s(10)
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: window.mensaje !== "" ? window.mensaje

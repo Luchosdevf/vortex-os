@@ -75,6 +75,7 @@ Window {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "estadoTexto"
                     Layout.fillWidth: true
                     text: mk.estadoTexto
@@ -82,6 +83,7 @@ Window {
                     font.pixelSize: w.px(12)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "camara"
                     visible: mk.camara
                     text: "● Cámara"
@@ -89,12 +91,15 @@ Window {
                     font.pixelSize: w.px(11)
                 }
                 AbstractButton {
+                    Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+                    Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
                     objectName: "cerrar"
                     Layout.preferredWidth: w.px(26)
                     Layout.preferredHeight: w.px(26)
                     hoverEnabled: true
                     onClicked: mk.cerrar()
                     contentItem: Text {
+                        textFormat: Text.PlainText
                         text: "✕"
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -136,6 +141,7 @@ Window {
                     spacing: w.px(2)
 
                     Text {
+                        textFormat: Text.PlainText
                         objectName: "tu"
                         width: parent.width
                         visible: text !== ""
@@ -202,6 +208,7 @@ Window {
                         spacing: w.px(4)
                         topPadding: w.px(2)
                         Text {
+                            textFormat: Text.PlainText
                             objectName: "progresoTitulo"
                             width: parent.width
                             text: mk.progresoTitulo
@@ -224,6 +231,7 @@ Window {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             objectName: "progresoDetalle"
                             width: parent.width
                             text: mk.progresoDetalle
@@ -245,6 +253,8 @@ Window {
                             id: botonesRep
                             model: mk.acciones
                             delegate: AbstractButton {
+                                Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+                                Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
                                 objectName: "boton" + index
                                 property string texto: modelData.texto
                                 property string idAccion: modelData.id
@@ -255,6 +265,7 @@ Window {
                                 rightPadding: w.px(16)
                                 onClicked: mk.accion(idAccion)
                                 contentItem: Text {
+                                    textFormat: Text.PlainText
                                     text: parent.texto
                                     verticalAlignment: Text.AlignVCenter
                                     elide: Text.ElideRight
@@ -308,6 +319,8 @@ Window {
                 }
                 AbstractButton {
                     id: mic
+                    Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+                    Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
                     objectName: "mic"
                     Layout.preferredWidth: w.px(40)
                     Layout.preferredHeight: w.px(40)

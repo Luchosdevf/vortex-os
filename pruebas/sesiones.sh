@@ -90,6 +90,12 @@ probar "una sesión que no existe lo dice" "! '$VS' abrir 'Nada' 2>'$T/err' && g
 
 echo "== borrar"
 probar "borra la sesión y su entrada del lanzador" "'$VS' borrar 'Escuela x' >/dev/null && [[ ! -f '$F' && ! -f '$T/datos/applications/vortex-sesion-escuela-x.desktop' ]]"
+cp "$T/clientes-todas.json" "$T/clientes.json"
+G="$T/datos/applications/vortex-sesion-guardar.desktop"
+"$VS" guardar guardar >/dev/null 2>&1
+probar "una sesión llamada «guardar» no pisa el botón «Guardar sesión de trabajo»" \
+  "grep -q '^Name=Guardar sesión de trabajo' '$G' && grep -q '^Name=Sesión: guardar' '$T/datos/applications/'vortex-sesion-*.desktop"
+probar "y al borrarla el botón sigue" "'$VS' borrar guardar >/dev/null && [[ -f '$G' ]] && ! grep -q '^Name=Sesión: guardar' '$T/datos/applications/'vortex-sesion-*.desktop"
 echo '[]' >"$T/clientes.json"
 probar "sin apps abiertas, no guarda nada" "! '$VS' guardar Vacia >/dev/null 2>&1 && [[ ! -f '$T/datos/vortex/sesiones/Vacia.json' ]]"
 probar "con Hyprland caído, lo dice" "echo 'no' >'$T/clientes.json'; ! '$VS' guardar Otra >/dev/null 2>'$T/err' && grep -q 'No pude ver tus ventanas' '$T/err'"

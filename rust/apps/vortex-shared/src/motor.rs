@@ -114,12 +114,16 @@ fn esperar_con_limite(hijo: &mut Child, limite: Duration) -> bool {
 
 /// Lo que dejó un envío que se cortó de golpe (más de un día).
 pub fn limpiar_viejos(cfg: &Config) {
-    let Ok(lista) = std::fs::read_dir(&cfg.cache) else {
+    borrar_viejos(&cfg.cache, &["envio-", ".vortex-shared-"]);
+}
+
+fn borrar_viejos(carpeta: &Path, principios: &[&str]) {
+    let Ok(lista) = std::fs::read_dir(carpeta) else {
         return;
     };
     for d in lista.flatten() {
         let nombre = d.file_name().to_string_lossy().into_owned();
-        if !(nombre.starts_with("envio-") || nombre.starts_with(".vortex-shared-")) {
+        if !principios.iter().any(|p| nombre.starts_with(p)) {
             continue;
         }
         let viejo = d
@@ -502,7 +506,7 @@ impl Envio {
         });
         let fin = Instant::now() + espera;
         let ticket = loop {
-            if self.corte.load(std::sync::atomic::Ordering::SeqCst) {
+            if self.corte.load(std::sync::atomic::Ordering::SeqCst) || crate::cortar::cortado() {
                 break None;
             }
             match rx.recv_timeout(Duration::from_millis(200)) {
@@ -708,7 +712,10 @@ fn sin_pisar(destino: &Path) -> PathBuf {
     };
     let mut n = 2;
     loop {
-        let otro = destino.with_file_name(format!("{stem} ({n}){ext}"));
+        // Un nombre no pasa de 255 bytes: con el «(2)» puede que haya que recortarlo.
+        let cola = format!(" ({n}){ext}");
+        let cabe = stem.floor_char_boundary(255_usize.saturating_sub(cola.len()));
+        let otro = destino.with_file_name(format!("{}{cola}", &stem[..cabe]));
         if !otro.exists() {
             return otro;
         }
@@ -734,6 +741,8 @@ pub fn recibir(
     let final_ = carpeta_recibidos(cfg);
     let sin_escribir = || ErrorShared(format!("No se pudo escribir en {}.", final_.display()));
     std::fs::create_dir_all(&final_).map_err(|_| sin_escribir())?;
+    // Lo que dejó una bajada cortada de golpe (se apagó la PC): está oculto y puede pesar gigas.
+    borrar_viejos(&final_, &[".recibiendo-"]);
     let temporal = tempfile::Builder::new()
         .prefix(".recibiendo-")
         .tempdir_in(&final_)
@@ -770,6 +779,10 @@ pub fn recibir(
             }
         };
         if !estado.success() {
+            // sendme no dice por qué (su salida de error no se lee): con el disco lleno, culpar al código confunde
+            if espacio_libre(&temporal) < 1 << 20 {
+                return error("No se pudo bajar: el disco está lleno.");
+            }
             return error("No se pudo bajar: revisa el código y que la otra compu siga mandando.");
         }
         let mut items: Vec<PathBuf> = std::fs::read_dir(&temporal)

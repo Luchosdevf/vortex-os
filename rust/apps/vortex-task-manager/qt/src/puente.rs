@@ -26,6 +26,8 @@ pub mod qobject {
         #[qproperty(QVariant, servicios_usuario, cxx_name = "serviciosUsuario")]
         #[qproperty(QVariant, servicios_sistema, cxx_name = "serviciosSistema")]
         #[qproperty(bool, cargando_servicios, cxx_name = "cargandoServicios")]
+        #[qproperty(bool, servicios_fallo_usuario, cxx_name = "serviciosFalloUsuario")]
+        #[qproperty(bool, servicios_fallo_sistema, cxx_name = "serviciosFalloSistema")]
         #[qproperty(QString, filtro)]
         #[qproperty(QString, orden)]
         #[qproperty(bool, ver_procesos, cxx_name = "verProcesos")]
@@ -111,6 +113,8 @@ pub struct PuenteRust {
     servicios_usuario: QVariant,
     servicios_sistema: QVariant,
     cargando_servicios: bool,
+    servicios_fallo_usuario: bool,
+    servicios_fallo_sistema: bool,
     filtro: QString,
     orden: QString,
     ver_procesos: bool,
@@ -137,6 +141,8 @@ impl Default for PuenteRust {
             servicios_usuario: ffi::vortex_tm_json_a_variant("[]"),
             servicios_sistema: ffi::vortex_tm_json_a_variant("[]"),
             cargando_servicios: false,
+            servicios_fallo_usuario: false,
+            servicios_fallo_sistema: false,
             filtro: QString::default(),
             orden: QString::from("nombre"),
             ver_procesos: true,
@@ -203,12 +209,13 @@ fn bucle_muestreo(hilo: cxx_qt::CxxQtThread<qobject::Puente>, control: Arc<Contr
 
 fn abrir(ruta: &std::path::Path) {
     // Como QDesktopServices.openUrl: la app que la persona tenga para ese tipo de archivo.
-    let _ = std::process::Command::new("xdg-open")
-        .arg(ruta)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
+    let _ = vortex_core::procesos::soltar(
+        std::process::Command::new("xdg-open")
+            .arg(ruta)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null()),
+    );
 }
 
 impl qobject::Puente {
@@ -371,11 +378,18 @@ impl qobject::Puente {
         self.as_mut().set_cargando_servicios(true);
         let hilo = self.qt_thread();
         std::thread::spawn(move || {
-            let usuario = a_variant(&Value::Array(servicios::listar(true)));
-            let sistema = a_variant(&Value::Array(servicios::listar(false)));
+            let usuario = servicios::listar(true).map(|v| a_variant(&Value::Array(v)));
+            let sistema = servicios::listar(false).map(|v| a_variant(&Value::Array(v)));
             let _ = hilo.queue(move |mut obj| {
-                obj.as_mut().set_servicios_usuario(usuario);
-                obj.as_mut().set_servicios_sistema(sistema);
+                // Si esta vez no se pudo leer, se queda la lista de antes.
+                obj.as_mut().set_servicios_fallo_usuario(usuario.is_none());
+                obj.as_mut().set_servicios_fallo_sistema(sistema.is_none());
+                if let Some(u) = usuario {
+                    obj.as_mut().set_servicios_usuario(u);
+                }
+                if let Some(s) = sistema {
+                    obj.as_mut().set_servicios_sistema(s);
+                }
                 obj.as_mut().set_cargando_servicios(false);
             });
         });
@@ -478,10 +492,15 @@ impl qobject::Puente {
             _ => {
                 let n = |q: &QVariant| q.value::<cxx_qt_lib::QList<QVariant>>().map_or(0, |l| l.len());
                 let total = n(self.servicios_usuario()) + n(self.servicios_sistema());
+                let fallo = [*self.servicios_fallo_usuario(), *self.servicios_fallo_sistema()];
                 self.as_mut()
                     .rust_mut()
                     .prueba
                     .insert("servicios".into(), json!(total));
+                self.as_mut()
+                    .rust_mut()
+                    .prueba
+                    .insert("serviciosFallo".into(), json!(fallo));
                 return QString::from(Value::Object(self.rust().prueba.clone()).to_string().as_str());
             }
         }

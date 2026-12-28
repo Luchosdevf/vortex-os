@@ -17,6 +17,7 @@ Item {
     property bool isRound: false
 
     Text {
+        textFormat: Text.PlainText
         anchors.fill: parent
         anchors.margins: Math.min(parent.width, parent.height) * 0.05
         text: DateTime.time

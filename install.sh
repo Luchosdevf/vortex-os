@@ -69,7 +69,8 @@ al_fallar() {
   if [[ "$cmd" == *'"$@"'* ]]; then
     nota=" (el comando completo está en la última línea «\$» del log)"
   fi
-  error "Falló «$cmd»$nota (código $rc) en ${archivo##*/}:$linea$(donde "$archivo"). Revisa $VORTEX_LOG"
+  error "Falló «$cmd»$nota (código $rc) en ${archivo##*/}:$linea$(donde "$archivo"). $(pista_fallo)
+  El registro está en $VORTEX_LOG"
 }
 trap 'al_fallar "$?" "$BASH_COMMAND" "$LINENO" "${BASH_SOURCE[0]}"' ERR
 

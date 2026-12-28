@@ -20,6 +20,18 @@ ApplicationWindow {
     readonly property var t: instalador.t
     property string pestana: "archivo"
 
+    // Cerrar a media instalación la mataba (flatpak se quedaba sin a quién escribirle): la ventana se esconde,
+    // termina por detrás y sale sola. Si al final hay algo que decirte o preguntarte, vuelve a salir.
+    property bool cerrarAlTerminar: false
+    onClosing: (cierre) => {
+        if (instalador.ocupado) {
+            cierre.accepted = false
+            cerrarAlTerminar = true
+            ventana.hide()
+        }
+    }
+    onVisibleChanged: if (visible) cerrarAlTerminar = false
+
     // --- acciones (también las usan las pruebas) ---
 
     function elegirArchivo() { selectorArchivo.open() }
@@ -68,6 +80,12 @@ ApplicationWindow {
         function onCambio() {
             if (instalador.estado === "leyendo")
                 ventana.pestana = "archivo"
+            if (ventana.cerrarAlTerminar && !instalador.ocupado) {
+                if (instalador.estado === "error" || instalador.pregunta.titulo || instalador.contrasena.accion)
+                    ventana.show()
+                else
+                    Qt.quit()
+            }
         }
     }
 
@@ -96,6 +114,7 @@ ApplicationWindow {
                 smooth: true
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: cabecera.width > 600
                 text: "Vortex App Installer"
@@ -143,6 +162,7 @@ ApplicationWindow {
                                 color: activa ? Tema.azul : Tema.suave
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.texto
                                 color: activa ? Tema.texto : Tema.suave
@@ -157,6 +177,7 @@ ApplicationWindow {
                                 radius: 11
                                 color: activa ? Tema.azul : Tema.realceFuerte
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: cuenta
                                     anchors.centerIn: parent
                                     text: instalador.instalados.length
@@ -229,6 +250,7 @@ ApplicationWindow {
                 color: Tema.azul
             }
             Text {
+                textFormat: Text.PlainText
                 text: ventana.t.soltar_aqui
                 color: Tema.texto
                 font.pixelSize: 20

@@ -227,6 +227,15 @@ class Biblioteca:
                     if Path(n).suffix.lower() in calidad.EXTENSIONES and not n.startswith("."):
                         yield Path(raiz) / n
 
+    @staticmethod
+    def aviso_ilegibles(malas: list) -> str:
+        """Qué decir de los audios que no se pudieron leer: un solo aviso aunque sean varios. "" si ninguno."""
+        if not malas:
+            return ""
+        if len(malas) == 1:
+            return f"«{malas[0].name}» está dañado o no es audio: no se agregó"
+        return f"{len(malas)} archivos están dañados o no son audio: no se agregaron"
+
     def agregar_archivo(self, ruta: Path, origen: str = "") -> calidad.Info | None:
         """Lee un archivo y lo guarda (o lo actualiza). None si no es audio."""
         try:

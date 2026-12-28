@@ -54,6 +54,7 @@ BarModuleCard {
                         color: isActive ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface2, 0.7)
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             visible: variantId === "numbers"
                             text: String(index + 1)
@@ -64,6 +65,7 @@ BarModuleCard {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             visible: variantId === "pacman"
                             text: isActive ? "󰮯" : "•"
@@ -96,6 +98,7 @@ BarModuleCard {
                         color: isActive ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface2, 0.7)
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             visible: variantId === "numbers"
                             text: String(index + 1)
@@ -106,6 +109,7 @@ BarModuleCard {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             visible: variantId === "pacman"
                             text: isActive ? "󰮯" : "•"

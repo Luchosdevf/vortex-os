@@ -1,5 +1,39 @@
 {
   "guide": {
+    "reimagined": {
+      "perk_desktops": "Mac və Windows 11 üslubunda premium iş masaları",
+      "perk_apps": "Öz fayl meneceri və Ayarlar",
+      "perk_game": "Oyun rejimi Pro: FPS, temperatur və son 30 san",
+      "perk_backup": "USB-yə və ya başqa diskə avtomatik ehtiyat nüsxə",
+      "perk_wallpapers": "Saata görə dəyişən dinamik fon şəkilləri",
+      "perk_search": "Universal axtarış",
+      "perk_captures": "Ekran şəkli Pro",
+      "perk_fast": "Sürətli açılış və cəmi 500 MB sistem",
+      "paste_first": "Əvvəlcə açarınızı yapışdırın.",
+      "err_outdated": "Lisenziya aktivləşdirmək üçün Vortexine yenilənməlidir: «vortex actualizar» əmrini işə salın.",
+      "err_revoked": "Bu açar artıq etibarlı deyil: ləğv edilib.",
+      "err_other_pc": "Bu açar başqa kompüterdə aktivdir. 30 gündə bir dəfə köçürmək olar.",
+      "err_network": "Serverlə bağlantı yoxdur. İnterneti yoxlayıb yenidən cəhd edin.",
+      "err_install": "Açar düzgündür, amma quraşdırmaq alınmadı. Bir azdan yenidən cəhd edin.",
+      "err_password": "Vortex Reimagined-i quraşdırmaq üçün parolunuz lazımdır.",
+      "err_old_version": "Vortexine-in bu versiyası hələ lisenziya aktivləşdirə bilmir: yeniləyin.",
+      "err_save": "Aktivləşdirməni saxlamaq alınmadı. Yenidən cəhd edin.",
+      "err_invalid": "Bu açar etibarsızdır. Tam olduğunu və artıq boşluq olmadığını yoxlayın.",
+      "owned": "Sizdə Vortex Reimagined var ✓",
+      "installed_restart": "Quraşdırıldı. Sınamaq üçün yenidən daxil olun.",
+      "thanks": "Vortexine's-ı dəstəklədiyiniz üçün təşəkkürlər.",
+      "had_it": "Bu kompüterdə artıq var idi: yenidən quraşdırmaq üçün açarınızı yapışdırın.",
+      "tagline": "Vortexine's OS-un premium buraxılışı",
+      "one_time": "birdəfəlik ödəniş",
+      "and_more": "və daha çox…",
+      "paste_here": "Açarınızı bura yapışdırın",
+      "installing": "Quraşdırılır…",
+      "activate": "Aktivləşdir",
+      "buy": "Al",
+      "activate_license": "Lisenziyanı aktivləşdir",
+      "cancel": "Ləğv et",
+      "not_now": "İndi yox"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "Yüklənir...",
@@ -213,6 +247,7 @@
       }
     },
     "welcome": {
+      "ayuda": "Super düyməsi (Windows loqolu) tətbiqlərinizi açır.\nSuper + T: terminal   ·   Super + F1: bütün qısayollar\nWi-Fi paneldəki şəbəkə nişanındadır.\nNəsə işləmir? Terminalda «vortex reporte» yazın və yaratdığı faylı göndərin.",
       "by_author": "Müəllif: @{author}",
       "about": "Haqqında",
       "hold_for_tutorial": "Təlimat üçün basılı saxla",
@@ -348,6 +383,12 @@
       "gamma": {
         "title": "Mavi işıq süzgəci",
         "desc": "Ekranın isti işıqlandırmasını aç və ya söndür"
+      },
+      "confirm": {
+        "title": "Dəyişiklik saxlanılsın?",
+        "desc": "Monitor {n} san. sonra özü geri qayıdacaq.",
+        "keep": "Saxla (Enter)",
+        "revert": "Geri qaytar (Esc)"
       },
       "enable": {
         "title": "Bu monitoru aktivləşdir",
@@ -1465,6 +1506,8 @@
       "critical_body": "Batareyanın səviyyəsi: {pct}%. Şarj cihazını dərhal qoşun."
     },
     "network": {
+      "portal_title": "Bu şəbəkə daxil olmağı tələb edir",
+      "portal_body": "Səhifəsində daxil olmayınca internet olmayacaq.",
       "gone_title": "İnternet yoxdur",
       "gone_body": "Şəbəkəyə qoşulmusunuz, amma internet gəlmir. Qayıdanda xəbər verəcəyəm.",
       "back_title": "İnternet qayıtdı",
@@ -1680,6 +1723,8 @@
       "blocked": "Barmaq izi sönülüdür"
     },
     "power": {
+      "updating_title": "Sistem yenilənir",
+      "updating": "Sistem yenilənir: bitənə qədər söndürülməyəcək və yenidən başladılmayacaq.",
       "suspend": "Yuxu rejiminə keçir",
       "reboot": "Yenidən başlat",
       "power_off": "Söndür"
@@ -1800,6 +1845,18 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "bt_no_empareja": "%1 ilə cütləşmək alınmadı. Onu cütləşmə rejiminə keçirin, yaxınlaşdırın və yenidən cəhd edin.",
+      "bt_no_conecta": "%1 cihazına qoşulmaq alınmadı. Açıq və yaxında olduğunu yoxlayın.",
+      "bt_no_desconecta": "%1 cihazını ayırmaq alınmadı.",
+      "bt_bloqueado": "Bluetooth bloklanıb. Təyyarə rejimini yoxlayın və ya terminalda «rfkill unblock bluetooth» yazın.",
+      "bt_no_cambia": "Bluetooth-u açmaq və ya söndürmək alınmadı.",
+      "wifi_corta": "Parol ən azı 8 simvoldan ibarətdir.",
+      "wifi_bloqueado": "Wi-Fi kompüterdəki açar və ya düymə ilə söndürülüb. Oradan yandırın.",
+      "hidden_name": "Şəbəkənin adı",
+      "hidden_pass": "Parol (açıqdırsa boş)",
+      "wifi_mala_fondo": "%1 üçün parol düzgün deyil. Yenidən yazmaq üçün şəbəkə panelini açın.",
+      "wifi_no_conecta": "%1 şəbəkəsinə qoşulmaq alınmadı.",
+      "wifi_no_encuentra": "%1 şəbəkəsi tapılmadı. Adı (böyük hərflərlə birlikdə) və yaxınlığı yoxlayın.",
       "wrong_password": "Yanlış şifrə",
       "enterprise": "Bu şəbəkə istifadəçi adı və şifrə istəyir. Terminalda «nmtui» ilə bir dəfə qurun, sonra buradan qoşulun.",
       "no_ip": "IP yoxdur",
@@ -1820,6 +1877,7 @@
       "unpair": "Cütləşdirməni ləğv et",
       "share_qr": "Paylaş (QR)",
       "scan": "Axtar",
+      "hidden": "Gizli şəbəkə…",
       "sign_in": "Daxil ol",
       "forget": "Unut",
       "forget_confirm": "Unudulsun?",
@@ -2042,7 +2100,7 @@
     "welcome": "Xoş gəlmisiniz",
     "tagline": "Bu iş masası mühitinin hazırlandığı şəxs",
     "you": "Sizsiniz",
-    "start_preview": "Önbaxışı başlat"
+    "start_preview": "Başla"
   },
   "syspanel": {
     "user": {
@@ -2658,11 +2716,14 @@
     "select": "Seç..."
   },
   "config": {
+    "unsaved_title": "Saxlanmadı",
+    "unsaved_body": "Diskdə yer olduğunu yoxlayın. Etdikləriniz hələ ekrandadır, amma bağlayanda itə bilər.",
     "save_failed_title": "Ayarlar saxlanmadı",
     "save_failed_body": "Diskdə yer olduğunu yoxlayın. Əvvəlkilər hələ saxlanıb.",
     "damaged_title": "Ayarlarınız zədələnmişdi",
     "damaged_restored": "Son girişdəki ayarları bərpa etdim.",
-    "damaged_default": "Nüsxə yox idi: zavod ayarları qayıtdı. Zədəli fayl settings.json.danado-dadır."
+    "damaged_default": "Nüsxə yox idi: zavod ayarları qayıtdı. Zədəli fayl settings.json.danado-dadır.",
+    "system_damaged": "Sistem faylı zədələnib"
   },
   "errors": {
     "missing_vortex": "vortex əmri yoxdur.",
@@ -3171,5 +3232,81 @@
     "words_on": "",
     "words_next": "",
     "words_list": "geri sayım"
+  },
+  "sistema": {
+    "fps_titulo": "FPS sayğacı",
+    "fps_flatpak": "Flatpak oyunlarında görmək üçün MangoHud qatını quraşdırın: {cmd}",
+    "fps_steam": "Oyunlarda görünməsi üçün Steam-i bağlayıb yenidən açın (sağ Shift + F12 gizlədir).",
+    "fondos_elegir": "Divar kağızı əlavə et (video və ya şəkil)",
+    "fondos_filtro": "Videolar və şəkillər",
+    "fondos_todos": "Bütün fayllar",
+    "fondo_error": "Divar kağızı əlavə edilmədi",
+    "fondo_error_c": "{nombre}: diskdə yer olduğunu yoxlayın.",
+    "fondo_ok": "Divar kağızı əlavə edildi",
+    "fondo_ok_c": "{nombre} indi divar kağızınızdır və {carpeta} qovluğunda saxlanıldı.",
+    "atajos": "Klaviatura qısayolları",
+    "atajos_c": "Super + F1 bütün qısayolları göstərir. Tək Super (basıb buraxın) tətbiqləri açır.",
+    "juego_on": "Oyun rejimi açıldı",
+    "juego_on_c": "Oynayarkən effektlər sönülüdür",
+    "juego_off": "Oyun rejimi söndürüldü",
+    "ia_grafica": "Sİ rejimi: videokart {programa} üçün ayrıldı",
+    "ia_grafica_c": "İşləyərkən effektləri və hərəkətli divar kağızını söndürdüm; bitəndə özləri qayıdır.",
+    "ia_on": "Sİ rejimi açıldı",
+    "ia_on_c": "Sİ işləyərkən effektlər və hərəkətli divar kağızı dayandırılır.",
+    "claude_listo": "Claude hazırdır",
+    "claude_listo_c": "Super+A basın. Mikrofonla danışmaq üçün Boşluq düyməsinə toxunun.",
+    "windows_no": "Bu kompüterin yüklənməsində Windows tapmadım.",
+    "claude_activando": "Claude aktivləşdirilir",
+    "claude_activando_c": "İstifadəçiniz üçün quraşdırılır (internet lazımdır)…",
+    "claude_activado": "Claude aktivləşdirildi",
+    "claude_activado_c": "Super+A ilə açılır. İlk dəfə Claude hesabınızla daxil olmaq tələb olunur.",
+    "claude_fallo": "Claude aktivləşdirilmədi",
+    "claude_fallo_c": "İnternet bağlantınızı yoxlayıb Parametrlərdən yenidən cəhd edin.",
+    "claude_sesion": "Siz artıq daxil olmusunuz: başqa heç nə lazım deyil.",
+    "claude_apagado": "Claude sönülüdür",
+    "claude_apagado_c": "Parametrlər → Ümumi → Claude bölməsindən açın. Claude hesabı lazımdır.",
+    "claude_entrar": "Claude-a daxil ol",
+    "cambios": "Vortexine's dəyişiklikləriniz saxlanıldı",
+    "cambios_c": "Rəsmi versiyadan fərqlənirdi və yeniləməyə mane olurdu. Buradadır: {carpeta}",
+    "ligero": "Yüngül profil seçildi",
+    "ligero_c": "Kompüterdə {gb} GB RAM var: az effektlə daha rəvan işləyir. Parametrlər → Ekran → Performans bölməsindən dəyişin.",
+    "mosaico": "Mozaik pəncərələr",
+    "mosaico_c": "Hər pəncərə mozaikada öz yerini tutur.",
+    "kde": "KDE kimi pəncərələr",
+    "kde_c": "Başlıq zolaqlı sərbəst pəncərələr. Zolaqdan sürüklənir və kənarlara yapışır.",
+    "dns": "Reklamsız DNS",
+    "dns_c": "Reklamlar və izləyicilər indi bütün sistemdə bloklanır. Səhifə və ya otel Wi-Fi-ı açılmırsa: «{cmd}».",
+    "act_boton": "Yenilə",
+    "act_fallo": "Keçən dəfə sistem paketləri yenilənmədi; səbəbini «Yenilə» göstərər.",
+    "act_vortex": "Vortexine's-in yeni versiyası var.",
+    "act_paquetes": "Sistem paketləri: {n}.",
+    "act_apps": "Tətbiqlər: {n}.",
+    "act_toca": "«Yenilə» düyməsinə toxunun və ya icra edin: {cmd}",
+    "act_titulo": "Yeniləmələr var",
+    "act_ventana": "Vortexine's yeniləməsi",
+    "reim_invalida": "Quraşdırmada yapışdırdığınız açar etibarsızdır. Yoxlayıb bura yapışdırın.",
+    "reim_anulada": "Quraşdırmada yapışdırdığınız açar ləğv edilib.",
+    "reim_otra_pc": "Açarınız başqa kompüterdə aktivdir. 30 gündə bir dəfə köçürülə bilər.",
+    "reim_sin_red": "Quraşdırma zamanı serverlə əlaqə olmadı. Aktivləşdirmək üçün açarı bura yapışdırın.",
+    "reim_pega": "Aktivləşdirmək üçün açarı Vortex Reimagined kartına yapışdırın.",
+    "reim_fallo": "Quraşdırmada aktivləşmədi. Yenidən cəhd üçün açarı bura yapışdırın.",
+    "captura": "Ekran şəkli",
+    "captura_no": "Ekran şəkli çəkilmədi",
+    "captura_ventana": "Pəncərənin şəkli",
+    "captura_ventana_no": "Aktiv pəncərə yoxdur",
+    "captura_ok": "Ekran şəkli kopyalandı",
+    "captura_ok_c": "Ctrl+V ilə yapışdırın. {carpeta} qovluğunda da saxlanıldı.",
+    "captura_sin": "Şəkil kopyalandı, amma saxlanılmadı",
+    "captura_sin_c": "Ctrl+V ilə yapışdırın. {carpeta} qovluğuna yazılmadı: diskdə yer olduğunu yoxlayın.",
+    "terminal": "Terminal açılmadı",
+    "terminal_disco": "Disk və ya USB yaddaş oxuma xətaları verir. USB-dən sınayırsınızsa, yenidən yazın və ya başqasını götürün. ({error})",
+    "terminal_nada": "kitty səbəb göstərmədən bağlandı.",
+    "ocr_titulo": "Ekrandakı mətni kopyala",
+    "ocr_falta": "tesseract yoxdur. Belə quraşdırın: {cmd}",
+    "ocr_corto": "Mətni kopyala",
+    "ocr_captura": "Sahə çəkilmədi",
+    "ocr_nada": "Bu sahədə mətn tapılmadı. Daha böyük sahə və ya daha aydın yazı sınayın.",
+    "ocr_ok": "Mətn kopyalandı",
+    "ocr_acentos": "Vurğuları və ñ hərfini yaxşı oxumaq üçün: {cmd}"
   }
 }

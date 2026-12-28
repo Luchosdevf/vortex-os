@@ -87,7 +87,7 @@ Item {
 
     property real sysBrightness: 0
 
-    property bool wifiRadioEnabled: Networking.wifiEnabled
+    property bool wifiRadioEnabled: Networking.wifiEnabled && Networking.wifiHardwareEnabled   // con el interruptor del equipo apagado no está encendido
     property bool btRadioEnabled: Boolean(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
 
     Connections {
@@ -346,6 +346,7 @@ Item {
             spacing: root.s(16)
 
             Text {
+                textFormat: Text.PlainText
                 font.family: ThemeBackend.iconFont
                 font.pixelSize: root.s(32)
                 color: bRoot.iconColor
@@ -363,6 +364,7 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
 
                 Text {
+                    textFormat: Text.PlainText
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.Black
                     font.pixelSize: root.s(20)
@@ -375,6 +377,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     property string timeString: {
                         if (root.batStatus === "Fully Charged") return I18n.t("syspanel.battery.fully_charged");
                         if (root.batStatus === "Charging") {
@@ -465,6 +468,7 @@ Item {
                             backgroundColor: SystemInfo.avatarPath === "" ? ThemeBackend.surface1 : "transparent"
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: ""
                                 font.family: ThemeBackend.iconFont
@@ -479,6 +483,7 @@ Item {
                             spacing: 0
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: SystemInfo.username !== "" ? SystemInfo.username : I18n.t("syspanel.user.default_name")
                                 font.family: ThemeBackend.fontFamily
                                 font.weight: Font.Black
@@ -487,6 +492,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: SystemInfo.osName !== "" ? SystemInfo.osName : I18n.t("syspanel.user.default_os")
                                 font.family: ThemeBackend.fontFamily
                                 font.weight: Font.Medium
@@ -584,8 +590,15 @@ Item {
                         visible: !batteryGlass.active && root.visible && !root.isDesktop && batteryBox.fillLevel > 0.001
 
                         property real wavePhase: 0.0
+                        Timer { id: olaQuieta; interval: 6000; running: true }
+                        Connections {
+                            target: root
+                            function onVisibleChanged() { if (root.visible) olaQuieta.restart(); }
+                            function onAnimCapacityChanged() { olaQuieta.restart(); }
+                        }
                         NumberAnimation on wavePhase {
                             running: root.visible && !root.isDesktop && batteryBox.fillLevel > 0.0 && batteryBox.fillLevel < 1.0
+                            paused: running && !olaQuieta.running // Vortex: unos segundos y quieta
                             loops: Animation.Infinite
                             from: 0; to: Math.PI * 2; duration: root.isCharging ? 1200 : 2200
                         }

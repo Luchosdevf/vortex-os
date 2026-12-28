@@ -4,6 +4,8 @@ import QtQuick.Controls.Basic
 
 Switch {
     id: raiz
+    Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) animateClick() }    // Enter, además de Espacio
+    Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) animateClick() }
     implicitWidth: 40
     implicitHeight: 22
     hoverEnabled: true

@@ -20,19 +20,18 @@ fn systemctl(usuario: bool, args: &[&str], limite: u64) -> Option<ejecutar::Sali
     ejecutar::con_limite("systemctl", &todos, Duration::from_secs(limite))
 }
 
-fn json_de(usuario: bool, args: &[&str]) -> Vec<Value> {
+/// `None` si systemctl no corrió, tardó demasiado, falló o no contestó una lista: no es lo mismo que «no hay».
+fn json_de(usuario: bool, args: &[&str]) -> Option<Vec<Value>> {
     let mut a = args.to_vec();
     a.extend(["-o", "json", "--no-pager"]);
-    let Some(r) = systemctl(usuario, &a, 10) else {
-        return Vec::new();
-    };
+    let r = systemctl(usuario, &a, 10).filter(|r| r.codigo == 0)?;
     match serde_json::from_str::<Value>(if r.stdout.trim().is_empty() {
         "[]"
     } else {
         &r.stdout
     }) {
-        Ok(Value::Array(v)) => v,
-        _ => Vec::new(),
+        Ok(Value::Array(v)) => Some(v),
+        _ => None,
     }
 }
 
@@ -97,11 +96,12 @@ pub fn unir(unidades: &[Value], archivos: &[Value]) -> Vec<Value> {
     salida
 }
 
-pub fn listar(usuario: bool) -> Vec<Value> {
-    unir(
-        &json_de(usuario, &["list-units", "--type=service", "--all"]),
-        &json_de(usuario, &["list-unit-files", "--type=service"]),
-    )
+/// `None` si no se pudieron leer.
+pub fn listar(usuario: bool) -> Option<Vec<Value>> {
+    Some(unir(
+        &json_de(usuario, &["list-units", "--type=service", "--all"])?,
+        &json_de(usuario, &["list-unit-files", "--type=service"])?,
+    ))
 }
 
 /// start/stop/restart/enable/disable. `None` si salió bien; si no, el mensaje de systemctl.

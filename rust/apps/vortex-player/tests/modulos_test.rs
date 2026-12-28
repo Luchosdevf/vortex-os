@@ -344,3 +344,21 @@ fn biblioteca_me_gusta_y_titulos_limpios() {
     assert!(bib.estado_nube().unwrap().playlists.contains_key(ME_GUSTA));
     assert_ne!(otra, bib.id_me_gusta(false).unwrap());
 }
+
+/// Texto de fuera con letras de más de un byte justo en el corte: antes se caía el reproductor entero.
+#[test]
+fn cortes_de_texto_con_letras_de_varios_bytes() {
+    assert_eq!(
+        vortex_player::biblioteca::id_de("https://ejemplo.com/a?v=abcdefghijé"),
+        ""
+    );
+    assert_eq!(
+        vortex_player::biblioteca::id_de("https://youtube.com/watch?v=abcdefghijk"),
+        "abcdefghijk"
+    );
+    // Cifras árabes en la marca de tiempo (\d de la expresión las acepta).
+    assert_eq!(
+        vortex_player::letras::leer_lrc("[00:01.\u{665}\u{665}] hola").len(),
+        1
+    );
+}

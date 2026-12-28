@@ -17,7 +17,7 @@
 //! se agrega a «Mis archivos» desde la web (el panel lo explica).
 //!
 //! De la carpeta y de la caché nunca se borra nada: lo más que se quita es la carpeta vacía y sin montar. Lo que quedó
-//! por subir en la caché lo sube rclone al volver a conectar.
+//! por subir en la caché lo sube rclone al volver a conectar la misma cuenta; con otra, se aparta.
 
 use std::fs;
 use std::io::{self, Write};
@@ -107,6 +107,31 @@ fn escribir(p: &Path, texto: &str) -> io::Result<()> {
     fs::write(p, texto)
 }
 
+/// `base`, o `base-2`, `base-3`…: la primera que no exista.
+fn sin_usar(base: &Path) -> PathBuf {
+    let mut p = base.to_path_buf();
+    let mut n = 2;
+    while p.symlink_metadata().is_ok() {
+        let mut s = base.as_os_str().to_owned();
+        s.push(format!("-{n}"));
+        p = PathBuf::from(s);
+        n += 1;
+    }
+    p
+}
+
+/// Los archivos de `raiz/sub`, con la ruta relativa a `raiz` (sin seguir enlaces).
+fn archivos_bajo(raiz: &Path, sub: &Path, salida: &mut Vec<PathBuf>) {
+    for e in fs::read_dir(raiz.join(sub)).into_iter().flatten().flatten() {
+        let r = sub.join(e.file_name());
+        if e.file_type().is_ok_and(|t| t.is_dir()) {
+            archivos_bajo(raiz, &r, salida);
+        } else {
+            salida.push(r);
+        }
+    }
+}
+
 impl OneDrive {
     fn del_entorno() -> Self {
         let home = std::env::var("HOME").unwrap_or_default();
@@ -152,6 +177,104 @@ impl OneDrive {
 
     fn montado(&self) -> bool {
         callado(&mut orden("mountpoint", &["-q", &self.carpeta]))
+    }
+
+    /// La cuenta que dice `rclone.conf` (su `drive_id`, apto para un nombre de carpeta).
+    fn cuenta(&self) -> Option<String> {
+        let rc = leer(&self.rc);
+        let id = rc.lines().find_map(|l| l.strip_prefix("drive_id = "))?;
+        let id: String = id.chars().filter(char::is_ascii_alphanumeric).collect();
+        (!id.is_empty()).then_some(id)
+    }
+
+    /// De qué cuenta es la caché.
+    fn anotar_cuenta(&self) {
+        if let Some(id) = self.cuenta()
+            && self.cache.is_dir()
+        {
+            let _ = fs::write(self.cache.join("cuenta"), id);
+        }
+    }
+
+    /// Quien ya tenía OneDrive puesto (la unidad está y la cuenta sirve) es el dueño de la caché sin anotar: así, al
+    /// venir de la 5.2.0 sin desconectar, lo pendiente se le sigue subiendo.
+    fn heredar_cuenta(&self) {
+        if self.unidades.join(UNIDAD).is_file() && self.conectado() && !self.cache.join("cuenta").exists() {
+            self.anotar_cuenta();
+        }
+    }
+
+    /// La 5.2.0 no anotaba la cuenta: si desconectaste con ella, no se sabe de quién es lo que quedó y no se sube. La
+    /// caché se aparta entera (nada se borra) y lo que faltaba subir queda además en una carpeta a la vista.
+    fn apartar_sin_cuenta(&self) -> io::Result<()> {
+        let mut base = self.cache.clone().into_os_string();
+        base.push("-sin-cuenta");
+        let aparte = sin_usar(Path::new(&base));
+        fs::rename(&self.cache, &aparte)?;
+        let vfs = aparte.join("vfs");
+        let mut pendientes = Vec::new();
+        archivos_bajo(&vfs, Path::new(""), &mut pendientes);
+        // rclone marca en `vfsMeta` lo que falta por subir; si no se entiende, se da por pendiente.
+        pendientes.retain(|r| {
+            serde_json::from_str::<serde_json::Value>(&leer(&aparte.join("vfsMeta").join(r)))
+                .map_or(true, |m| m["Dirty"] != false)
+        });
+        if pendientes.is_empty() {
+            return Ok(());
+        }
+        let destino = sin_usar(&Path::new(&self.home).join("OneDrive sin subir"));
+        let mut donde = destino.clone();
+        for r in pendientes {
+            // El primer tramo es el nombre del remoto («onedrive»).
+            let a = destino.join(r.components().skip(1).collect::<PathBuf>());
+            let movido = a
+                .parent()
+                .map_or(Ok(()), fs::create_dir_all)
+                .and_then(|()| fs::rename(vfs.join(&r), &a));
+            if movido.is_err() {
+                donde = aparte.clone(); // otro disco, sin permiso…: se queda donde se apartó
+            }
+        }
+        notificar(&format!(
+            "Había archivos sin subir y no se sabe de qué cuenta eran: no se subieron. Están en {}.",
+            donde.display()
+        ));
+        Ok(())
+    }
+
+    /// rclone guarda la caché por el nombre «onedrive», no por cuenta: lo pendiente de una cuenta se subiría a la
+    /// siguiente. Con otra cuenta, la caché anterior se aparta entera, y vuelve cuando vuelve su cuenta.
+    fn separar_cache(&self) -> Result<(), String> {
+        let Some(id) = self.cuenta() else {
+            return Ok(());
+        };
+        let de_cuenta = |id: &str| {
+            let mut r = self.cache.clone().into_os_string();
+            r.push(format!("-cuenta-{id}"));
+            PathBuf::from(r)
+        };
+        let no_pude = |e: io::Error| format!("No pude apartar lo pendiente de la otra cuenta: {e}");
+        let antes = leer(&self.cache.join("cuenta"));
+        if antes.is_empty() && self.cache.join("vfs").is_dir() {
+            self.apartar_sin_cuenta().map_err(no_pude)?;
+        }
+        if !antes.is_empty() && antes != id {
+            let aparte = de_cuenta(&antes);
+            fs::rename(&self.cache, &aparte).map_err(no_pude)?;
+            notificar(&format!(
+                "Cambiaste de cuenta. Lo que faltaba subir de la anterior quedó apartado en {} y se sube si vuelves a entrar con ella.",
+                aparte.display()
+            ));
+        }
+        let suya = de_cuenta(&id);
+        if suya.is_dir() && !self.cache.join("vfs").exists() {
+            let _ = fs::remove_file(self.cache.join("cuenta"));
+            let _ = fs::remove_dir(&self.cache);
+            fs::rename(&suya, &self.cache).map_err(no_pude)?;
+        }
+        fs::create_dir_all(&self.cache).map_err(no_pude)?;
+        self.anotar_cuenta();
+        Ok(())
     }
 
     /// Otro «conectar» sigue trabajando. El número solo no basta: la marca puede ser de antes de reiniciar y ese número,
@@ -258,6 +381,8 @@ ExecStart="{yo}" fallo-montaje
         if self.montado() {
             return Ok(());
         }
+        // Antes de cualquier corte de aquí abajo: la cuenta ya cambió en `rclone.conf`.
+        self.separar_cache()?;
         // Encima de archivos tuyos no se monta: quedarían tapados.
         if fs::read_dir(&self.carpeta).is_ok_and(|mut d| d.next().is_some()) {
             let corta = match self.carpeta.strip_prefix(&self.home) {
@@ -271,7 +396,6 @@ ExecStart="{yo}" fallo-montaje
         let no_monto =
             || format!("No se pudo montar la carpeta de OneDrive (mira: journalctl --user -u {UNIDAD}).");
         let _ = fs::create_dir_all(&self.carpeta);
-        let _ = fs::create_dir_all(&self.cache);
         self.escribir_unidad().map_err(|_| no_monto())?;
         let _ = orden("systemctl", &["--user", "daemon-reload"]).status();
         callado(&mut orden("systemctl", &["--user", "enable", UNIDAD]));
@@ -305,6 +429,7 @@ ExecStart="{yo}" fallo-montaje
         {
             let _marca = Marca(&self.conectando);
             quitar(&self.error);
+            self.heredar_cuenta();
             if let Err(e) = self.iniciar_sesion().and_then(|()| self.montar()) {
                 return self.fallo(&e);
             }
@@ -453,6 +578,9 @@ ExecStart="{yo}" fallo-montaje
         if !self.unidades.join(UNIDAD).is_file() {
             return;
         }
+        if !self.conectando() {
+            self.heredar_cuenta();
+        }
         if let Err(e) = self.escribir_unidad() {
             eprintln!("vortex-onedrive: no pude escribir {UNIDAD}: {e}");
         }
@@ -471,6 +599,7 @@ ExecStart="{yo}" fallo-montaje
 
     fn desconectar(&self) {
         // La caché no se borra: si quedó algo por subir, rclone lo sube al volver a conectar.
+        self.heredar_cuenta(); // para saber de quién era; lo ya anotado no se cambia
         callado(&mut orden("systemctl", &["--user", "disable", "--now", UNIDAD]));
         if self.montado() {
             let _ = orden("fusermount3", &["-uz", &self.carpeta])
@@ -502,6 +631,9 @@ pub fn principal(args: &[String]) -> i32 {
         "estado" | "" => return o.estado(),
         "conectar" => return o.conectar(),
         "montar" => {
+            if !o.conectando() {
+                o.heredar_cuenta();
+            }
             if let Err(e) = o.montar() {
                 return o.fallo(&e);
             }

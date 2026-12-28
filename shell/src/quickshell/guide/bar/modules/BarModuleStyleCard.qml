@@ -103,6 +103,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: rootObj.s(2)
             Layout.rightMargin: rootObj.s(2)

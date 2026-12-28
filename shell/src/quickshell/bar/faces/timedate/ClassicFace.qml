@@ -76,6 +76,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 id: dateText
                 visible: widget ? widget.showDate : true
                 anchors.left: parent.left
@@ -96,6 +97,7 @@ Item {
             spacing: widget ? widget.s(1) : 1
 
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: parsedTime.hours
                 font.family: ThemeBackend.titleFont
@@ -105,6 +107,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: parsedTime.hasMinutes
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: parsedTime.minutes
@@ -115,6 +118,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: parsedTime.hasSeconds
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: parsedTime.seconds
@@ -125,6 +129,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: parsedTime.ampm !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: parsedTime.ampm
@@ -150,6 +155,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: widget ? widget.showDate : true
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: widget ? widget.dayStr : (typeof DateTime !== "undefined" ? DateTime.day : "18")
@@ -160,6 +166,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: widget ? widget.showDate : true
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: widget ? widget.monthStr : (typeof DateTime !== "undefined" ? DateTime.monthShort : "Sep")

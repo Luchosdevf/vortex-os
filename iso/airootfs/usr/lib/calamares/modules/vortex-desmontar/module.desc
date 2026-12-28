@@ -4,3 +4,4 @@ type:       "job"
 name:       "vortex-desmontar"
 interface:  "python"
 script:     "main.py"
+emergency:  true

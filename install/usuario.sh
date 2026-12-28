@@ -102,6 +102,12 @@ for f in "$VORTEX_DIR"/config/fondos/*.{jpg,mp4}; do
   [[ -e "$f" && ! -e "$fondos/${f##*/}" ]] || continue
   run cp "$f" "$fondos/"
 done
+# Los que ya se entregaron: si borras uno, «vortex actualizar» no lo regresa.
+if [[ "$VORTEX_DRY_RUN" != 1 && ! -e "$HOME/.config/vortex/fondos-vistos" ]]; then
+  for f in "$fondos"/*.{jpg,mp4}; do
+    [[ -e "$f" && -e "$VORTEX_DIR/config/fondos/${f##*/}" ]] && printf '%s\n' "${f##*/}"
+  done >"$HOME/.config/vortex/fondos-vistos" || true
+fi
 
 # El saludo de la terminal: «Vortexine's OS» en morado, el logo y los componentes (bash y fish).
 run bash "$VORTEX_DIR/config/terminal/poner-saludo.sh"

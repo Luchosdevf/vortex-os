@@ -64,8 +64,9 @@ local function comando_shell()
     -- Vortex 1.7.5: quickshell usa jemalloc, que guardaba la memoria que el shell soltaba (al cerrar un
     -- panel) en vez de devolverla; así la devuelve al segundo. (MALLOC_ARENA_MAX/MALLOC_TRIM_* son de
     -- glibc y aquí no hacen nada.)
+    -- Las apps que abre el shell (lanzador, dock, Juegos) no reciben nada de esto: reusables/Abrir.js.
     -- 2.9.1: Qt ya no despierta los portales al arrancar el shell (siguen levantándose cuando una app los
-    -- pide). Solo aquí: las apps no lo heredan.
+    -- pide).
     -- 4.0: narenas:2. jemalloc hacía 4 arenas por núcleo (64 en un i7 de 16 hilos) y cada una guarda sus
     -- bloques a medio llenar; con el caché por hilo, 2 arenas no agregan esperas.
     local memoria = "MALLOC_CONF='background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0,narenas:2'"
@@ -73,7 +74,7 @@ local function comando_shell()
     -- 3.5.2: con NVIDIA, el driver pierde un poco de memoria por cada cuadro que el shell presenta con
     -- «explicit sync» (libnvidia-eglcore; ~1 KB por cuadro): con el fondo animado y el visualizador
     -- eran 2-10 MB por minuto que no se devolvían nunca (2,3 GB en 5 h). Con la sincronización
-    -- implícita no pasa. Solo para el shell: los juegos y las apps no lo heredan.
+    -- implícita no pasa.
     local nv = io.open("/proc/driver/nvidia/version")
     if nv then
         nv:close()

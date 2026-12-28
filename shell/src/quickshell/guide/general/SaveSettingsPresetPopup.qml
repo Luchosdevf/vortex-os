@@ -64,6 +64,7 @@ Popup {
             Layout.fillWidth: true
 
             Text {
+                textFormat: Text.PlainText
                 text: I18n.t("guide.general.presets.save.button", "Save preset")
                 color: ThemeBackend.text
                 font.family: ThemeBackend.fontFamily

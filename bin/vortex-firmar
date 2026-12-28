@@ -3,6 +3,9 @@
 #
 #   vortex-firmar            firma los kernels de /boot y systemd-boot con la llave de esta PC
 #                            (lo corre solo el hook de pacman en cada kernel o systemd nuevo)
+#   vortex-firmar antes      firma el kernel dentro de /usr/lib/modules, antes de que mkinitcpio lo copie
+#                            a /boot: así en /boot nunca hay uno sin firmar, ni con un corte a media
+#                            actualización (lo corre el hook 80-vortex-firmar-antes)
 #   vortex-firmar preparar   crea la llave de esta PC, pone shim en el arranque y, si Secure
 #                            Boot está activo, pide a MokManager que la acepte (lo corre el
 #                            instalador; contraseña de un solo uso: 1234)
@@ -27,6 +30,18 @@ log() { printf 'vortex-firmar: %s\n' "$*"; }
 
 hay_llave() { [[ -f "$LLAVE/MOK.key" && -f "$LLAVE/MOK.crt" ]]; }
 
+# Las dos se pueden leer: un corte mientras se creaban puede dejarlas a medias.
+llave_sana() {
+  hay_llave && openssl pkey -in "$LLAVE/MOK.key" -noout >/dev/null 2>&1 && openssl x509 -in "$LLAVE/MOK.crt" -noout >/dev/null 2>&1
+}
+
+# MOK.cer es MOK.crt en el formato que pide MokManager. Se vuelve a sacar siempre: si un corte lo dejó sin hacer o
+# a medias, así se repara solo.
+poner_cer() {
+  openssl x509 -outform DER -in "$LLAVE/MOK.crt" -out "$LLAVE/MOK.cer.vortex" 2>/dev/null &&
+    mv -f -- "$LLAVE/MOK.cer.vortex" "$LLAVE/MOK.cer" || { rm -f -- "$LLAVE/MOK.cer.vortex"; return 1; }
+}
+
 firmar_uno() {
   local origen="$1" destino="$2"
   # Ya firmado con esta llave: no se toca.
@@ -34,7 +49,8 @@ firmar_uno() {
     return 0
   fi
   sbsign --key "$LLAVE/MOK.key" --cert "$LLAVE/MOK.crt" --output "$destino.vortex" "$origen" >/dev/null 2>&1 &&
-    mv -f -- "$destino.vortex" "$destino" || { rm -f -- "$destino.vortex"; log "no pude firmar $destino"; return 1; }
+    sync "$destino.vortex" && mv -f -- "$destino.vortex" "$destino" ||
+    { rm -f -- "$destino.vortex"; log "no pude firmar $destino"; return 1; }
 }
 
 firmar() {
@@ -59,25 +75,41 @@ firmar() {
   return "$mal"
 }
 
+firmar_antes() {
+  hay_llave || return 0
+  command -v sbsign >/dev/null || return 0
+  local k base mal=0
+  for k in "$RAIZ"/usr/lib/modules/*/vmlinuz; do
+    [[ -f "$k" ]] || continue
+    base="$(cat "${k%/*}/pkgbase" 2>/dev/null || true)"
+    [[ "$base" == *-eac ]] && continue # ver firmar(): ese va solo con la firma de CachyOS
+    firmar_uno "$k" "$k" || mal=1
+  done
+  return "$mal"
+}
+
 # Copia entera o nada: sin espacio, un archivo a medias en la partición EFI es una PC que no arranca.
 poner_en_efi() {
-  install -m 644 "$1" "$2.vortex" && mv -f -- "$2.vortex" "$2" ||
+  cmp -s "$1" "$2" && return 0
+  install -m 644 "$1" "$2.vortex" && sync "$2.vortex" && mv -f -- "$2.vortex" "$2" ||
     { rm -f -- "$2.vortex"; log "no cupo $2 en la partición EFI"; return 1; }
 }
 
 sb_activo() { grep -qi 'SecureBoot enabled' <<<"$(mokutil --sb-state 2>/dev/null)"; }
 
-# ¿MokManager ya aceptó la llave de esta PC? Por «mokutil --test-key» y, por si acaso, buscando su
-# nombre (CN) en la lista de llaves aceptadas.
+# ¿MokManager ya aceptó la llave de esta PC? Por «mokutil --test-key» y, por si acaso, buscando su huella en
+# la lista de llaves aceptadas. Por la huella y no por el nombre: al reinstalar en la misma PC, la llave
+# anterior (ya aceptada) se llama igual, la nueva no se pedía y con Secure Boot activo no arrancaba.
 llave_aceptada() {
   grep -qi 'already enrolled' <<<"$(mokutil --test-key "$LLAVE/MOK.cer" 2>&1)" && return 0
-  local cn
-  cn="$(openssl x509 -in "$LLAVE/MOK.crt" -noout -subject -nameopt multiline 2>/dev/null | sed -n 's/^ *commonName *= *//p')"
-  [[ -n "$cn" ]] && grep -qF "$cn" <<<"$(mokutil --list-enrolled 2>/dev/null)"
+  local huella
+  huella="$(openssl x509 -in "$LLAVE/MOK.crt" -noout -fingerprint -sha1 2>/dev/null | sed -n 's/^.*=//p')"
+  [[ -n "$huella" ]] && grep -qiF "$huella" <<<"$(mokutil --list-enrolled 2>/dev/null)"
 }
 
 inscribir() {
   hay_llave || { log "no hay llave en $LLAVE"; return 1; }
+  poner_cer || true # si no se puede, mokutil lo dirá
   if llave_aceptada; then
     rm -f "$LLAVE/pendiente"
     log "la llave ya está aceptada"
@@ -102,22 +134,23 @@ preparar() {
   [[ -d /sys/firmware/efi ]] || { log "PC con BIOS: no hay Secure Boot"; return 0; }
   [[ -f "$SHIM/shimx64.efi" && -f "$SHIM/mmx64.efi" ]] || { log "falta shim-signed: no preparo Secure Boot"; return 0; }
   [[ -f "$SDBOOT" && -d "$ESP/EFI" ]] || { log "no hay systemd-boot en $ESP: no preparo Secure Boot"; return 0; }
-  # La llave de esta PC.
-  if ! hay_llave; then
+  # La llave de esta PC. A temporales y con mv: un corte no deja una llave a medias.
+  if ! llave_sana; then
     install -d -m 700 "$LLAVE"
-    openssl req -newkey rsa:2048 -nodes -keyout "$LLAVE/MOK.key" -new -x509 -sha256 -days 36500 \
+    openssl req -newkey rsa:2048 -nodes -keyout "$LLAVE/MOK.key.vortex" -new -x509 -sha256 -days 36500 \
       -subj "/CN=Vortexine's OS ($(cat "$RAIZ/etc/hostname" 2>/dev/null || echo pc))/" \
-      -addext "extendedKeyUsage=codeSigning" -out "$LLAVE/MOK.crt" >/dev/null 2>&1 &&
-      openssl x509 -outform DER -in "$LLAVE/MOK.crt" -out "$LLAVE/MOK.cer" ||
-      { log "no pude crear la llave"; return 1; }
-    chmod 600 "$LLAVE/MOK.key"
+      -addext "extendedKeyUsage=codeSigning" -out "$LLAVE/MOK.crt.vortex" >/dev/null 2>&1 &&
+      chmod 600 "$LLAVE/MOK.key.vortex" && sync "$LLAVE/MOK.key.vortex" "$LLAVE/MOK.crt.vortex" &&
+      mv -f -- "$LLAVE/MOK.key.vortex" "$LLAVE/MOK.key" && mv -f -- "$LLAVE/MOK.crt.vortex" "$LLAVE/MOK.crt" ||
+      { rm -f -- "$LLAVE/MOK.key.vortex" "$LLAVE/MOK.crt.vortex"; log "no pude crear la llave"; return 1; }
   fi
+  poner_cer || { log "no pude crear la llave (MOK.cer)"; return 1; }
   # shim y MokManager en la carpeta de Vortexine's y en la ruta de respaldo (la que abre el
   # firmware si pierde sus entradas). systemd-boot se queda también en EFI/systemd por si acaso.
   local d
   for d in "$ESP/EFI/vortex-os" "$ESP/EFI/BOOT"; do
     install -d "$d"
-    install -m 644 "$SHIM/mmx64.efi" "$d/mmx64.efi"
+    poner_en_efi "$SHIM/mmx64.efi" "$d/mmx64.efi" || [[ -s "$d/mmx64.efi" ]] || return 1
   done
   # El certificado (público) a la vista en la partición EFI: si MokManager sale sin la petición
   # (p. ej. se activó Secure Boot después), «Enroll key from disk» → EFI → vortex-os → este archivo.
@@ -172,8 +205,9 @@ estado() {
 
 case "${1:-}" in
   "") firmar ;;
+  antes) firmar_antes ;;
   preparar) preparar ;;
   inscribir) inscribir ;;
   estado) estado ;;
-  *) echo "uso: vortex-firmar [preparar|inscribir|estado]" >&2; exit 1 ;;
+  *) echo "uso: vortex-firmar [antes|preparar|inscribir|estado]" >&2; exit 1 ;;
 esac

@@ -551,6 +551,7 @@ Rectangle {
                     visible: root.title !== "" || titleBadgeLoader.active
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: !titleBadgeLoader.active
                         text: root.title
                         font.family: root.fontFamily
@@ -578,6 +579,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: root.effectiveDescription
                     font.family: root.fontFamily

@@ -1051,3 +1051,29 @@ fn errores_de_ollama_son_clonables() {
     let e: ErrorOllama = ErrorOllama::cancelado();
     assert_eq!(e.clone(), e);
 }
+
+#[test]
+fn notas_que_no_son_utf8_y_enlaces_simbolicos() {
+    let (dir, v) = vault_de_prueba();
+    let raiz = dir.path();
+    // Una nota en Latin-1 con un enlace: no se abre en el editor ni se reescribe al renombrar la otra.
+    let latin = b"a\xf1o [[Destino viejo]]\n";
+    std::fs::write(raiz.join("latin.md"), latin).unwrap();
+    std::fs::write(raiz.join("Destino viejo.md"), "hola").unwrap();
+    assert!(v.leer_para_editar("latin.md").is_err());
+    v.renombrar("Destino viejo.md", "Destino nuevo").unwrap();
+    assert_eq!(std::fs::read(raiz.join("latin.md")).unwrap(), latin);
+    // Guardar una nota que es un enlace simbólico escribe en su destino.
+    let fuera = dir.path().join("real.txt");
+    std::fs::write(&fuera, "uno").unwrap();
+    std::os::unix::fs::symlink(&fuera, raiz.join("enlace.md")).unwrap();
+    v.guardar("enlace.md", "dos").unwrap();
+    assert!(
+        raiz.join("enlace.md")
+            .symlink_metadata()
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    assert_eq!(std::fs::read_to_string(&fuera).unwrap(), "dos");
+}

@@ -41,6 +41,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         text: "Vortex Codify"
                         color: Tema.texto
                         font.pixelSize: 38
@@ -48,6 +49,7 @@ Rectangle {
                         font.letterSpacing: -0.8
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: "Programa en cualquier lenguaje. Aprende con Vex. Arma con bloques."
                         color: Tema.suave
                         font.pixelSize: 15
@@ -96,8 +98,8 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 90
                             spacing: 3
-                            Text { text: modelData.titulo; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold }
-                            Text { width: parent.width; text: modelData.texto; color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; text: modelData.titulo; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold }
+                            Text { textFormat: Text.PlainText; width: parent.width; text: modelData.texto; color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight }
                         }
                         MouseArea {
                             id: zona
@@ -122,7 +124,7 @@ Rectangle {
                 visible: raiz.recientes.length > 0
                 width: parent.width
                 spacing: 6
-                Text { text: "RECIENTES"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Text { textFormat: Text.PlainText; text: "RECIENTES"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1 }
                 Repeater {
                     model: raiz.recientes.slice(0, 6)
                     delegate: Rectangle {
@@ -136,8 +138,8 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 10
                             Icono { nombre: "carpeta"; width: 16; height: 16; color: Tema.suave; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: modelData.substring(modelData.lastIndexOf("/") + 1); color: Tema.texto; font.pixelSize: 13 }
-                            Text { text: modelData; color: Tema.tenue; font.pixelSize: 12 }
+                            Text { textFormat: Text.PlainText; text: modelData.substring(modelData.lastIndexOf("/") + 1); color: Tema.texto; font.pixelSize: 13 }
+                            Text { textFormat: Text.PlainText; text: modelData; color: Tema.tenue; font.pixelSize: 12 }
                         }
                         MouseArea { id: zonaR; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.abrirReciente(modelData) }
                     }
@@ -147,7 +149,7 @@ Rectangle {
             Column {
                 width: parent.width
                 spacing: 8
-                Text { text: "ATAJOS"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Text { textFormat: Text.PlainText; text: "ATAJOS"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1 }
                 Flow {
                     width: parent.width
                     spacing: 8
@@ -166,8 +168,8 @@ Rectangle {
                                 id: filaA
                                 anchors.centerIn: parent
                                 spacing: 8
-                                Text { text: modelData[0]; color: Tema.texto; font.family: Tema.mono; font.pixelSize: 11 }
-                                Text { text: modelData[1]; color: Tema.suave; font.pixelSize: 12 }
+                                Text { textFormat: Text.PlainText; text: modelData[0]; color: Tema.texto; font.family: Tema.mono; font.pixelSize: 11 }
+                                Text { textFormat: Text.PlainText; text: modelData[1]; color: Tema.suave; font.pixelSize: 12 }
                             }
                         }
                     }

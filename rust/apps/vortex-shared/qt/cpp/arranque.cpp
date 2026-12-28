@@ -57,6 +57,25 @@ void recorrer(QGuiApplication &app, QObject *ventana, Puente *vs, const QStringL
         return l;
     };
 
+    // Cerrar la ventana a media bajada (la prueba revisa que no queden restos)
+    if (const QString codigo = qEnvironmentVariable("VORTEX_SHARED_CERRAR_RECIBIENDO"); !codigo.isEmpty()) {
+        QTimer::singleShot(300, &app, [=] { QMetaObject::invokeMethod(vs, "recibirCodigo", Q_ARG(QString, codigo)); });
+        QTimer::singleShot(1500, &app, [&app] { app.quit(); });
+        return;
+    }
+    // Cerrar a media mandada: agrega un archivo, manda y cierra mientras la otra compu no contesta
+    if (const QString destino = qEnvironmentVariable("VORTEX_SHARED_CERRAR_MANDANDO"); !destino.isEmpty()) {
+        QTimer::singleShot(300, &app, [=] {
+            const QVariantList urls{QUrl::fromLocalFile(qEnvironmentVariable("VORTEX_SHARED_RECORRER")).toString()};
+            QMetaObject::invokeMethod(vs, "agregar", Q_ARG(QVariantList, urls));
+            QMetaObject::invokeMethod(vs, "mandar", Q_ARG(QString, destino), Q_ARG(QString, QStringLiteral("ana")));
+        });
+        QTimer::singleShot(2500, &app, [&app, vs] {
+            fprintf(stdout, "ESTADO%s\n", qUtf8Printable(vs->property("estado").toString()));
+            app.quit();
+        });
+        return;
+    }
     // paso 1 (0,3 s)
     QTimer::singleShot(300, &app, [=] {
         QVariantList urls;

@@ -31,6 +31,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignHCenter
             text: root.text
             font.family: ThemeBackend.fontFamily

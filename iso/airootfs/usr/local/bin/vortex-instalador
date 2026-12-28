@@ -40,7 +40,7 @@ secure_boot_activo() {
 # y reiniciar, MokManager (una pantalla azul) pide aceptarla una sola vez. Se avisa antes para que
 # nadie se asuste; la notificación es crítica para que se quede en pantalla hasta que se cierre.
 if secure_boot_activo; then
-  aviso_sb="Secure Boot está activado y Vortexine's OS lo soporta, sin tocar la BIOS. Al terminar y reiniciar saldrá una pantalla azul (MokManager) una sola vez: baja con la flecha a «Enroll MOK» (no «Continue boot»), luego «Continue», «Yes», escribe 1234 y elige «Reboot»."
+  aviso_sb="Secure Boot está activado y Vortexine's OS lo soporta, sin tocar la BIOS. Al terminar y reiniciar saldrá una pantalla azul (MokManager) una sola vez: baja con la flecha a «Enroll MOK» (no «Continue boot»), luego «Continue», «Yes», escribe 1234 y elige «Reboot». Si en vez de eso sale «Verification failed»: «OK», una tecla, «Enroll key from disk» → EFI → vortex-os → llave-de-esta-pc.cer (o desactiva Secure Boot en la BIOS)."
   echo "vortex-instalador: $aviso_sb" >&2
   # El servidor de notificaciones (el shell) puede tardar en aparecer después del escritorio: se
   # reintenta en segundo plano hasta 90 s, sin retrasar el instalador.
@@ -138,6 +138,40 @@ efi_mb() {
   done < <("${VORTEX_LSBLK:-lsblk}" -dnro NAME,TRAN 2>/dev/null)
   echo $((mayor / 1048576))
 }
+# ¿Alguna partición de arranque ya tiene un linux-cachyos (otro CachyOS o un Vortexine's)? Compartirla deja a uno
+# sin arrancar: la página «Tu disco» lo avisa antes de formatear nada. Solo se monta de lectura.
+hay_otro_cachyos() {
+  local disco tran parte tipo dir hay=1
+  dir="$(mktemp -d)" || return 1
+  while read -r disco tran; do
+    [[ "$tran" == usb ]] && continue
+    while read -r parte tipo; do
+      [[ "$tipo" == c12a7328-f81f-11d2-ba4b-00a0c93ec93b ]] || continue
+      sudo -n mount -o ro "/dev/$parte" "$dir" 2>/dev/null || continue
+      sudo -n test -e "$dir/vmlinuz-linux-cachyos" && hay=0
+      sudo -n umount "$dir" 2>/dev/null
+    done < <("${VORTEX_LSBLK:-lsblk}" -nro NAME,PARTTYPE "/dev/$disco" 2>/dev/null)
+  done < <("${VORTEX_LSBLK:-lsblk}" -dnro NAME,TRAN 2>/dev/null)
+  rmdir "$dir" 2>/dev/null
+  return "$hay"
+}
+# ¿Hay un Windows con BitLocker? Cambiar el arranque hace que Windows pida la clave de recuperación: la página
+# «Tu disco» lo avisa antes de tocar nada.
+hay_bitlocker() {
+  local disco tran
+  while read -r disco tran; do
+    [[ "$tran" == usb ]] && continue
+    grep -qx BitLocker <<<"$("${VORTEX_LSBLK:-lsblk}" -nro FSTYPE "/dev/$disco" 2>/dev/null)" && return 0
+  done < <("${VORTEX_LSBLK:-lsblk}" -dnro NAME,TRAN 2>/dev/null)
+  return 1
+}
+if hay_bitlocker; then
+  sudo -n sed -i "s/^    property bool conBitlocker: .*/    property bool conBitlocker: true/" "${VORTEX_CALAMARES:-/etc/calamares}/branding/vortex/vortex-disco.qml" 2>/dev/null || true
+fi
+if hay_otro_cachyos; then
+  sudo -n sed -i "s/^    property bool otroCachyos: .*/    property bool otroCachyos: true/" "${VORTEX_CALAMARES:-/etc/calamares}/branding/vortex/vortex-disco.qml" 2>/dev/null || true
+fi
+
 sudo -n sed -i "s/^    property int efiMb: .*/    property int efiMb: $(efi_mb)/" "${VORTEX_CALAMARES:-/etc/calamares}/branding/vortex/vortex-disco.qml" 2>/dev/null || true
 
 # La página «Reimagined» (branding/vortex/vortex-reimagined.qml) guarda la clave que se pegue en
@@ -150,8 +184,35 @@ sudo -n install -d -m 700 -o root -g root /tmp/vortex-edicion 2>/dev/null || tru
 
 export WAYLAND_DISPLAY XDG_RUNTIME_DIR="$runtime" QT_QPA_PLATFORM=wayland QML_XHR_ALLOW_FILE_WRITE=1
 salida="$runtime/vortex-instalador.txt"
+registro="${VORTEX_REGISTRO:-/root/.cache/calamares/session.log}"
+# Lo del último intento (el registro de Calamares junta todos los de este arranque).
+# La marca se anota antes de abrirlo: mientras siga dentro del «último intento», Calamares todavía no anotó el suyo y
+# eso es del intento anterior (al «Volver a intentar» salía otra vez su aviso, o su fallo como si fuera el de ahora).
+marca="=== VORTEX intento $$-$RANDOM$RANDOM"
+intento_actual() {
+  local ultimo
+  ultimo="$(sudo -n cat "$registro" 2>/dev/null | tac | awk '{ print } /=== START CALAMARES/ { exit }' | tac)"
+  [[ "$ultimo" == *"$marca"* ]] || printf '%s\n' "$ultimo"
+}
+# Si al instalar no se pudo dejar lista la llave de Secure Boot, hay que saberlo ANTES de reiniciar: después la PC no
+# arranca y ya no hay dónde leerlo. vortex-post-instalacion lo anota con «AVISO-SECUREBOOT:» y aquí sale como aviso.
+vigilar_secure_boot() {
+  local linea
+  while true; do
+    linea="$(intento_actual | grep -o 'AVISO-SECUREBOOT: .*' | tail -n 1)"
+    if [[ -n "$linea" ]] &&
+      notify-send -u critical -t 0 -a "Vortexine's OS" "Antes de reiniciar" "${linea#AVISO-SECUREBOOT: }" 2>/dev/null; then
+      return 0
+    fi
+    sleep "${VORTEX_ESPERA_SB:-3}"
+  done
+}
+echo "$marca" | sudo -n tee -a "$registro" >/dev/null 2>&1
+vigilar_secure_boot </dev/null >/dev/null 2>&1 &
+vigia=$!
 sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,QT_QPA_PLATFORM,LANG,QML_XHR_ALLOW_FILE_WRITE calamares 2>&1 | tee "$salida"
 codigo="${PIPESTATUS[0]}"
+kill "$vigia" 2>/dev/null
 
 # ¿La USB (o el disco) está dando errores de lectura? Entonces fallan cosas al azar: el instalador, y también las
 # apps que todavía no se habían abierto (el sistema del USB se va leyendo conforme se usa).
@@ -169,35 +230,120 @@ aviso_lectura() {
   echo
 }
 
+# Qué pasó y qué puede hacer la persona, según lo que dijo el registro del intento. Siempre dice una causa: la
+# frase de Vortex si la hay, una conocida, o al menos en qué paso se quedó.
+consejo() {
+  local propio paso
+  propio="$(grep -oE '(No encuentro el sistema en la memoria USB|Esta partición EFI ya la usa|Vortexine.s OS quedó en el disco pero no puede arrancar).*' <<<"$1" | tail -n 1)"
+  if [[ -n "$propio" ]]; then
+    echo "Qué pasó: $propio"
+  elif grep -qiE 'No space left|not enough free disk space|too full|Se llenó la partición' <<<"$1"; then
+    echo "Qué pasó: Faltó espacio. Vuelve a instalar dándole a Vortexine's OS 30 GB o más (con «Borrar disco» no hay que calcular nada)."
+  elif grep -qiE 'hibernat|scheduled for check|chkdsk' <<<"$1"; then
+    echo "Qué pasó: Windows no quedó apagado del todo y no se puede hacer espacio. En Windows desactiva «Inicio rápido», apágalo (no «Reiniciar») y vuelve a intentar."
+  elif grep -qiE 'failed retrieving|could not resolve|Se perdió la conexión|No se pudo actualizar el sistema desde internet' <<<"$1"; then
+    echo "Qué pasó: Fue internet. Revisa el Wi-Fi o el cable (mejor cable, si tienes) y vuelve a intentar."
+  elif grep -qiE 'invalid or corrupted (package|database)|signature from .* is (unknown|marginal|invalid)' <<<"$1"; then
+    echo "Qué pasó: No se pudo comprobar la firma de un paquete. Revisa que la fecha y la hora de la PC estén bien (también en la BIOS) y vuelve a intentar."
+  elif grep -qiE 'SQUASHFS error|Input/output error|I/O error|unsquashfs.*(fail|error)|rsync (error|failed)' <<<"$1"; then
+    echo "Qué pasó: Falló la lectura o la escritura. La memoria USB o el disco pueden estar dañados: graba la ISO en otra memoria y vuelve a intentar."
+  elif grep -qiE 'installer failed to (create|format|delete|resize|update)|failed to (create|format) .*(partition|filesystem)|No se pudo (preparar el disco|usar la partición)|Device or resource busy' <<<"$1"; then
+    echo "Qué pasó: No se pudo preparar el disco (algo lo estaba usando o el disco falló). Reinicia desde la USB y vuelve a intentar."
+  elif grep -qiE 'Bootloader installation error|grub-install: error|(bootctl|bootloader).*(failed|error)' <<<"$1"; then
+    echo "Qué pasó: El sistema se copió, pero no se pudo instalar el arranque. Vuelve a intentar; si se repite, desactiva Secure Boot en la BIOS y pide ayuda con este registro."
+  elif grep -qiE 'Out of memory|Cannot allocate memory' <<<"$1"; then
+    echo "Qué pasó: A la PC se le acabó la memoria. Reinicia desde la USB, no abras nada más y vuelve a intentar."
+  else
+    paso="$(sed -nE 's/.*Starting (emergency )?job "?([^"(]*[^"( ])"? *\(.*/\2/p' <<<"$(sed '/Installation failed/q' <<<"$1")" | tail -n 1)"
+    [[ -n "$paso" ]] || paso="$(sed -nE 's/.*Installation failed: "?([^"]*)"?.*/\1/p' <<<"$1" | tail -n 1)"
+    echo "Qué pasó: La instalación se detuvo en «${paso:-un paso que no quedó anotado}». Abajo está lo que dijo; guárdalo en una USB para pedir ayuda."
+  fi
+  echo "Para intentar otra vez: pulsa «Volver a intentar». Si vuelve a fallar, reinicia desde la USB y repite."
+  echo "Si al ayudarte te piden una terminal: tecla Windows + T. Para pedir ayuda: github.com/MikePianoXD777/vortex-os/issues"
+  echo
+}
+
+# Copia el registro a una memoria USB que no sea la del instalador (esa trae un sistema iso9660 y no se escribe).
+guardar_en_usb() { # ARCHIVO
+  local disco tran parte tipo dir propio
+  while read -r disco tran; do
+    [[ "$tran" == usb ]] || continue
+    grep -qx iso9660 <<<"$("${VORTEX_LSBLK:-lsblk}" -nro FSTYPE "/dev/$disco" 2>/dev/null)" && continue
+    while read -r parte tipo; do
+      [[ "$tipo" == vfat || "$tipo" == exfat || "$tipo" == ntfs || "$tipo" == ext4 || "$tipo" == btrfs ]] || continue
+      dir="$("${VORTEX_FINDMNT:-findmnt}" -nfo TARGET -S "/dev/$parte" 2>/dev/null)"
+      propio=""
+      if [[ -z "$dir" ]]; then
+        dir="$(mktemp -d)" || return 1
+        propio="$dir"
+        sudo -n mount "/dev/$parte" "$dir" 2>/dev/null || { rmdir "$dir"; continue; }
+      fi
+      local bien=1
+      sudo -n cp "$1" "$dir/vortex-instalacion-fallo.txt" 2>/dev/null && sync && bien=0
+      if [[ -n "$propio" ]]; then
+        sudo -n umount "$propio" 2>/dev/null || bien=1 # sin soltarla no es seguro sacarla
+        rmdir "$propio" 2>/dev/null
+      fi
+      ((bien)) || return 0
+    done < <("${VORTEX_LSBLK:-lsblk}" -nro NAME,FSTYPE "/dev/$disco" 2>/dev/null)
+  done < <("${VORTEX_LSBLK:-lsblk}" -dnro NAME,TRAN 2>/dev/null)
+  return 1
+}
+
 # El live no tiene generado es_MX (solo C.UTF-8): con ese LANG zenity toma el acento del título como una opción mala y
 # se cierra sin enseñar nada.
-ventana_fallo() {
-  LC_ALL=C.UTF-8 zenity --text-info --title="Vortexine's OS: qué falló" --width=1000 --height=650 >/dev/null 2>&1
+aviso_corto() { LC_ALL=C.UTF-8 zenity --info --title="Vortexine's OS" --width=520 --text="$1" >/dev/null 2>&1; }
+# La ventana de qué falló: se puede guardar el registro en una USB (las veces que haga falta) y volver a intentar.
+ventana_fallo() { # ARCHIVO
+  local boton codigo_ventana
+  while true; do
+    codigo_ventana=0
+    boton="$(LC_ALL=C.UTF-8 zenity --text-info --title="Vortexine's OS: qué falló" --width=1000 --height=650 \
+      --ok-label="Volver a intentar" --cancel-label="Cerrar" --extra-button="Guardar en una USB" <"$1" 2>/dev/null)" || codigo_ventana=$?
+    if [[ "$boton" == "Guardar en una USB" ]]; then
+      if guardar_en_usb "$1"; then
+        aviso_corto "Listo: quedó en la USB como vortex-instalacion-fallo.txt. Ya la puedes sacar."
+      else
+        aviso_corto "No encontré dónde guardarlo. Conecta otra memoria USB (no la del instalador) y vuelve a pulsar «Guardar en una USB». También está en $1"
+      fi
+      continue
+    fi
+    if ((codigo_ventana == 0)); then
+      rm -f "$salida"
+      exec bash "$0"
+    fi
+    return 0
+  done
 }
 
 # Si la instalación falló, el registro se abre solo: la ventana de Calamares casi nunca dice la razón, y nadie
-# tiene por qué abrir una terminal para buscarla (se borra al reiniciar). Primero lo importante y luego el final.
-registro="${VORTEX_REGISTRO:-/root/.cache/calamares/session.log}"
-intento="$(sudo -n cat "$registro" 2>/dev/null | tac | awk '{ print } /=== START CALAMARES/ { exit }' | tac)"
+# tiene por qué abrir una terminal para buscarla (se borra al reiniciar). Primero lo importante y luego el registro
+# entero del intento, sin las líneas de contraseñas: es el mismo archivo que se guarda en la USB.
+informe="${HOME:-/tmp}/vortex-instalacion-fallo.txt"
+intento="$(intento_actual)"
 if grep -q 'Installation failed' <<<"$intento"; then
   {
     aviso_lectura
-    echo "La instalación falló. Tómale foto a esta ventana para pedir ayuda (se borra al reiniciar)."
-    echo "The installation failed. Take a photo of this window to ask for help (it is lost on reboot)."
+    echo "La instalación falló. Guarda este registro en una USB o tómale foto para pedir ayuda (se borra al reiniciar)."
+    echo "The installation failed. Save this log to a USB drive or take a photo to ask for help (it is lost on reboot)."
     echo
+    consejo "$intento"
     grep -iE 'ERROR|WARNING.*(mount|fail)|Installation failed' <<<"$intento" | grep -viE 'passw|contrase' | tail -n 15
-    echo; echo "----"
-    grep -viE 'passw|contrase' <<<"$intento" | tail -n 60
-  } | ventana_fallo
+    echo; echo "---- registro del intento"
+    grep -viE 'passw|contrase' <<<"$intento"
+  } >"$informe"
+  ventana_fallo "$informe"
 # Ni siquiera abrió (le falta una biblioteca, se cerró solo…): antes no salía nada y parecía que el ícono no servía.
 elif ((codigo != 0)); then
   {
     aviso_lectura
-    echo "El instalador no pudo abrir. Tómale foto a esta ventana para pedir ayuda."
-    echo "The installer could not open. Take a photo of this window to ask for help."
+    echo "El instalador no pudo abrir. Guarda este registro en una USB o tómale foto para pedir ayuda."
+    echo "The installer could not open. Save this log to a USB drive or take a photo to ask for help."
+    echo "Terminal: Windows key + T. Help: github.com/MikePianoXD777/vortex-os/issues"
     echo
-    grep -viE 'passw|contrase' "$salida" | tail -n 30
-  } | ventana_fallo
+    grep -viE 'passw|contrase' "$salida" | tail -n 200
+  } >"$informe"
+  ventana_fallo "$informe"
 fi
 rm -f "$salida"
 exit 0

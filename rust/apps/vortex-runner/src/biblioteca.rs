@@ -251,6 +251,7 @@ impl Biblioteca {
     }
 
     pub fn cargar(&self) -> Vec<Entrada> {
+        vortex_core::config::apartar_danado(&self.rutas.biblioteca());
         let Ok(texto) = std::fs::read(self.rutas.biblioteca()) else {
             return Vec::new();
         };

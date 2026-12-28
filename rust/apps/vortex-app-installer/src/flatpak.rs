@@ -157,10 +157,25 @@ fn correr(ctx: &Contexto, args: &[&str], control: &Control) -> Resultado<String>
     let texto = String::from_utf8_lossy(&salida.lock().map(|s| s.clone()).unwrap_or_default()).into_owned();
     if !estado.success() {
         let t = texto.to_lowercase();
-        if ["could not resolve", "network", "unable to connect", "timeout"]
-            .iter()
-            .any(|x| t.contains(x))
-        {
+        let dice = |frases: &[&str]| frases.iter().any(|x| t.contains(x));
+        if dice(&[
+            "no space left",
+            "not enough disk space",
+            "insufficient disk space",
+        ]) {
+            return Err(Error::Mensaje(ctx.tr("sin_espacio", &[])));
+        }
+        // Las de curl, por debajo de Flatpak, cuando la red se cae bajando.
+        if dice(&[
+            "could not resolve",
+            "couldn't resolve",
+            "couldn't connect",
+            "network",
+            "unable to connect",
+            "timeout",
+            "failure when receiving",
+            "transferred a partial file",
+        ]) {
             return Err(Error::Mensaje(ctx.tr("sin_internet", &[])));
         }
         if t.contains("already installed") {

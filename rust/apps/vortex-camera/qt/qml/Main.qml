@@ -7,8 +7,9 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: ventana
-    width: 1440
-    height: 900
+    // Nunca más grande que la pantalla: en modo KDE flota con este tamaño (la barra y el título aparte).
+    width: Math.min(1440, Screen.width - 40)
+    height: Math.min(900, Screen.height - 110)
     minimumWidth: 980
     minimumHeight: 620
     visible: true
@@ -70,13 +71,14 @@ ApplicationWindow {
             spacing: 12
             Icono { Layout.preferredWidth: 19; Layout.preferredHeight: 19; nombre: nav.icono; color: nav.elegido ? Tema.azul : Tema.suave }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: nav.texto
                 color: nav.elegido ? Tema.texto : Tema.suave
                 font.pixelSize: 14
                 font.weight: nav.elegido ? Font.DemiBold : Font.Normal
             }
-            Text { text: nav.atajo; color: Tema.tenue; font.pixelSize: 11; opacity: zonaNav.containsMouse ? 1 : 0 }
+            Text { textFormat: Text.PlainText; text: nav.atajo; color: Tema.tenue; font.pixelSize: 11; opacity: zonaNav.containsMouse ? 1 : 0 }
         }
         MouseArea { id: zonaNav; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nav.pulsado() }
     }
@@ -103,8 +105,8 @@ ApplicationWindow {
                     Image { source: "logo.svg"; sourceSize.width: 64; sourceSize.height: 64; Layout.preferredWidth: 34; Layout.preferredHeight: 34 }
                     ColumnLayout {
                         spacing: 0
-                        Text { text: "Vortexine's"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; font.capitalization: Font.AllUppercase }
-                        Text { text: "Camera"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
+                        Text { textFormat: Text.PlainText; text: "Vortexine's"; color: Tema.tenue; font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; font.capitalization: Font.AllUppercase }
+                        Text { textFormat: Text.PlainText; text: "Camera"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
                     }
                 }
                 Navegar { texto: "En vivo"; icono: "vivo"; atajo: "Ctrl+1"; elegido: ventana.pagina === "vivo"; onPulsado: ventana.pagina = "vivo" }
@@ -115,6 +117,7 @@ ApplicationWindow {
                     Layout.topMargin: 14
                     Layout.leftMargin: 6
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: "Cámaras" + (cam.camaras.length ? " · " + cam.camaras.length : "")
                         color: Tema.tenue
@@ -139,7 +142,8 @@ ApplicationWindow {
                     spacing: 2
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                    model: cam.camaras.filter(c => !ventana.filtro || c.nombre.toLowerCase().indexOf(ventana.filtro) >= 0)
+                    // La casilla de buscar solo sale con más de 6: sin ella no se filtra.
+                    model: cam.camaras.filter(c => cam.camaras.length <= 6 || c.nombre.toLowerCase().indexOf(ventana.filtro) >= 0)
                     delegate: Rectangle {
                         id: fila
                         required property var modelData
@@ -174,6 +178,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 spacing: 1
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: fila.modelData.nombre
                                     color: Tema.texto
@@ -181,6 +186,7 @@ ApplicationWindow {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: (fila.grabando ? "● Grabando · " : "")
                                         + (fila.estado === "en_linea" ? "En línea" : fila.estado === "sin_conexion" ? "Sin conexión"
@@ -223,10 +229,11 @@ ApplicationWindow {
                     }
                 }
                 Text {
-                    visible: cam.camaras.length === 0
+                    textFormat: Text.PlainText
+                    visible: lista.count === 0
                     Layout.fillWidth: true
                     Layout.leftMargin: 6
-                    text: "Todavía no tienes cámaras."
+                    text: cam.camaras.length ? "Ninguna se llama así." : "Todavía no tienes cámaras."
                     color: Tema.tenue
                     font.pixelSize: 13
                     wrapMode: Text.Wrap
@@ -274,6 +281,7 @@ ApplicationWindow {
                                 border.width: elegida ? 1 : 0
                                 border.color: Tema.bordeHover
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: textoPestana
                                     anchors.centerIn: parent
                                     text: pestana.modelData.nombre
@@ -382,6 +390,7 @@ ApplicationWindow {
                                         Layout.preferredWidth: 96; Layout.preferredHeight: 96
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         horizontalAlignment: Text.AlignHCenter
                                         text: "Agrega tu primera cámara"
@@ -390,6 +399,7 @@ ApplicationWindow {
                                         font.weight: Font.DemiBold
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         horizontalAlignment: Text.AlignHCenter
                                         text: "Solo necesitas el número de serie y el código de seguridad de su etiqueta. "
@@ -465,8 +475,9 @@ ApplicationWindow {
         background: Rectangle { radius: Tema.radioGrande; color: Tema.tarjeta; border.width: 1; border.color: Tema.borde }
         contentItem: ColumnLayout {
             spacing: 14
-            Text { text: "¿Quitar «" + (confirmar.camara.nombre || "") + "»?"; color: Tema.texto; font.pixelSize: 19; font.weight: Font.DemiBold; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Text { textFormat: Text.PlainText; text: "¿Quitar «" + (confirmar.camara.nombre || "") + "»?"; color: Tema.texto; font.pixelSize: 19; font.weight: Font.DemiBold; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "Se quita de la app. La cámara sigue igual y lo que grabó en su microSD no se borra."
                 color: Tema.suave
@@ -532,6 +543,7 @@ ApplicationWindow {
             spacing: 10
             Icono { width: 18; height: 18; nombre: aviso.esError ? "alerta" : "visto"; color: aviso.esError ? Tema.peligro : Tema.exito; anchors.verticalCenter: parent.verticalCenter }
             Text {
+                textFormat: Text.PlainText
                 id: textoAviso
                 width: Math.min(implicitWidth, 520)
                 text: aviso.texto

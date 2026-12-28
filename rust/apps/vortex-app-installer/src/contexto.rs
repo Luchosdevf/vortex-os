@@ -27,6 +27,8 @@ pub struct Contexto {
     pub flathub: String,
     /// `Some` = pruebas: [`Contexto::lanzar`] anota el comando en vez de abrirlo.
     pub lanzados: Option<Lanzados>,
+    /// El Vortexine's Runner que trae el sistema (paquete vortex-shell).
+    pub runner_sistema: PathBuf,
     /// Pruebas: si hay FUSE 2 (si no, se mira el sistema).
     pub fuse2: Option<bool>,
 }
@@ -42,6 +44,7 @@ impl Contexto {
                 .filter(|v| !v.is_empty())
                 .unwrap_or_else(|| API_FLATHUB.into()),
             lanzados: None,
+            runner_sistema: "/usr/lib/vortex/vortex-runner-rs".into(),
             fuse2: None,
         }
     }
@@ -62,6 +65,7 @@ impl Contexto {
             path: std::env::join_paths(carpetas).unwrap_or(real),
             flathub: API_FLATHUB.into(),
             lanzados: Some(Arc::default()),
+            runner_sistema: base.join("sistema/vortex-runner-rs"),
             fuse2: Some(true),
         }
     }

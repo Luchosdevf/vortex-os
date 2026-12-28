@@ -41,6 +41,7 @@ fn absoluta(a: &str, home: &std::path::Path) -> String {
 }
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cfg = Config::del_entorno();
     if let Some(codigo) = cli::ejecutar(&args, &cfg) {

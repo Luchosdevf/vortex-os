@@ -69,6 +69,9 @@ error="$(vortex sonidos agregar "/no/existe.wav" 2>&1 >/dev/null)" && mal "acept
 vortex sonidos quitar "Ding Dong (2).wav" >/dev/null && [[ ! -e "$D/Ding Dong (2).wav" && -f "$D/Ding Dong.wav" ]] &&
   bien "quitar con extensión borra ese y nada más" || mal "carpeta: $(ls "$D")"
 vortex sonidos quitar "campana" >/dev/null && [[ ! -e "$D/campana.wav" ]] && bien "quitar sin extensión también" || mal "carpeta: $(ls "$D")"
+: >"$D/Dr.wav"; : >"$D/Dr. Who.wav"
+vortex sonidos quitar "Dr" >/dev/null && [[ ! -e "$D/Dr.wav" && -f "$D/Dr. Who.wav" ]] &&
+  bien "quitar un nombre no se lleva otro que empieza igual con punto" || mal "carpeta: $(ls "$D")"
 vortex sonidos quitar "no-existe" >/dev/null 2>&1 && mal "quitó uno que no existe" || bien "quitar uno que no existe sale con error"
 vortex sonidos quitar "../estado" >/dev/null 2>&1 && mal "aceptó «../»" || bien "quitar no sale de la carpeta"
 

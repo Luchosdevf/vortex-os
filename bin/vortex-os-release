@@ -14,14 +14,19 @@ if [[ -z "${VORTEX_OS_RELEASE:-}" && -f /etc/os-release && ! -L /etc/os-release 
 fi
 for f in "${archivos[@]}"; do
 [[ -f "$f" ]] || continue
-sed -i -e '/^NAME=/d' -e '/^PRETTY_NAME=/d' -e '/^VERSION=/d' -e '/^HOME_URL=/d' "$f"
-{
+# Se arma aparte y se cambia de una vez: con el disco lleno o un corte queda el de antes, nunca a medias.
+destino="$(readlink -f -- "$f")"
+tmp="$destino.vortex-nuevo"
+if {
   printf 'NAME="%s"\n' "$nombre"
   printf 'PRETTY_NAME="%s%s"\n' "$nombre" "${version:+ $version}"
   [[ -n "$version" ]] && printf 'VERSION="%s"\n' "$version"
   printf 'HOME_URL="https://github.com/MikePianoXD777/vortex-os"\n'
-  cat "$f"
-} >"$f.vortex" && cat "$f.vortex" >"$f"
-rm -f "$f.vortex"
+  sed -e '/^NAME=/d' -e '/^PRETTY_NAME=/d' -e '/^VERSION=/d' -e '/^HOME_URL=/d' "$destino"
+} >"$tmp" && chmod --reference="$destino" "$tmp" && sync "$tmp"; then
+  mv -f -- "$tmp" "$destino"
+else
+  rm -f -- "$tmp"
+fi
 done
 exit 0

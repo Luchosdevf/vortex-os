@@ -14,6 +14,7 @@ Rectangle {
     border.width: 1
     border.color: Qt.rgba(tinta.r, tinta.g, tinta.b, 0.45)
     Text {
+        textFormat: Text.PlainText
         id: t
         anchors.centerIn: parent
         text: raiz.texto

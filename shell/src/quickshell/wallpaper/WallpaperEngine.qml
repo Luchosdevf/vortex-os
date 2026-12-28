@@ -217,10 +217,13 @@ ShellRoot {
 
                 Component.onCompleted: {
                     restorePoller.running = true;
-                    Wallpaper.registerEngine(barWindow.screen ? barWindow.screen.name : "", barWindow);
+                    nombrePantalla = barWindow.screen ? barWindow.screen.name : "";
+                    Wallpaper.registerEngine(nombrePantalla, barWindow);
                 }
 
-                Component.onDestruction: Wallpaper.unregisterEngine(barWindow.screen ? barWindow.screen.name : "", barWindow)
+                // Al quitar la pantalla screen ya es null: se usa el nombre guardado al nacer.
+                property string nombrePantalla: ""
+                Component.onDestruction: Wallpaper.unregisterEngine(nombrePantalla, barWindow)
 
                 onCurrentWallpaperPathChanged: {
                     if (barWindow.screen && barWindow.screen.name) {

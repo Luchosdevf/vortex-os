@@ -289,6 +289,9 @@ impl Gestor {
                 }
             } else if l == "fondo_pausado=1" {
                 self.fondo_pausado = true;
+            } else if l == "compartiendo=1" {
+                // El shell sigue callado: el aviso de que se dejó de compartir se las devuelve.
+                self.compartiendo = true;
             } else if l == "modo_ia=propio" {
                 if self.modo_ia_activo() {
                     self.ia_propio = true;

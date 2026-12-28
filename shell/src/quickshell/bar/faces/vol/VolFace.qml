@@ -159,6 +159,7 @@ BarFaceBase {
             height: root.isVertical ? textIcon.implicitHeight : width
 
             Text {
+                textFormat: Text.PlainText
                 id: textIcon
                 anchors.centerIn: parent
                 text: root.volIcon
@@ -172,6 +173,7 @@ BarFaceBase {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: root.showPercent
             text: root.volPercent
             font.family: ThemeBackend.fontFamily

@@ -93,15 +93,19 @@ QtObject {
     }
 
     property FileView archivo: FileView {
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         path: Caching.getStateDir("recordatorios") + "/lista.json"
         onLoaded: {
+            let d = null;
             try {
-                let d = JSON.parse(text());
-                root.lista = Array.isArray(d) ? d.filter(r => r && typeof r.cuando === "number") : [];
-            } catch (e) {
-                root.lista = [];
-            }
+                d = JSON.parse(text());
+            } catch (e) {}
+            // Un archivo dañado no se pisa sin dejar copia.
+            if (!Array.isArray(d))
+                Quickshell.execDetached(["cp", "-n", "--", String(path), path + ".danado"]);
+            root.lista = Array.isArray(d) ? d.filter(r => r && typeof r.cuando === "number") : [];
             root.cargado = true;
         }
         onLoadFailed: root.cargado = true

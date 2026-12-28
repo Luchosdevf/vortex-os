@@ -1,5 +1,39 @@
 {
   "guide": {
+    "reimagined": {
+      "perk_desktops": "Màn hình nền cao cấp kiểu Mac và Windows 11",
+      "perk_apps": "Trình quản lý tệp và Cài đặt riêng",
+      "perk_game": "Chế độ chơi game Pro: FPS, nhiệt độ và 30 giây gần nhất",
+      "perk_backup": "Tự động sao lưu vào USB hoặc ổ đĩa khác",
+      "perk_wallpapers": "Hình nền động thay đổi theo giờ",
+      "perk_search": "Tìm kiếm toàn diện",
+      "perk_captures": "Chụp màn hình Pro",
+      "perk_fast": "Khởi động nhanh và chỉ 500 MB hệ thống",
+      "paste_first": "Hãy dán khóa của bạn trước.",
+      "err_outdated": "Cần cập nhật Vortexine để kích hoạt giấy phép: chạy «vortex actualizar».",
+      "err_revoked": "Khóa này không còn dùng được: đã bị hủy.",
+      "err_other_pc": "Khóa này đã kích hoạt trên máy khác. Có thể chuyển 30 ngày một lần.",
+      "err_network": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+      "err_install": "Khóa đúng nhưng không cài được. Thử lại sau ít phút.",
+      "err_password": "Cần mật khẩu của bạn để cài Vortex Reimagined.",
+      "err_old_version": "Phiên bản Vortexine này chưa kích hoạt được giấy phép: hãy cập nhật.",
+      "err_save": "Không lưu được kích hoạt. Hãy thử lại.",
+      "err_invalid": "Khóa không hợp lệ. Kiểm tra xem đã đủ và không thừa khoảng trắng.",
+      "owned": "Bạn đã có Vortex Reimagined ✓",
+      "installed_restart": "Đã cài. Đăng nhập lại để dùng thử.",
+      "thanks": "Cảm ơn bạn đã ủng hộ Vortexine's.",
+      "had_it": "Máy này từng có rồi: dán khóa để cài lại.",
+      "tagline": "Bản cao cấp của Vortexine's OS",
+      "one_time": "trả một lần",
+      "and_more": "và nhiều hơn…",
+      "paste_here": "Dán khóa vào đây",
+      "installing": "Đang cài…",
+      "activate": "Kích hoạt",
+      "buy": "Mua",
+      "activate_license": "Kích hoạt giấy phép",
+      "cancel": "Hủy",
+      "not_now": "Để sau"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "Đang tải...",
@@ -213,6 +247,7 @@
       }
     },
     "welcome": {
+      "ayuda": "Phím Super (có logo Windows) mở ứng dụng.\nSuper + T: terminal   ·   Super + F1: tất cả phím tắt\nWi-Fi nằm ở biểu tượng mạng trên thanh.\nCó lỗi? Gõ «vortex reporte» trong terminal và gửi tệp được tạo.",
       "by_author": "bởi @{author}",
       "about": "Giới thiệu",
       "hold_for_tutorial": "Nhấn giữ để xem hướng dẫn",
@@ -348,6 +383,12 @@
       "gamma": {
         "title": "Bộ lọc ánh sáng xanh",
         "desc": "Bật/tắt ánh sáng màn hình ấm"
+      },
+      "confirm": {
+        "title": "Giữ thay đổi này?",
+        "desc": "Màn hình sẽ tự bật lại sau {n} giây.",
+        "keep": "Giữ (Enter)",
+        "revert": "Quay lại (Esc)"
       },
       "enable": {
         "title": "Bật màn hình này",
@@ -1465,6 +1506,8 @@
       "critical_body": "Mức pin còn {pct}%. Hãy cắm sạc ngay lập tức."
     },
     "network": {
+      "portal_title": "Mạng này yêu cầu đăng nhập",
+      "portal_body": "Sẽ không có internet cho đến khi bạn đăng nhập trên trang của mạng.",
       "gone_title": "Mất internet",
       "gone_body": "Bạn đã kết nối mạng nhưng internet không vào. Mình sẽ báo khi có lại.",
       "back_title": "Đã có internet lại",
@@ -1680,6 +1723,8 @@
       "blocked": "Vân tay đã tắt"
     },
     "power": {
+      "updating_title": "Đang cập nhật hệ thống",
+      "updating": "Hệ thống đang cập nhật: sẽ không tắt hay khởi động lại cho đến khi xong.",
       "suspend": "Ngủ",
       "reboot": "Khởi động lại",
       "power_off": "Tắt nguồn"
@@ -1800,6 +1845,18 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "bt_no_empareja": "Không ghép đôi được với %1. Bật chế độ ghép đôi, đưa lại gần rồi thử lại.",
+      "bt_no_conecta": "Không kết nối được với %1. Kiểm tra thiết bị đã bật và ở gần.",
+      "bt_no_desconecta": "Không ngắt kết nối được %1.",
+      "bt_bloqueado": "Bluetooth đang bị chặn. Kiểm tra chế độ máy bay hoặc gõ «rfkill unblock bluetooth» trong terminal.",
+      "bt_no_cambia": "Không bật hoặc tắt được Bluetooth.",
+      "wifi_corta": "Mật khẩu có ít nhất 8 ký tự.",
+      "wifi_bloqueado": "Wi-Fi bị tắt bằng công tắc hoặc phím trên máy. Hãy bật ở đó.",
+      "hidden_name": "Tên mạng",
+      "hidden_pass": "Mật khẩu (để trống nếu mạng mở)",
+      "wifi_mala_fondo": "Mật khẩu của %1 không đúng. Mở bảng mạng để nhập lại.",
+      "wifi_no_conecta": "Không kết nối được với %1.",
+      "wifi_no_encuentra": "Không tìm thấy mạng %1. Kiểm tra tên, cả chữ hoa, và khoảng cách.",
       "wrong_password": "Sai mật khẩu",
       "enterprise": "Mạng này cần tên người dùng và mật khẩu. Thiết lập một lần bằng “nmtui” trong dòng lệnh rồi kết nối ở đây.",
       "no_ip": "Không có IP",
@@ -1820,6 +1877,7 @@
       "unpair": "Hủy ghép nối",
       "share_qr": "Chia sẻ (QR)",
       "scan": "Quét",
+      "hidden": "Mạng ẩn…",
       "sign_in": "Đăng nhập",
       "forget": "Quên",
       "forget_confirm": "Quên?",
@@ -2042,7 +2100,7 @@
     "welcome": "Chào mừng",
     "tagline": "Một desktop shell được xây dựng cho",
     "you": "Bạn",
-    "start_preview": "Bắt đầu xem trước"
+    "start_preview": "Bắt đầu"
   },
   "syspanel": {
     "user": {
@@ -2658,11 +2716,14 @@
     "select": "Chọn..."
   },
   "config": {
+    "unsaved_title": "Không lưu được",
+    "unsaved_body": "Hãy kiểm tra đĩa còn chỗ trống không. Những gì bạn làm vẫn còn trên màn hình, nhưng có thể mất khi đóng.",
     "save_failed_title": "Chưa lưu cài đặt",
     "save_failed_body": "Kiểm tra đĩa còn chỗ không. Cài đặt trước đó vẫn được giữ.",
     "damaged_title": "Cài đặt của bạn đã bị hỏng",
     "damaged_restored": "Đã khôi phục cài đặt từ lần đăng nhập trước.",
-    "damaged_default": "Không có bản sao: đã về mặc định gốc. Tệp hỏng ở settings.json.danado."
+    "damaged_default": "Không có bản sao: đã về mặc định gốc. Tệp hỏng ở settings.json.danado.",
+    "system_damaged": "Một tệp hệ thống bị hỏng"
   },
   "errors": {
     "missing_vortex": "Thiếu lệnh vortex.",
@@ -3171,5 +3232,81 @@
     "words_on": "vào,ngày,vào ngày",
     "words_next": "tới",
     "words_list": "đếm ngược"
+  },
+  "sistema": {
+    "fps_titulo": "Bộ đếm FPS",
+    "fps_flatpak": "Để thấy nó trong trò chơi Flatpak, hãy cài lớp MangoHud: {cmd}",
+    "fps_steam": "Đóng rồi mở lại Steam để nó hiện trong trò chơi (Shift phải + F12 để ẩn).",
+    "fondos_elegir": "Thêm hình nền (video hoặc ảnh)",
+    "fondos_filtro": "Video và ảnh",
+    "fondos_todos": "Tất cả tệp",
+    "fondo_error": "Không thêm được hình nền",
+    "fondo_error_c": "{nombre}: hãy kiểm tra đĩa còn chỗ trống không.",
+    "fondo_ok": "Đã thêm hình nền",
+    "fondo_ok_c": "{nombre} giờ là hình nền của bạn, lưu trong {carpeta}.",
+    "atajos": "Phím tắt",
+    "atajos_c": "Super + F1 hiện mọi phím tắt. Chỉ phím Super (nhấn rồi thả) để mở ứng dụng.",
+    "juego_on": "Đã bật chế độ chơi game",
+    "juego_on_c": "Tắt hiệu ứng khi bạn chơi",
+    "juego_off": "Đã tắt chế độ chơi game",
+    "ia_grafica": "Chế độ AI: card đồ họa dành cho {programa}",
+    "ia_grafica_c": "Đã tắt hiệu ứng và hình nền động khi nó làm việc; xong sẽ tự bật lại.",
+    "ia_on": "Đã bật chế độ AI",
+    "ia_on_c": "Tạm dừng hiệu ứng và hình nền động khi AI đang làm việc.",
+    "claude_listo": "Claude đã sẵn sàng",
+    "claude_listo_c": "Nhấn Super+A. Chạm phím cách để nói chuyện bằng micrô.",
+    "windows_no": "Không tìm thấy Windows trong mục khởi động của máy này.",
+    "claude_activando": "Đang bật Claude",
+    "claude_activando_c": "Đang cài cho người dùng của bạn (cần internet)…",
+    "claude_activado": "Đã bật Claude",
+    "claude_activado_c": "Mở bằng Super+A. Lần đầu sẽ yêu cầu đăng nhập tài khoản Claude.",
+    "claude_fallo": "Không bật được Claude",
+    "claude_fallo_c": "Kiểm tra kết nối internet rồi thử lại trong Cài đặt.",
+    "claude_sesion": "Bạn đã đăng nhập: không cần làm gì thêm.",
+    "claude_apagado": "Claude đang tắt",
+    "claude_apagado_c": "Bật trong Cài đặt → Chung → Claude. Bạn cần tài khoản Claude.",
+    "claude_entrar": "Đăng nhập Claude",
+    "cambios": "Đã lưu các thay đổi Vortexine's của bạn",
+    "cambios_c": "Chúng khác bản chính thức và xung đột với bản cập nhật. Nằm ở {carpeta}",
+    "ligero": "Đã chọn cấu hình nhẹ",
+    "ligero_c": "Máy có {gb} GB RAM: ít hiệu ứng sẽ mượt hơn. Đổi trong Cài đặt → Màn hình → Hiệu năng.",
+    "mosaico": "Cửa sổ xếp ô",
+    "mosaico_c": "Mỗi cửa sổ chiếm một chỗ trong bố cục ô.",
+    "kde": "Cửa sổ kiểu KDE",
+    "kde_c": "Nổi, có thanh tiêu đề. Kéo bằng thanh đó và chúng dính vào mép.",
+    "dns": "DNS không quảng cáo",
+    "dns_c": "Quảng cáo và trình theo dõi giờ bị chặn trên toàn hệ thống. Nếu trang web hay Wi-Fi khách sạn không tải: «{cmd}».",
+    "act_boton": "Cập nhật",
+    "act_fallo": "Lần trước không cập nhật được gói hệ thống; «Cập nhật» sẽ cho biết lý do.",
+    "act_vortex": "Có phiên bản Vortexine's mới.",
+    "act_paquetes": "Gói hệ thống: {n}.",
+    "act_apps": "Ứng dụng: {n}.",
+    "act_toca": "Bấm «Cập nhật» hoặc chạy: {cmd}",
+    "act_titulo": "Có bản cập nhật",
+    "act_ventana": "Cập nhật Vortexine's",
+    "reim_invalida": "Khóa bạn dán khi cài đặt không hợp lệ. Hãy kiểm tra và dán vào đây.",
+    "reim_anulada": "Khóa bạn dán khi cài đặt đã bị hủy.",
+    "reim_otra_pc": "Khóa của bạn đã kích hoạt trên máy khác. Có thể chuyển 30 ngày một lần.",
+    "reim_sin_red": "Khi cài đặt không kết nối được máy chủ. Dán khóa vào đây để kích hoạt.",
+    "reim_pega": "Dán khóa vào thẻ Vortex Reimagined để kích hoạt.",
+    "reim_fallo": "Không kích hoạt được khi cài đặt. Dán khóa vào đây để thử lại.",
+    "captura": "Ảnh chụp màn hình",
+    "captura_no": "Không chụp được màn hình",
+    "captura_ventana": "Ảnh chụp cửa sổ",
+    "captura_ventana_no": "Không có cửa sổ đang hoạt động",
+    "captura_ok": "Đã sao chép ảnh chụp",
+    "captura_ok_c": "Dán bằng Ctrl+V. Ảnh cũng được lưu trong {carpeta}.",
+    "captura_sin": "Đã sao chép ảnh nhưng chưa lưu được",
+    "captura_sin_c": "Dán bằng Ctrl+V. Không ghi được vào {carpeta}: hãy kiểm tra dung lượng đĩa.",
+    "terminal": "Không mở được terminal",
+    "terminal_disco": "Đĩa hoặc USB báo lỗi đọc. Nếu đang dùng thử từ USB, hãy ghi lại hoặc dùng USB khác. ({error})",
+    "terminal_nada": "kitty đã đóng mà không cho biết lý do.",
+    "ocr_titulo": "Sao chép chữ trên màn hình",
+    "ocr_falta": "Thiếu tesseract. Cài bằng: {cmd}",
+    "ocr_corto": "Sao chép chữ",
+    "ocr_captura": "Không chụp được vùng đã chọn",
+    "ocr_nada": "Không thấy chữ trong vùng đó. Thử vùng lớn hơn hoặc chữ rõ hơn.",
+    "ocr_ok": "Đã sao chép chữ",
+    "ocr_acentos": "Để đọc đúng dấu và ñ: {cmd}"
   }
 }

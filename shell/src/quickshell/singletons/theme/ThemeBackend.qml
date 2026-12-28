@@ -35,6 +35,8 @@ Item {
     property color _subtext0: "#a6adc8"
     property color _subtext1: "#bac2de"
     readonly property color text: liquidGlass ? "#ffffff" : _text
+    // Blanco como siempre sobre fondos oscuros; con un tema claro el blanco no se ve: el color de las letras
+    readonly property color blancoOTexto: (liquidGlass || base.hslLightness <= 0.5) ? "#ffffff" : text
     // Las letras secundarias se leen en todos los temas (Contraste.js): en 91 de 94, el gris de «tenue»
     // (overlay) no llegaba al contraste mínimo. Para letras se usan «tenue» y «medio»; overlay queda para
     // bordes y adornos.

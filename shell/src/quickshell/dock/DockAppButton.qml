@@ -221,6 +221,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: String(appIcon.source) === "" || appIcon.failedLoad || appIcon.status === Image.Error
                 text: model.name ? model.name.charAt(0).toUpperCase() : "?"

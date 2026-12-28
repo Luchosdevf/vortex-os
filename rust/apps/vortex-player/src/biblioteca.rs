@@ -202,14 +202,13 @@ pub fn id_de(ruta: &str) -> String {
         let prefix_ok = pos > 0 && matches!(ruta.as_bytes()[pos - 1], b'?' | b'&');
         if prefix_ok {
             let resto = &ruta[pos + 2..];
-            if resto.len() >= 11 {
-                let candidato = &resto[..11];
-                if candidato
+            // `get`: con una «é» justo en el byte 11 el corte a secas tumbaba el reproductor.
+            if let Some(candidato) = resto.get(..11)
+                && candidato
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-                {
-                    return candidato.to_string();
-                }
+            {
+                return candidato.to_string();
             }
         }
     }
@@ -323,6 +322,8 @@ impl Biblioteca {
         let mut a = Self::ajustes_en(dir);
         a.0.insert(clave.to_string(), valor);
         fs::create_dir_all(dir)?;
+        // Si está cortado o no se entiende, queda copia «.danado» antes de pisarlo.
+        vortex_core::config::apartar_danado(&dir.join("ajustes.json"));
         let tmp = dir.join("ajustes.json.tmp");
         fs::write(&tmp, serde_json::to_string_pretty(&Value::Object(a.0))?)?;
         fs::rename(tmp, dir.join("ajustes.json"))?;
@@ -357,6 +358,21 @@ impl Biblioteca {
             }
         }
         salida
+    }
+
+    /// Qué decir de los archivos de audio que no se pudieron leer: un solo aviso aunque sean varios.
+    pub fn aviso_ilegibles(malas: &[PathBuf]) -> Option<String> {
+        match malas {
+            [] => None,
+            [una] => Some(format!(
+                "«{}» está dañado o no es audio: no se agregó",
+                una.file_name().unwrap_or_default().to_string_lossy()
+            )),
+            _ => Some(format!(
+                "{} archivos están dañados o no son audio: no se agregaron",
+                malas.len()
+            )),
+        }
     }
 
     /// Lee un archivo con `ffprobe` y lo inserta o actualiza en la tabla `canciones`.

@@ -324,12 +324,9 @@ impl App {
             .unwrap_or_else(|| self.perfiles.borrow().ultimo.clone());
         let v = Ventana::nueva(self, &perfil, privada, urls);
         self.ventanas.borrow_mut().push(v.clone());
-        if !privada {
-            let mut p = self.perfiles.borrow_mut();
-            if p.ultimo != perfil {
-                p.ultimo = perfil;
-                let _ = p.guardar();
-            }
+        if !privada && self.perfiles.borrow().ultimo != perfil {
+            self.perfiles.borrow_mut().ultimo = perfil;
+            self.guardar_perfiles();
         }
         v
     }
@@ -344,10 +341,26 @@ impl App {
     }
 
     pub fn guardar_ajustes(&self) {
-        let _ = self
+        let r = self
             .ajustes
             .borrow()
             .guardar(&carpeta_datos().join("ajustes.json"));
+        self.revisar_guardado("tus ajustes", r);
+    }
+
+    pub fn guardar_perfiles(&self) {
+        let r = self.perfiles.borrow().guardar();
+        self.revisar_guardado("tus cuentas", r);
+    }
+
+    /// Algo que no llegó al disco (lleno o sin permiso) se dice; con el mismo id, un aviso reemplaza al otro.
+    pub fn revisar_guardado<T, E: std::fmt::Display>(&self, que: &str, r: Result<T, E>) {
+        if let Err(e) = r {
+            let n = gio::Notification::new("No se pudo guardar");
+            n.set_body(Some(&vortex_web::aviso_sin_guardar(que, &e.to_string())));
+            n.set_priority(gio::NotificationPriority::High);
+            self.gtk.send_notification(Some("sin-guardar"), &n);
+        }
     }
 
     // ---- Bloqueo de anuncios -------------------------------------------------------------------------

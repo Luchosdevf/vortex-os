@@ -99,6 +99,15 @@ fn recorre_la_ventana_sin_errores() {
     );
     assert_eq!(d["guia"], "Decidir con «si»");
     assert_eq!(d["lenguaje_py"], "python");
+    // Renombrar un archivo abierto: guardar escribe en el nuevo y no vuelve a crear el viejo.
+    assert!(
+        !proyecto.join("hola.py").exists(),
+        "guardar volvió a crear el nombre viejo"
+    );
+    assert_eq!(
+        std::fs::read_to_string(proyecto.join("adios.py")).unwrap(),
+        "print('adios')\n"
+    );
 
     let _ = std::fs::remove_dir_all(&casa);
 }

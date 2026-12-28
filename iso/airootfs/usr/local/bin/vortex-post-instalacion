@@ -78,6 +78,7 @@ paso_imagen() {
   [[ -e "$imagen" ]] && return 0
   if [[ ! -f "$copia" ]]; then
     log "no encuentro la imagen del sistema ni en $imagen ni en $copia"
+    echo "No encuentro el sistema en la memoria USB (¿se desconectó o quedó mal grabada?). Reinicia desde la USB y vuelve a intentar; si sigue igual, grábala otra vez, de preferencia en otra memoria." >&2
     return 1
   fi
   mkdir -p "${imagen%/*}" && ln -sfn "$copia" "$imagen" || { log "no pude enlazar $copia en $imagen"; return 1; }
@@ -128,6 +129,28 @@ sin_huecos() {
   fi
 }
 
+# ¿El vmlinuz-linux-cachyos que ya está en la partición EFI es de otro sistema instalado? Lo es si una entrada que
+# lo usa apunta a un disco que existe y no es el de este. (Lo que quedó de una instalación borrada no cuenta: su
+# partición ya no está.) Otro CachyOS usa los mismos nombres de archivo: compartirlos deja a uno sin arrancar.
+cachyos_de_otro() { # usa boot y raiz
+  [[ -e "$boot/vmlinuz-linux-cachyos" ]] || return 1
+  local f ref donde mio
+  mio="$(findmnt -nvo SOURCE "${raiz:-/}" 2>/dev/null || true)"
+  [[ -n "$mio" ]] || return 1
+  for f in "$boot"/loader/entries/*.conf "$boot/limine.conf" "$boot/limine/limine.conf"; do
+    [[ -f "$f" ]] && grep -q 'vmlinuz-linux-cachyos' "$f" || continue
+    while read -r ref; do
+      case "$ref" in
+        /dev/*) donde="$ref" ;;
+        UUID=* | PARTUUID=* | LABEL=*) donde="$(blkid -l -t "$ref" -o device 2>/dev/null || true)" ;;
+        *) donde="$(blkid -l -t "UUID=$ref" -o device 2>/dev/null || true)" ;; # rd.luks.uuid=
+      esac
+      [[ -n "$donde" && -e "$donde" && "$(readlink -f "$donde")" != "$(readlink -f "$mio")" ]] && return 0
+    done < <(grep -oE '(root|cryptdevice|rd\.luks\.uuid)=[^ :]+' "$f" | sed 's/^[^=]*=//')
+  done
+  return 1
+}
+
 paso_kernel() {
   # Antes de initcpio, que mete /etc/vconsole.conf en el arranque.
   paso_teclado
@@ -149,6 +172,11 @@ paso_kernel() {
     [[ -n "${imagen[$pkgbase]:-}" ]] || bases+=("$pkgbase")
     imagen[$pkgbase]="$vmlinuz"
   done
+
+  if cachyos_de_otro; then
+    echo "Esta partición EFI ya la usa otro CachyOS y su kernel se llama igual que el de Vortexine's: si sigo, ese otro sistema deja de arrancar. No toqué su arranque. Vuelve a instalar con «Particionado manual» y una partición EFI propia de 1 GB montada en /boot." >&2
+    return 1
+  fi
 
   # Otro Arch en la misma partición EFI ya tiene ahí su vmlinuz-linux e initramfs-linux.img: copiar el nuestro
   # encima dejaría a ese otro sistema sin arrancar. Entonces el de respaldo no se instala. (Si es lo que quedó
@@ -185,7 +213,9 @@ paso_kernel() {
 
   for pkgbase in "${bases[@]}"; do
     sin_huecos "${imagen[$pkgbase]}"
-    install -Dm644 "${imagen[$pkgbase]}" "$boot/vmlinuz-$pkgbase"
+    # Si no caben los dos a la vez (el de antes y este al lado), encima: paso_arranque comprueba que quedó entero.
+    copiar_entero "${imagen[$pkgbase]}" "$boot/vmlinuz-$pkgbase" ||
+      install -Dm644 "${imagen[$pkgbase]}" "$boot/vmlinuz-$pkgbase"
     preset="$raiz/etc/mkinitcpio.d/$pkgbase.preset"
     if [[ ! -e "$preset" ]]; then
       sed "s|%PKGBASE%|$pkgbase|g" "$raiz/usr/share/mkinitcpio/hook.preset" | install -Dm644 /dev/stdin "$preset"
@@ -206,6 +236,20 @@ paquetes_del_live() {
     [[ "$p" == os-prober ]] && es_bios && continue
     pacman -Qq "$p" >/dev/null 2>&1 && echo "$p"
   done
+}
+
+# Los paquetes de iso/paquetes-red.txt, uno por línea (VORTEX_LISTA_RED: otra lista, para las pruebas).
+lista_red() {
+  sed 's/#.*//; s/[[:space:]]*$//' "${VORTEX_LISTA_RED:-/usr/share/vortex-os/iso/paquetes-red.txt}" 2>/dev/null | grep -v '^$'
+}
+
+# Los que ya venían en el USB como dependencia de otro se quedaban anotados así («--needed» no lo cambia), y al
+# quitar a Calamares se iban con él: el sistema quedaba sin smartmontools. Se anotan como elegidos.
+lista_red_elegida() {
+  local p red=()
+  mapfile -t red < <(lista_red | while read -r p; do pacman -Qq "$p" >/dev/null 2>&1 && echo "$p"; done)
+  ((${#red[@]})) || return 0
+  pacman -D --asexplicit "${red[@]}" >/dev/null || log "no pude anotar como elegidos los paquetes del sistema"
 }
 
 # El menú de GRUB, solo en BIOS: lo genera el módulo bootloader de Calamares (grub-install y
@@ -280,11 +324,15 @@ paso_final() {
     /etc/systemd/system/systemd-firstboot.service
   rm -rf /etc/calamares /usr/lib/calamares/modules/vortex-{bios,btrfs,desmontar}
   # Calamares y lo que solo usa el arranque del USB (sus dependencias de KDE se van con él).
+  lista_red_elegida
   local sobran=()
   mapfile -t sobran < <(paquetes_del_live)
   ((${#sobran[@]})) && { pacman -Rns --noconfirm "${sobran[@]}" || log "no pude quitar ${sobran[*]}"; }
   # Las carpetas de módulos de Calamares quedan vacías con su paquete fuera (si no, rmdir no hace nada).
   rmdir /usr/lib/calamares/modules /usr/lib/calamares 2>/dev/null || true
+  # Los idiomas que la ISO le agrega (no son de su paquete): iso/arreglos/idiomas-instalador.py.
+  rm -rf /usr/share/calamares/lang
+  rmdir /usr/share/calamares 2>/dev/null || true
 
   # --- El menú de GRUB (solo en BIOS; en UEFI el arranque es systemd-boot) ---
   paso_grub
@@ -309,6 +357,12 @@ paso_final() {
   # --- Ese usuario: su grupo de gamemode (prioridad al jugar) ---
   if [[ -n "$usuario" ]] && id "$usuario" >/dev/null 2>&1; then
     getent group gamemode >/dev/null && usermod -aG gamemode "$usuario"
+  fi
+
+  # --- La primera vez que se usa sudo soltaba una plática mitad en inglés: vortex-sesion ya lo explica ---
+  if echo 'Defaults lecture=never' >/etc/sudoers.d/vortex-sin-platica 2>/dev/null; then
+    chmod 440 /etc/sudoers.d/vortex-sin-platica
+    visudo -cqf /etc/sudoers.d/vortex-sin-platica || rm -f /etc/sudoers.d/vortex-sin-platica
   fi
 
   # --- Dual boot: si hay Windows en el firmware, «Reiniciar en Windows» en el lanzador ---
@@ -372,11 +426,15 @@ paso_inicio_automatico() {
     return 1
   fi
   # Quita un [initial_session] anterior (hasta la siguiente cabecera) y agrega el de este usuario.
-  tmp="$(mktemp)" || return 1
-  awk '/^\[initial_session\][[:space:]]*$/ { salta = 1; next } /^\[/ { salta = 0 } !salta' "$cfg" >"$tmp"
-  printf '\n[initial_session]\ncommand = "/usr/share/vortex/greeter/entrar"\nuser = "%s"\n' "$usuario" >>"$tmp"
-  cat "$tmp" >"$cfg"   # cat y no mv: conserva dueño y permisos
-  rm -f "$tmp"
+  # Se arma al lado y se cambia de una vez: con greetd a medias la PC no entra.
+  tmp="$cfg.vortex-nuevo"
+  if ! { awk '/^\[initial_session\][[:space:]]*$/ { salta = 1; next } /^\[/ { salta = 0 } !salta' "$cfg" &&
+      printf '\n[initial_session]\ncommand = "/usr/share/vortex/greeter/entrar"\nuser = "%s"\n' "$usuario"; } >"$tmp" ||
+    ! { chown --reference="$cfg" "$tmp" && chmod --reference="$cfg" "$tmp" && sync "$tmp" && mv -f -- "$tmp" "$cfg"; }; then
+    rm -f -- "$tmp"
+    log "no pude activar el inicio automático (¿disco lleno?): al prender se pedirá la contraseña, todo lo demás queda igual"
+    return 1
+  fi
   log "inicio de sesión automático para $usuario (greetd)"
 }
 
@@ -390,6 +448,105 @@ kernel_nuestro() {
 initramfs_bien() {
   [[ -s "$1" ]] || return 1
   ! command -v lsinitcpio >/dev/null || lsinitcpio "$1" >/dev/null 2>&1
+}
+
+# En la partición de arranque (FAT, sin enlaces ni permisos) todo se escribe al lado, se baja al disco y se cambia
+# de nombre: con un corte o sin espacio queda lo de antes entero, nunca un archivo a medias.
+copiar_entero() { # ORIGEN DESTINO
+  install -Dm644 "$1" "$2.vortex" && sync "$2.vortex" && mv -f "$2.vortex" "$2" || { rm -f "$2.vortex"; return 1; }
+}
+poner_texto() { # DESTINO (lo que llega por la entrada)
+  cat >"$1.vortex" && sync "$1.vortex" && mv -f "$1.vortex" "$1" || { rm -f "$1.vortex"; return 1; }
+}
+
+# ¿El vmlinuz de /boot está entero? Cortado (más chico que el del sistema) se vuelve a copiar.
+kernel_completo() { # KERNEL; usa boot y raiz
+  local k="$boot/vmlinuz-$1" d
+  for d in "$raiz"/usr/lib/modules/*/; do
+    [[ -f "${d}vmlinuz" && "$(cat "${d}pkgbase" 2>/dev/null)" == "$1" ]] || continue
+    (($(stat -c %s "$k") >= $(stat -c %s "${d}vmlinuz"))) || copiar_entero "${d}vmlinuz" "$k"
+    return
+  done
+}
+# ¿La entrada tiene su kernel y su initramfs? Para las que dejó Calamares.
+entrada_completa() { # ENTRADA; usa boot
+  local clave ruta n=0
+  while read -r clave ruta _; do
+    case "$clave" in
+      linux) [[ -s "$boot/${ruta#/}" ]] || return 1; n=$((n + 1)) ;;
+      initrd) initramfs_bien "$boot/${ruta#/}" || return 1; n=$((n + 1)) ;;
+    esac
+  done <"$1"
+  ((n >= 2))
+}
+# La entrada de un kernel, solo si todo lo suyo está completo. Usa las variables de paso_arranque.
+poner_entrada() { # KERNEL
+  local kernel="$1" nombre titulo
+  kernel_completo "$kernel" && initramfs_bien "$boot/initramfs-$kernel.img" || return 1
+  if [[ "$kernel" == linux-cachyos ]]; then
+    nombre=vortex-os titulo="Vortexine's OS"
+  else
+    nombre=vortex-os-arch titulo="Vortexine's OS (kernel de Arch, respaldo)"
+    # chwd solo trae los módulos de NVIDIA ya compilados para los kernels linux-cachyos*, y
+    # nvidia-utils apaga nouveau: con el kernel de Arch una NVIDIA arranca sin driver de video
+    # (solo consola). La entrada sirve de rescate, pero el título lo dice para que nadie se asuste.
+    if hay_nvidia; then
+      titulo="Vortexine's OS (kernel de Arch, respaldo; sin driver de NVIDIA: solo consola)"
+      log "hay una NVIDIA: la entrada del kernel de Arch queda como rescate, sin driver de video"
+    fi
+  fi
+  printf 'title   %s\nlinux   /vmlinuz-%s\ninitrd  /initramfs-%s.img\noptions %s\n' \
+    "$titulo" "$kernel" "$kernel" "$opciones" | poner_texto "$entradas/$nombre.conf" || return 1
+  escritas+=("$nombre.conf")
+}
+rehacer_pendientes() {
+  local kernel
+  local -a quedan=()
+  for kernel in "${pendientes[@]}"; do
+    log "AVISO: falta initramfs-$kernel.img (o está cortado): lo rehago"
+    initramfs_bien "$boot/initramfs-$kernel.img" || mkinitcpio -p "$kernel" || true
+    if ! poner_entrada "$kernel"; then
+      quedan+=("$kernel")
+      log "AVISO: $kernel no puede arrancar sin su initramfs: no lo pongo en el menú (¿/boot lleno? $(df -Pm "$boot" 2>/dev/null | awk 'NR == 2 {print $4}') MB libres)"
+    fi
+  done
+  pendientes=("${quedan[@]}")
+}
+alguna_completa() {
+  local e
+  for e in "$entradas"/*.conf; do
+    [[ -e "$e" ]] && es_nuestra "$e" && entrada_completa "$e" && return 0
+  done
+  return 1
+}
+# Solo las de este sistema (las de Calamares, las nuestras o las que usan la misma raíz): antes se borraban todas,
+# y otro Linux que compartiera la partición EFI desaparecía del menú de arranque.
+es_nuestra() { # ENTRADA; usa mid y opciones
+  case "${1##*/}" in
+    vortex-os.conf | vortex-os-arch.conf | "${mid:-sin-id}"*) return 0 ;;
+  esac
+  grep -qxF -- "$(tr ' ' '\n' <<<"$opciones" | grep -m1 '^root=')" <<<"$(grep '^options' "$1" | tr -s ' \t' '\n')"
+}
+# Las nuestras que no se acaban de escribir, y las copias de Calamares. Antes, lo escrito al disco.
+quitar_sobrantes() {
+  local entrada
+  sync -f "$entradas" 2>/dev/null || true
+  for entrada in "$entradas"/*.conf; do
+    [[ -e "$entrada" && " ${escritas[*]} " != *" ${entrada##*/} "* ]] && es_nuestra "$entrada" && rm -f "$entrada"
+  done
+  [[ -n "$mid" && -d "$boot/$mid" ]] && rm -rf "${boot:?}/$mid"
+  return 0
+}
+
+# Con Secure Boot activo y sin llave aceptada ni pedida, la PC no va a arrancar: se anota para que el instalador
+# lo diga antes de reiniciar (antes solo quedaba «no quedó preparado» en el registro y la instalación «salía bien»).
+preparar_secure_boot() { # VORTEX-FIRMAR
+  "$1" preparar || log "Secure Boot: no quedó preparado (con Secure Boot apagado arranca igual)"
+  local estado
+  estado="$("$1" estado 2>/dev/null)"
+  if grep -q '^Secure Boot: activo' <<<"$estado" && ! grep -qE '^Llave de esta PC: (aceptada|pendiente)' <<<"$estado"; then
+    log "AVISO-SECUREBOOT: No pude dejar lista la llave de Secure Boot y así la PC no va a arrancar. Al reiniciar entra a la BIOS (F2 o Supr al encender) y desactiva Secure Boot: Vortexine's OS arranca igual."
+  fi
 }
 
 paso_arranque() {
@@ -429,57 +586,37 @@ paso_arranque() {
   opciones="$(tr ' ' '\n' <<<"$opciones" | awk 'NF && !visto[$0]++' | grep -vx 'splash' | paste -sd ' ')"
   [[ "$opciones" == *root=* ]] || { log "no encontré root= en las opciones del kernel: no toco el arranque"; return 0; }
   printf '%s\n' "$opciones" >"$raiz/etc/kernel/cmdline"
-  # Solo las entradas de este sistema (las de Calamares, las nuestras o las que usan la misma raíz): antes se
-  # borraban todas, y otro Linux que compartiera la partición EFI desaparecía del menú de arranque.
-  local entrada suya
-  suya="$(tr ' ' '\n' <<<"$opciones" | grep -m1 '^root=')"
-  for entrada in "$entradas"/*.conf; do
-    [[ -e "$entrada" ]] || continue
-    case "${entrada##*/}" in
-      vortex-os.conf | vortex-os-arch.conf | "${mid:-sin-id}"*) rm -f "$entrada" ;;
-      *) if grep -qxF -- "$suya" <<<"$(grep '^options' "$entrada" | tr -s ' \t' '\n')"; then rm -f "$entrada"; fi ;;
-    esac
-  done
-  [[ -n "$mid" && -d "$boot/$mid" ]] && rm -rf "${boot:?}/$mid"
-  local nombre kernel titulo
+  # Primero se escriben las nuestras; solo cuando hay alguna completa se quitan las que sobran. ANTES se borraban
+  # al principio: un corte, el disco lleno o el límite de tiempo dejaban la PC sin nada en el menú.
+  local kernel
+  local -a escritas=() pendientes=()
   for kernel in linux-cachyos linux; do
     [[ -e "$boot/vmlinuz-$kernel" ]] && kernel_nuestro "$kernel" || continue
-    if ! initramfs_bien "$boot/initramfs-$kernel.img"; then
-      log "AVISO: falta initramfs-$kernel.img (o está cortado): lo rehago"
-      mkinitcpio -p "$kernel" || true
-      if ! initramfs_bien "$boot/initramfs-$kernel.img"; then
-        log "AVISO: $kernel no puede arrancar sin su initramfs: no lo pongo en el menú (¿/boot lleno? $(df -Pm "$boot" 2>/dev/null | awk 'NR == 2 {print $4}') MB libres)"
-        continue
-      fi
-    fi
-    if [[ "$kernel" == linux-cachyos ]]; then
-      nombre=vortex-os titulo="Vortexine's OS"
-    else
-      nombre=vortex-os-arch titulo="Vortexine's OS (kernel de Arch, respaldo)"
-      # chwd solo trae los módulos de NVIDIA ya compilados para los kernels linux-cachyos*, y
-      # nvidia-utils apaga nouveau: con el kernel de Arch una NVIDIA arranca sin driver de video
-      # (solo consola). La entrada sirve de rescate, pero el título lo dice para que nadie se asuste.
-      if hay_nvidia; then
-        titulo="Vortexine's OS (kernel de Arch, respaldo; sin driver de NVIDIA: solo consola)"
-        log "hay una NVIDIA: la entrada del kernel de Arch queda como rescate, sin driver de video"
-      fi
-    fi
-    printf 'title   %s\nlinux   /vmlinuz-%s\ninitrd  /initramfs-%s.img\noptions %s\n' \
-      "$titulo" "$kernel" "$kernel" "$opciones" >"$entradas/$nombre.conf"
+    poner_entrada "$kernel" || pendientes+=("$kernel")
   done
-  if [[ ! -e "$entradas/vortex-os.conf" && ! -e "$entradas/vortex-os-arch.conf" ]]; then
+  # Quitar las copias de Calamares libera sitio para rehacer lo que falte.
+  ((${#escritas[@]})) && quitar_sobrantes
+  rehacer_pendientes
+  # Ninguna quedó y las que hay tampoco arrancan: ya no hay qué perder, se quitan para hacer sitio.
+  if ((!${#escritas[@]})) && ! alguna_completa; then
+    quitar_sobrantes
+    rehacer_pendientes
+  fi
+  if ((!${#escritas[@]})); then
     echo "Vortexine's OS quedó en el disco pero no puede arrancar: no cupo su arranque en la partición EFI. Tus otros sistemas no se tocaron. Vuelve a instalar con «Particionado manual» y una partición EFI propia de 1 GB montada en /boot." >&2
     return 1
   fi
+  quitar_sobrantes
   local defecto=vortex-os.conf
   [[ -e "$entradas/$defecto" ]] || defecto=vortex-os-arch.conf
-  printf 'default %s\ntimeout 3\nconsole-mode keep\n' "$defecto" >"$boot/loader/loader.conf"
+  printf 'default %s\ntimeout 3\nconsole-mode keep\n' "$defecto" | poner_texto "$boot/loader/loader.conf" ||
+    log "no pude escribir loader.conf: el menú sale igual, con la primera entrada"
   log "arranque: $(ls "$entradas" | tr '\n' ' ')(por defecto $defecto)"
   # Secure Boot sin tocar la BIOS: shim + una llave de esta PC con la que se firman systemd-boot y
   # los kernels (bin/vortex-firmar; el hook 99-vortex-firmar los vuelve a firmar en cada
   # actualización). Si Secure Boot está activo, al reiniciar MokManager pide aceptar la llave.
   if [[ -z "$raiz" && -x /usr/local/bin/vortex-firmar ]]; then
-    /usr/local/bin/vortex-firmar preparar || log "Secure Boot: no quedó preparado (con Secure Boot apagado arranca igual)"
+    preparar_secure_boot /usr/local/bin/vortex-firmar
   fi
   # Este script ya no sirve después de instalar.
   [[ -z "$raiz" ]] && rm -f /usr/local/bin/vortex-post-instalacion
@@ -508,7 +645,7 @@ paso_espejos() {
     [[ -n "$ruta" ]] || continue
     # cat y no mv: conserva dueño y permisos de la lista.
     if awk -v r="$ruta" '/^Server/ && !hecho { print "Server = https://cdn.cachyos.org" r; print "Server = https://mirror.cachyos.org" r; hecho = 1 } { print }' "$lista" >"$lista.vortex"; then
-      cat "$lista.vortex" >"$lista"
+      chmod --reference="$lista" "$lista.vortex" && mv -f "$lista.vortex" "$lista"
     fi
     rm -f "$lista.vortex"
   done
@@ -546,7 +683,7 @@ esperar_red() {
 # a perder la instalación con el disco ya formateado. pacman sigue donde se quedó cada archivo.
 # VORTEX_PAUSA (segundos) y VORTEX_LISTA_RED: para las pruebas.
 paso_actualizar() {
-  local pausa="${VORTEX_PAUSA:-10}" intento listo=0 lista="${VORTEX_LISTA_RED:-/usr/share/vortex-os/iso/paquetes-red.txt}" red=()
+  local pausa="${VORTEX_PAUSA:-10}" intento listo=0 red=()
   for intento in 1 2 3; do
     esperar_red || return 1
     if pacman -Sy --noconfirm --noprogressbar --needed archlinux-keyring cachyos-keyring &&
@@ -558,10 +695,16 @@ paso_actualizar() {
     sleep "$pausa"
   done
   if ((!listo)); then
+    local libre
+    libre="$(df -Pm "${VORTEX_RAIZ:-/}" 2>/dev/null | awk 'NR == 2 {print $4}')"
+    if [[ "$libre" =~ ^[0-9]+$ ]] && ((libre < 1500)); then
+      echo "Se llenó la partición del sistema (quedan $libre MB). Vuelve a instalar dándole más espacio a Vortexine's OS: 30 GB o más, o elige «Borrar disco»." >&2
+      return 1
+    fi
     echo "No se pudo actualizar el sistema desde internet (arriba dice por qué). Puede ser la red o un espejo caído: intenta la instalación otra vez en un rato." >&2
     return 1
   fi
-  mapfile -t red < <(sed 's/#.*//; s/[[:space:]]*$//' "$lista" 2>/dev/null | grep -v '^$')
+  mapfile -t red < <(lista_red)
   ((${#red[@]})) || return 0
   for intento in 1 2 3 4 5; do
     esperar_red || return 1
@@ -604,7 +747,21 @@ paso_edicion() {
     log "edición: Completa"
   fi
   rm -rf "$origen"
+  apps_pendientes "$raiz"
   return 0
+}
+
+# Las apps elegidas que no se pudieron bajar: el instalador sigue sin ellas y no lo dice al final. Se anotan en el
+# disco nuevo y «vortex actualizar» (el de la primera entrada) las instala. Solo cuenta lo del último intento.
+apps_pendientes() {
+  local registro="${VORTEX_CALAMARES_LOG:-/root/.cache/calamares/session.log}" faltaron
+  [[ -r "$registro" ]] || return 0
+  faltaron="$(awk '/=== START CALAMARES/ {delete f}
+    match($0, /Could not install package [a-z0-9@_][a-z0-9@._+-]*/) {f[substr($0, RSTART + 26, RLENGTH - 26)] = 1}
+    END {for (p in f) print p}' "$registro" | sort)"
+  [[ -n "$faltaron" ]] || return 0
+  mkdir -p "$1/var/lib/vortex" && printf '%s\n' "$faltaron" >"$1/var/lib/vortex/apps-pendientes" &&
+    log "apps que faltaron (las instala «vortex actualizar»): ${faltaron//$'\n'/ }"
 }
 
 # Edición, paso 2 (en el disco nuevo): la Completa instala Vortex Studio (está en el repo [vortex] del USB,

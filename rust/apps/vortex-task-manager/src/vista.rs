@@ -221,6 +221,8 @@ impl Vista {
         clave
             .rsplit_once('/')
             .and_then(|(_, pid)| pid.parse().ok())
+            // Nunca 0 ni negativos: para kill() son «mi grupo» o «todos los procesos».
+            .filter(|&p| p > 0)
             .into_iter()
             .collect()
     }

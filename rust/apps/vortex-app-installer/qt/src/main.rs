@@ -44,6 +44,7 @@ fn valor_de<'a>(args: &'a [String], opcion: &str) -> Option<&'a str> {
 }
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     cxx_qt::init_crate!(vortex_app_installer_qt);
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version") {

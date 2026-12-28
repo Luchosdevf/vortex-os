@@ -41,6 +41,24 @@ Item {
         }
     }
 
+    // Un archivo del sistema cortado (un apagón a media actualización): el shell sigue y lo dice.
+    function archivoDanado(ruta) {
+        console.warn("archivo dañado:", ruta);
+        if (String(ruta).endsWith("/en.json")) {
+            root.sinIngles = true;
+            root.languageChanged();
+        }
+        avisoDanado.ruta = String(ruta);
+        avisoDanado.restart();
+    }
+    Timer {
+        id: avisoDanado
+        property string ruta: ""
+        interval: 1500   // que llegue el idioma antes de escribir el aviso
+        onTriggered: Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS",
+            root.t("config.system_damaged", "A system file is damaged"), ruta])
+    }
+
     FileView {
         id: fallbackFileView
         path: root.i18nDir + "/en.json"
@@ -52,7 +70,7 @@ Item {
                 try {
                     root.fallbackData = JSON.parse(txt);
                     root.updateTranslations();
-                } catch(e) {}
+                } catch(e) { root.archivoDanado(path); }
             }
         }
     }
@@ -68,7 +86,7 @@ Item {
                 try {
                     root.langData = JSON.parse(txt);
                     root.updateTranslations();
-                } catch(e) {}
+                } catch(e) { root.archivoDanado(path); }
             }
         }
     }
@@ -130,8 +148,19 @@ Item {
 
     // Vortex: muchas llamadas pasan un texto de respaldo como segundo argumento (I18n.t(clave, "Menu")).
     // Antes se ignoraba y, si la clave faltaba, se veía la clave cruda; ahora se muestra ese texto.
+    // Con en.json cortado no hay de dónde sacar el texto: en vez de «guide.tabs.bar» se lee «Bar».
+    property bool sinIngles: false
+    function legible(key) {
+        const partes = key.split(".");
+        let ultima = partes.pop();
+        if (["desc", "description", "subtitle"].indexOf(ultima) !== -1) return "";
+        if (["title", "name", "label", "button", "text"].indexOf(ultima) !== -1 && partes.length) ultima = partes.pop();
+        const texto = ultima.replace(/_/g, " ");
+        return texto.charAt(0).toUpperCase() + texto.slice(1);
+    }
+
     function t(key, args) {
-        let fallback = typeof args === "string" ? args : key;
+        let fallback = typeof args === "string" ? args : (root.sinIngles ? legible(key) : key);
         if (!root.isReady) return fallback;
 
         let text = resolveKey(root.currentLang, key);

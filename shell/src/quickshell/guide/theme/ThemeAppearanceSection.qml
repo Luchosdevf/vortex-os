@@ -148,16 +148,15 @@ SettingsBlob {
             onValueChanged: function(val) {
                 let num = (typeof val === "number" && !isNaN(val)) ? val : value;
                 let rounded = Math.round(num);
-                let snapped = section.tab.getSnappedRadius(rounded);
-                if (!isNaN(snapped) && snapped >= 0 && snapped <= 64 && section.tab.currentBorderRadius !== snapped) {
-                    section.tab.currentBorderRadius = snapped;
+                // Sin redondear a «pasos bonitos»: con abrir la pestaña el 18 de fábrica quedaba en 16,
+                // y «+» desde 10 no hacía nada.
+                if (!isNaN(rounded) && rounded >= 0 && rounded <= 64 && section.tab.currentBorderRadius !== rounded) {
+                    section.tab.currentBorderRadius = rounded;
                     section.tab.borderRadiusDebounceTimer.restart();
                 }
             }
             onTriggered: {
-                let rounded = Math.round(radiusSelector.value);
-                let snapped = section.tab.getSnappedRadius(rounded);
-                section.tab.currentBorderRadius = snapped;
+                section.tab.currentBorderRadius = Math.round(radiusSelector.value);
                 section.tab.updateBorderRadiusSetting();
             }
         }

@@ -12,6 +12,7 @@ Item {
 
     NotificationBox {
         anchors.fill: parent
+        esBloqueo: true
         hasShadow: !el.plain
         shadowColor: Qt.rgba(0, 0, 0, 0.14)
         baseColor: el.plain ? "transparent" : ThemeBackend.faded(Qt.lighter(ThemeBackend.surface0, 1.28))

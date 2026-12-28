@@ -36,7 +36,7 @@ Rectangle {
         visible: area.containsMouse && raiz.ayuda !== ""
         delay: 450
         text: raiz.ayuda
-        contentItem: Text { text: raiz.ayuda; color: Tema.texto; font.pixelSize: 12 }
+        contentItem: Text { textFormat: Text.PlainText; text: raiz.ayuda; color: Tema.texto; font.pixelSize: 12 }
         background: Rectangle { color: Tema.tarjeta; border.color: Tema.bordeFuerte; radius: 6 }
     }
 }

@@ -32,10 +32,13 @@ save_location() {
     local loc_data="$1"
     local gen
     gen="$(get_setting "general" '{}')"
+    echo "$gen" | jq -e 'type == "object"' >/dev/null 2>&1 || gen='{}'
     local updated
-    updated="$(echo "$gen" | jq --argjson loc "$loc_data" '.location = $loc')"
-    set_setting "general" "$updated"
-    "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/weather.sh" --getdata >/dev/null 2>&1 &
+    updated="$(echo "$gen" | jq --argjson loc "$loc_data" 'if type == "object" then . else {} end | .location = $loc')"
+    set_setting "general" "$updated" || return 1
+    # Si quien pregunta es el propio clima, no se le vuelve a llamar: sin internet se llamaban sin fin.
+    [[ -n "${VORTEX_DESDE_CLIMA:-}" ]] ||
+        "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/weather.sh" --getdata >/dev/null 2>&1 &
 }
 
 try_ipapi() {

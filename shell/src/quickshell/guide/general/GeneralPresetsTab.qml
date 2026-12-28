@@ -72,6 +72,14 @@ GuideTab {
         };
     }
 
+    FotoEntera { id: fotoEntera }
+
+    function avisarSinFoto() {
+        Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS",
+            I18n.t("config.unsaved_title", "Could not save"),
+            I18n.t("config.save_failed_body", "Check that there is space on the disk. The previous ones are still saved.")]);
+    }
+
     function captureSurfaces(id, onDone) {
         let screen = Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
         if (!screen) {
@@ -95,7 +103,13 @@ GuideTab {
             let target = presetsTabRoot.presetsDir + "/" + file;
             let started = win.snapshotItem.grabToImage(function(result) {
                 result.saveToFile(target);
-                finish();
+                fotoEntera.revisar(target, function(entera) {
+                    if (!entera) {
+                        delete snapshot[surface.key];
+                        presetsTabRoot.avisarSinFoto();
+                    }
+                    finish();
+                });
             });
             if (!started) return;
             pending++;
@@ -195,13 +209,19 @@ GuideTab {
             let file = id + "_widgets.png";
             let layer = { file: file, x: 0, y: 0, w: widgetStage.width, h: widgetStage.height };
             let started = widgetStage.grabToImage(function(result) {
-                if (result.saveToFile(presetsTabRoot.presetsDir + "/" + file)) {
-                    let captured = Object.assign({}, presetsTabRoot.capturedWidgets);
-                    captured[id] = layer;
-                    presetsTabRoot.capturedWidgets = captured;
-                    presetsTabRoot.runPresets(["widgets", presetsTabRoot.presetsDir, presetsTabRoot.widgetsDir, presetsTabRoot.presetPath(id), JSON.stringify(layer)]);
-                }
-                widgetStage.finish();
+                let target = presetsTabRoot.presetsDir + "/" + file;
+                result.saveToFile(target);
+                fotoEntera.revisar(target, function(entera) {
+                    if (entera) {
+                        let captured = Object.assign({}, presetsTabRoot.capturedWidgets);
+                        captured[id] = layer;
+                        presetsTabRoot.capturedWidgets = captured;
+                        presetsTabRoot.runPresets(["widgets", presetsTabRoot.presetsDir, presetsTabRoot.widgetsDir, presetsTabRoot.presetPath(id), JSON.stringify(layer)]);
+                    } else {
+                        presetsTabRoot.avisarSinFoto();
+                    }
+                    widgetStage.finish();
+                });
             });
             if (!started) widgetStage.finish();
         }
@@ -279,7 +299,7 @@ GuideTab {
                 wId: "w_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 1000)
             }));
             Quickshell.execDetached(["bash", "-c",
-                "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json\"",
+                "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json.nuevo\" && mv -f \"$1/layout.json.nuevo\" \"$1/layout.json\"",
                 "_", Caching.getStateDir("widgets/" + mon), JSON.stringify(list)]);
             if (list.length > 0) {
                 WidgetSync.applyPreset(mon, list, true);
@@ -527,6 +547,7 @@ GuideTab {
                         visible: presetsTabRoot.presets.length === 0
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter

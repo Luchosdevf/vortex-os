@@ -104,6 +104,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 id: etiqueta
                 anchors.verticalCenter: parent.verticalCenter
                 text: raiz.enCola ? "En cola" : raiz.pct > 0 ? raiz.pct + " %" : "…"
@@ -113,6 +114,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: raiz.enCola ? "Espera su turno (de una en una)"
                   : (raiz.est !== undefined && raiz.est.texto ? raiz.est.texto : raiz.verbo + "…")

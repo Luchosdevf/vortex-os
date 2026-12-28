@@ -12,7 +12,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -139,6 +139,14 @@ pub fn preguntar(cfg: &Config, titulo: &str, cuerpo: &str) -> bool {
     }
 }
 
+/// Las dos formas de pedirle a Hyprland que abra la carpeta (con y sin Lua). La ruta va entre comillas de
+/// terminal, y en Lua además entre comillas suyas: una carpeta «Fotos d'Ana» rompía las dos.
+fn ordenes_abrir(ruta: &str) -> [String; 2] {
+    let abrir = format!("xdg-open '{}'", ruta.replace('\'', r"'\''"));
+    let lua = abrir.replace('\\', r"\\").replace('"', "\\\"");
+    [format!("hl.dsp.exec_cmd(\"{lua}\")"), format!("exec {abrir}")]
+}
+
 /// «Ya llegó», con un botón para abrir la carpeta.
 pub fn avisar_listo(cfg: &Config, carpeta: &Path, texto: &str) {
     let Some(notify) = cfg.sistema.buscar("notify-send") else {
@@ -164,11 +172,7 @@ pub fn avisar_listo(cfg: &Config, carpeta: &Path, texto: &str) {
     }
     let firma =
         socket_hyprland(cfg).and_then(|p| p.parent()?.file_name().map(|n| n.to_string_lossy().into_owned()));
-    let ruta = carpeta.to_string_lossy().replace('"', "");
-    for orden in [
-        format!("hl.dsp.exec_cmd(\"xdg-open '{ruta}'\")"),
-        format!("exec xdg-open '{ruta}'"),
-    ] {
+    for orden in ordenes_abrir(&carpeta.to_string_lossy()) {
         let mut args = vec!["hyprctl", "dispatch", orden.as_str()];
         let r = match &firma {
             Some(f) => {
@@ -264,15 +268,15 @@ impl Servicio {
             return;
         }
         let ocupado = Arc::clone(&self.ocupado);
-        let guardia = ocupado.try_lock();
-        if jugando(&self.cfg) || guardia.is_err() {
-            responder(c, json!({"r": "ocupado"}));
-            return;
+        match ocupado.try_lock() {
+            Ok(turno) if !jugando(&self.cfg) => self.recibir(c, &peticion, ip, turno),
+            _ => {
+                responder(c, json!({"r": "ocupado"}));
+            }
         }
-        self.recibir(c, &peticion, ip);
     }
 
-    fn recibir(&self, c: &mut TcpStream, peticion: &motor::Peticion, ip: &str) {
+    fn recibir(&self, c: &mut TcpStream, peticion: &motor::Peticion, ip: &str, turno: MutexGuard<'_, ()>) {
         let carpeta = motor::carpeta_recibidos(&self.cfg);
         let _ = std::fs::create_dir_all(&carpeta);
         // mientras baja, sendme tiene su copia y la que deja
@@ -331,6 +335,8 @@ impl Servicio {
             format!("{} y {} más", nombre_de(&quedaron[0]), quedaron.len() - 1)
         };
         let carpeta_nombre = nombre_de(&carpeta);
+        // El aviso puede quedarse en pantalla minutos: ya se puede recibir lo siguiente.
+        drop(turno);
         avisar_listo(
             &self.cfg,
             &carpeta,
@@ -392,4 +398,34 @@ pub fn main(cfg: Config) -> i32 {
     };
     Servicio::new(oyente, cfg).correr();
     0
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn abrir_una_carpeta_con_comillas() {
+        let ruta = "/tmp/Fotos d'Ana \"2\" \\ $(false) 🎵";
+        let [lua, directa] = ordenes_abrir(ruta);
+        // la terminal recibe la ruta tal cual
+        let orden = directa.strip_prefix("exec xdg-open ").unwrap();
+        let r = std::process::Command::new("sh")
+            .args(["-c", &format!("printf %s {orden}")])
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&r.stdout), ruta);
+        // y dentro de Lua no hay una comilla que cierre el texto antes de tiempo
+        let dentro = lua
+            .strip_prefix("hl.dsp.exec_cmd(\"")
+            .and_then(|l| l.strip_suffix("\")"))
+            .unwrap();
+        let mut leido = String::new();
+        let mut c = dentro.chars();
+        while let Some(x) = c.next() {
+            assert_ne!(x, '"', "{lua}");
+            leido.push(if x == '\\' { c.next().unwrap() } else { x });
+        }
+        assert_eq!(leido, format!("xdg-open {orden}"));
+    }
 }

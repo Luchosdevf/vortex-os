@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-rm -f /tmp/serpantinumd.lock /tmp/serpantinumd.pid 2>/dev/null
+source "$(dirname "${BASH_SOURCE[0]}")/actualizando.sh"
 
 if command -v systemctl &>/dev/null && [ -d /run/systemd/system ]; then
     systemctl reboot && exit 0

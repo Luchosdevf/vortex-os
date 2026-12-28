@@ -50,6 +50,7 @@ Item {
                     backgroundColor: SystemInfo.avatarPath === "" ? ThemeBackend.surface1 : "transparent"
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: ""
                         font.family: ThemeBackend.iconFont
@@ -176,6 +177,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: Scaler.s(16)
@@ -194,6 +196,7 @@ Item {
                             clip: true
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: (actionCapsule.height / 2) - (height / 2) - (actionCapsule.height - parent.height)
                                 font.family: ThemeBackend.iconFont

@@ -16,8 +16,9 @@ Rectangle {
         y: 16
         width: parent.width - 32
         spacing: 6
-        Text { text: "APRENDE VEX"; color: Tema.suave; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+        Text { textFormat: Text.PlainText; text: "APRENDE VEX"; color: Tema.suave; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8 }
         Text {
+            textFormat: Text.PlainText
             text: raiz.hechas.length + " de " + raiz.guias.length + " guías hechas"
             color: Tema.texto
             font.pixelSize: 14
@@ -68,6 +69,7 @@ Rectangle {
                 color: fila.hecha ? Tema.resalte : "transparent"
                 border.color: fila.hecha ? Tema.resalte : Tema.bordeFuerte
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: fila.hecha ? "✓" : String(fila.index + 1)
                     color: fila.hecha ? Tema.sobreResalte : Tema.suave
@@ -80,8 +82,8 @@ Rectangle {
                 width: parent.width - 54
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                Text { width: parent.width; text: fila.modelData.titulo; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                Text { width: parent.width; text: fila.modelData.resumen; color: Tema.tenue; font.pixelSize: 11; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; width: parent.width; text: fila.modelData.titulo; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; width: parent.width; text: fila.modelData.resumen; color: Tema.tenue; font.pixelSize: 11; elide: Text.ElideRight }
             }
             MouseArea {
                 id: zona

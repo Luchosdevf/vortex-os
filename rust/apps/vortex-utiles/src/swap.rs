@@ -32,6 +32,10 @@ pub const APAGADO: &str = "/var/lib/vortex/swap-apagado";
 /// zram lleva 100 (zram-generator de cachyos-settings): el disco va después.
 pub const PRIORIDAD: i32 = 10;
 const _: () = assert!(PRIORIDAD < 100, "el disco va después de zram");
+/// Se escribe antes de crear el archivo: sin ella (o sin la unidad de Vortex) el archivo no es nuestro.
+const CREADO: &str = "/var/lib/vortex/swap-creado";
+/// Cómo empieza la unidad que escribe Vortex (las instalaciones anteriores a la marca solo tienen esto).
+const FIRMA: &str = "# Vortexine's OS";
 const GIB: u64 = 1 << 30;
 /// «16 GB o menos»: una PC de 16 GB reporta ~15,5 GiB (el firmware y la gráfica integrada se quedan una parte).
 pub const RAM_MAX: u64 = 17 * GIB;
@@ -59,6 +63,8 @@ pub struct Estado {
     /// Swaps activos que no son zram (rutas de `/proc/swaps`).
     pub en_disco: Vec<String>,
     pub archivo: bool,
+    /// El archivo lo creó Vortex (solo entonces se enciende o se borra).
+    pub propio: bool,
     pub unidad: bool,
     pub libre: u64,
     /// El tamaño total de `/`.
@@ -129,7 +135,11 @@ pub fn decidir(e: &Estado) -> Decision {
     if e.apagado {
         return Decision::Nada("lo apagaste (vortex swap encender lo vuelve a poner)".into());
     }
+    let ajeno = || Decision::Nada(format!("{ARCHIVO} no lo creó Vortex: no se toca"));
     if e.en_disco.iter().any(|r| r == ARCHIVO) {
+        if !e.propio {
+            return ajeno();
+        }
         return if e.unidad {
             Decision::Nada("ya está encendido".into())
         } else {
@@ -143,6 +153,9 @@ pub fn decidir(e: &Estado) -> Decision {
         return Decision::Nada(format!("con {} GB de RAM no hace falta", e.ram.div_ceil(GIB)));
     }
     if e.archivo {
+        if !e.propio {
+            return ajeno();
+        }
         return Decision::Activar;
     }
     if !SISTEMAS.contains(&e.sistema.as_str()) {
@@ -188,6 +201,7 @@ fn leer() -> Estado {
         ram: ram(&fs::read_to_string("/proc/meminfo").unwrap_or_default()),
         en_disco: en_disco(&fs::read_to_string("/proc/swaps").unwrap_or_default()),
         archivo: Path::new(ARCHIVO).is_file(),
+        propio: es_propio(),
         unidad: Path::new(UNIDAD).is_file(),
         libre,
         disco,
@@ -195,6 +209,10 @@ fn leer() -> Estado {
             .map(|s| s.trim().to_string())
             .unwrap_or_default(),
     }
+}
+
+fn es_propio() -> bool {
+    Path::new(CREADO).exists() || fs::read_to_string(UNIDAD).is_ok_and(|u| u.starts_with(FIRMA))
 }
 
 fn borrar(ruta: &str) {
@@ -213,6 +231,9 @@ fn carpeta_ajena() -> bool {
 
 fn crear(gb: u64, btrfs: bool) -> Result<(), String> {
     let carpeta = Path::new(CARPETA);
+    fs::create_dir_all("/var/lib/vortex")
+        .and_then(|()| fs::write(CREADO, ""))
+        .map_err(|e| format!("no pude escribir {CREADO} ({e})"))?;
     if btrfs {
         if carpeta.exists() && !es_subvolumen(carpeta) {
             // Una carpeta vacía (la que deja un snapshot en el lugar de un subvolumen anidado) se cambia por el
@@ -261,8 +282,11 @@ fn activar() -> Result<(), String> {
     Ok(())
 }
 
-/// Quita todo: apaga el swap, borra la unidad, el archivo y su subvolumen.
+/// Quita todo lo que puso Vortex: apaga el swap, borra la unidad, el archivo y su subvolumen.
 fn quitar() -> Result<(), String> {
+    if !es_propio() {
+        return Ok(());
+    }
     if en_disco(&fs::read_to_string("/proc/swaps").unwrap_or_default())
         .iter()
         .any(|r| r == ARCHIVO)
@@ -276,6 +300,7 @@ fn quitar() -> Result<(), String> {
     borrar(UNIDAD);
     correr("systemctl", &["daemon-reload"]);
     borrar(ARCHIVO);
+    borrar(CREADO);
     let carpeta = Path::new(CARPETA);
     if es_subvolumen(carpeta) {
         correr("btrfs", &["subvolume", "delete", CARPETA]);
@@ -317,7 +342,11 @@ fn estado() -> i32 {
     let e = leer();
     if let Some(tam) = tamano_activo(&fs::read_to_string("/proc/swaps").unwrap_or_default()) {
         let tam = tam.div_ceil(GIB);
-        println!("encendido: {tam} GB en {ARCHIVO}, después de zram (prioridad {PRIORIDAD})");
+        if e.propio {
+            println!("encendido: {tam} GB en {ARCHIVO}, después de zram (prioridad {PRIORIDAD})");
+        } else {
+            println!("encendido: {tam} GB en {ARCHIVO} (no lo puso Vortex: no se toca)");
+        }
     } else {
         match decidir(&e) {
             Decision::Nada(motivo) => println!("apagado: {motivo}"),
@@ -419,9 +448,16 @@ mod pruebas {
         assert!(matches!(decidir(&e), Decision::Nada(_)));
         let mut e = base();
         e.archivo = true;
+        assert!(matches!(decidir(&e), Decision::Nada(_)), "ajeno");
+        e.propio = true;
         assert_eq!(decidir(&e), Decision::Activar);
         let mut e = base();
         e.en_disco = vec![ARCHIVO.into()];
+        assert!(
+            matches!(decidir(&e), Decision::Nada(_)),
+            "encendido por la persona"
+        );
+        e.propio = true;
         assert_eq!(decidir(&e), Decision::Activar, "encendido a mano pero sin unidad");
         e.unidad = true;
         assert!(matches!(decidir(&e), Decision::Nada(_)));

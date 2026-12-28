@@ -37,10 +37,12 @@ Item {
     }
 
     onBatCapacityChanged: {
+        waveSettleTimer.restart();
         if (root.visible && hasBattery) animCapacity = batCapacity;
     }
 
     Component.onCompleted: {
+        waveSettleTimer.restart();
         if (hasBattery) animCapacity = batCapacity;
     }
 
@@ -50,50 +52,27 @@ Item {
 
     property real wavePhase: 0.8
 
+    // Vortex: la ola ondea unos segundos (al verse, al conectar el cargador, al cambiar la carga) y se queda
+    // quieta donde iba. En bucle, una laptop enchufada repintaba la barra durante horas.
     Timer {
         id: waveSettleTimer
-        interval: root.isCharging ? 30000 : 1800
+        interval: 6000
         repeat: false
-        onTriggered: {
-            if (!root.isActivelyCharging) waveAnimation.stop();
-        }
     }
 
     NumberAnimation {
-        id: waveAnimation
         target: root
         property: "wavePhase"
         from: 0
         to: Math.PI * 2
         duration: root.isCharging ? 1200 : 2200
         loops: Animation.Infinite
-        running: root.visible && root.hasBattery && root.fillLevel > 0.0 && root.fillLevel < 1.0 && root.isActivelyCharging
+        running: root.visible && root.hasBattery && root.fillLevel > 0.0 && root.fillLevel < 1.0
+        paused: running && !waveSettleTimer.running
     }
 
-    onAnimCapacityChanged: {
-        if (root.visible && root.hasBattery && root.fillLevel > 0.0 && root.fillLevel < 1.0) {
-            if (!waveAnimation.running) waveAnimation.start();
-            if (!root.isActivelyCharging) waveSettleTimer.restart();
-        }
-    }
-
-    onVisibleChanged: {
-        if (!visible) {
-            waveAnimation.stop();
-            waveSettleTimer.stop();
-        } else if (isActivelyCharging && hasBattery && fillLevel > 0.0 && fillLevel < 1.0) {
-            waveAnimation.start();
-        }
-    }
-
-    onIsChargingChanged: {
-        if (isCharging && visible && hasBattery && fillLevel > 0.0 && fillLevel < 1.0) {
-            waveAnimation.start();
-            waveSettleTimer.restart();
-        } else if (!isCharging) {
-            waveSettleTimer.restart();
-        }
-    }
+    onVisibleChanged: if (visible) waveSettleTimer.restart()
+    onIsChargingChanged: waveSettleTimer.restart()
 
     readonly property string timeString: {
         if (!hasBattery) return I18n.t("widgets.battery.none", "No battery found");
@@ -148,6 +127,7 @@ Item {
                 spacing: Scaler.s(14)
 
                 Text {
+                    textFormat: Text.PlainText
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: Math.max(Scaler.s(22), Math.min(Scaler.s(36), root.height * 0.36))
                     color: bRoot.iconColor
@@ -169,6 +149,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
 
                     Text {
+                        textFormat: Text.PlainText
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Black
                         font.pixelSize: Math.max(Scaler.s(14), Math.min(Scaler.s(24), root.height * 0.26))
@@ -179,6 +160,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Bold
                         font.pixelSize: Math.max(Scaler.s(9), Math.min(Scaler.s(12), root.height * 0.13))

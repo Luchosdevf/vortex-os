@@ -7,12 +7,12 @@ UsageFaceCircleBase {
     id: root
 
     property real rawRam: isNaN(SysData.ramPercent) ? 0.0 : SysData.ramPercent / 100.0
-    property real ramUsage: rawRam
-    Behavior on ramUsage { enabled: root.visible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Suave suaveRamUsage: Suave { destino: root.rawRam; activo: root.visible }
+    readonly property real ramUsage: suaveRamUsage.valor
 
     property real rawRamGb: isNaN(SysData.ramGb) ? 0.0 : SysData.ramGb
-    property real ramUsedGb: rawRamGb
-    Behavior on ramUsedGb { enabled: root.visible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Suave suaveRamUsedGb: Suave { destino: root.rawRamGb; activo: root.visible; umbral: 0.05 }
+    readonly property real ramUsedGb: suaveRamUsedGb.valor
 
     SystemUsageCircle {
         anchors.fill: parent

@@ -7,8 +7,10 @@ import QtQuick.Layouts
 
 Popup {
     id: raiz
+    objectName: "dialogoCamara"
     property string camId: ""          // vacío: agregar
     property bool masOpciones: false
+    property bool busco: false         // ya le diste a «Buscar»: si no sale nada, se dice
     readonly property bool editando: camId !== ""
 
     function abrir(id) {
@@ -22,6 +24,7 @@ Popup {
         puerto.text = String(c.puerto || 554)
         canal.text = String(c.canal || 1)
         error.text = ""
+        busco = false
         masOpciones = editando && ((c.puerto && c.puerto !== 554) || (c.canal && c.canal !== 1))
         open()
         nombre.campo.forceActiveFocus()
@@ -40,7 +43,7 @@ Popup {
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(560, parent.width - 48)
-    height: Math.min(contenido.implicitHeight + 56, parent.height - 48)
+    height: Math.min(contenido.implicitHeight + pie.implicitHeight + 16 + 56, parent.height - 48)
     modal: true
     focus: true
     padding: 28
@@ -52,6 +55,7 @@ Popup {
 
     Flickable {
         anchors.fill: parent
+        anchors.bottomMargin: pie.implicitHeight + 16
         contentHeight: contenido.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -65,12 +69,14 @@ Popup {
             ColumnLayout {
                 spacing: 4
                 Text {
+                    textFormat: Text.PlainText
                     text: raiz.editando ? "Editar cámara" : "Agregar cámara"
                     color: Tema.texto
                     font.pixelSize: 22
                     font.weight: Font.DemiBold
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "El número de serie (SN) y el código de seguridad (Safety Code) vienen en la etiqueta "
                         + "de la cámara o en su caja."
@@ -122,6 +128,7 @@ Popup {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: raiz.masOpciones ? "Menos opciones" : "Más opciones"
                 color: Tema.azul
                 font.pixelSize: 12
@@ -165,9 +172,11 @@ Popup {
                         Layout.fillWidth: true
                         Icono { width: 18; height: 18; nombre: "red"; color: Tema.azul }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: cam.buscando ? "Buscando cámaras en tu red…"
                                 : cam.encontradas.length ? cam.encontradas.length + (cam.encontradas.length === 1 ? " cámara en tu red" : " cámaras en tu red")
+                                : raiz.busco ? "No encontré ninguna cámara en tu red. ¿Está prendida y en la misma red que esta PC?"
                                 : "¿No sabes su número de serie? Búscala en tu red."
                             color: Tema.texto
                             font.pixelSize: 13
@@ -178,7 +187,7 @@ Popup {
                             icono: "buscar"
                             text: cam.buscando ? "Buscando…" : "Buscar"
                             enabled: !cam.buscando
-                            onClicked: cam.buscarEnRed()
+                            onClicked: { raiz.busco = true; cam.buscarEnRed() }
                         }
                     }
                     Repeater {
@@ -192,12 +201,14 @@ Popup {
                                 Layout.fillWidth: true
                                 spacing: 0
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: modelData.modelo || "Cámara"
                                     color: Tema.texto
                                     font.pixelSize: 13
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: (modelData.serie ? "SN " + modelData.serie + " · " : "") + modelData.ip
                                     color: Tema.tenue
                                     font.pixelSize: 12
@@ -218,23 +229,33 @@ Popup {
                     }
                 }
             }
+        }
+    }
 
-            Text {
-                id: error
-                Layout.fillWidth: true
-                visible: text !== ""
-                color: Tema.peligro
-                font.pixelSize: 13
-                wrapMode: Text.Wrap
-            }
+    // Fuera del desplazamiento: en una ventana baja, el error y los botones se quedan a la vista.
+    ColumnLayout {
+        id: pie
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: 12
+        Text {
+            objectName: "errorCamara"
+            textFormat: Text.PlainText
+            id: error
+            Layout.fillWidth: true
+            visible: text !== ""
+            color: Tema.peligro
+            font.pixelSize: 13
+            wrapMode: Text.Wrap
+        }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                Item { Layout.fillWidth: true }
-                Boton { tipo: "fantasma"; text: "Cancelar"; onClicked: raiz.close() }
-                Boton { icono: raiz.editando ? "visto" : "mas"; text: raiz.editando ? "Guardar" : "Agregar"; onClicked: raiz.guardar() }
-            }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Item { Layout.fillWidth: true }
+            Boton { tipo: "fantasma"; text: "Cancelar"; onClicked: raiz.close() }
+            Boton { objectName: "guardarCamara"; icono: raiz.editando ? "visto" : "mas"; text: raiz.editando ? "Guardar" : "Agregar"; onClicked: raiz.guardar() }
         }
     }
 }

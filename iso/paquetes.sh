@@ -302,6 +302,9 @@ ya_en_repo() {
     pkg="${f##*/}"
     pkg="${pkg%.pkg.tar*}"
     f="$(compgen -G "$repo/$pkg.pkg.tar*" | grep -v '\.sig$' | head -n1 || true)"
+    # Con «debug» en OPTIONS (el makepkg.conf de Arch) la lista trae un «-debug» que makepkg solo arma si hay
+    # binarios con símbolos: que falte no obliga a compilar otra vez.
+    [[ -n "$f" || "$pkg" != *-debug-* ]] || continue
     [[ -n "$f" ]] || return 1
     info="$(bsdtar -xOf "$f" .PKGINFO 2>/dev/null)" || return 1
     packager="$(sed -n 's/^packager = //p' <<<"$info")"

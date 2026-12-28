@@ -5,6 +5,7 @@ import QtQuick
 // movía el módulo y sus vecinos con animaciones de 250 ms encadenadas, y una animación de Qt redibuja TODAS las
 // ventanas del shell (los fondos y los docks también) a la frecuencia del monitor: medio segundo de cada segundo.
 Text {
+    textFormat: Text.PlainText
     id: raiz
 
     FontMetrics {

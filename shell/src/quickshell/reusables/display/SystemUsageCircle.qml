@@ -69,6 +69,7 @@ Item {
             spacing: root.s(2)
 
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: root.showIcon
                 text: root.icon
@@ -78,6 +79,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.valueText
                 font.family: root.fontFamily
@@ -87,6 +89,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: root.showTitle
                 text: root.title

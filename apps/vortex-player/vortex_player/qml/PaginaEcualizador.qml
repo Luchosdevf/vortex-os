@@ -16,11 +16,12 @@ Item {
         anchors.margins: 28
         spacing: 16
 
-        Text { text: "Ecualizador"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold }
+        Text { textFormat: Text.PlainText; text: "Ecualizador"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold }
         RowLayout {
             spacing: 8
             Icono { Layout.preferredWidth: 17; Layout.preferredHeight: 17; nombre: "info"; color: Tema.azul }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "Es el mismo del panel de música del escritorio y suena en todo el sistema: lo que muevas aquí se mueve allá."
                 color: Tema.suave
@@ -34,6 +35,7 @@ Item {
             spacing: 8
             Icono { Layout.preferredWidth: 17; Layout.preferredHeight: 17; nombre: "alerta"; color: Tema.peligro }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: vp.problemaEq
                 color: Tema.peligro
@@ -74,11 +76,11 @@ Item {
                     Layout.fillHeight: true
                     Layout.topMargin: 22
                     Layout.bottomMargin: 30
-                    Text { text: "+12"; color: Tema.tenue; font.pixelSize: 11 }
+                    Text { textFormat: Text.PlainText; text: "+12"; color: Tema.tenue; font.pixelSize: 11 }
                     Item { Layout.fillHeight: true }
-                    Text { text: "0"; color: Tema.tenue; font.pixelSize: 11 }
+                    Text { textFormat: Text.PlainText; text: "0"; color: Tema.tenue; font.pixelSize: 11 }
                     Item { Layout.fillHeight: true }
-                    Text { text: "-12"; color: Tema.tenue; font.pixelSize: 11 }
+                    Text { textFormat: Text.PlainText; text: "-12"; color: Tema.tenue; font.pixelSize: 11 }
                 }
                 // 2.1: el modelo es el número de bandas, no la lista. Con la lista, cada movimiento (que cambia
                 // vp.eq) volvía a crear todas las barras y la que arrastrabas se cambiaba bajo el mouse: daba
@@ -93,6 +95,7 @@ Item {
                         Layout.fillHeight: true
                         spacing: 6
                         Text {
+                            textFormat: Text.PlainText
                             Layout.alignment: Qt.AlignHCenter
                             text: (barra.value > 0 ? "+" : "") + barra.value.toLocaleString(Qt.locale(), "f", 1)
                             color: barra.value === 0 ? Tema.tenue : Tema.texto
@@ -142,6 +145,7 @@ Item {
                             WheelHandler { onWheel: (e) => vp.ponerBanda(banda.index, Math.max(-12, Math.min(12, barra.value + (e.angleDelta.y > 0 ? 0.5 : -0.5)))) }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.alignment: Qt.AlignHCenter
                             text: raiz.frecuencia(banda.modelData.f)
                             color: Tema.suave
@@ -153,6 +157,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: "Para cambiar las frecuencias o agregar bandas (de 2 a 16), usa el panel de música del escritorio: aquí aparecen solas."
             color: Tema.tenue

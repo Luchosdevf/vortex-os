@@ -531,3 +531,35 @@ fn conversiones_para_qml() {
         "Algo salió mal. Vuelve a intentarlo en un momento."
     );
 }
+
+#[test]
+fn mostrar_mas_sin_red_no_se_salta_la_pagina() {
+    let a = arnes(100, &[], &[]);
+    a.tienda.iniciar();
+    assert!(esperar_hasta(5.0, || a.lista("categorias").len() == 8));
+    a.tienda.abrir_categoria("Network");
+    assert!(esperar_hasta(5.0, || a.texto("categoriaEstado") == "listo"));
+    let primera = a.lista("categoriaApps").len();
+    a.motor.control.sin_red.store(true, Ordering::SeqCst);
+    a.tienda.mas_de_categoria();
+    assert!(esperar_hasta(5.0, || a.tienda.leer("categoriaCargandoMas") == json!(false)));
+    a.motor.control.sin_red.store(false, Ordering::SeqCst);
+    a.tienda.mas_de_categoria();
+    assert!(
+        esperar_hasta(5.0, || a.lista("categoriaApps").len() > primera),
+        "al volver la red sale la página que falló"
+    );
+}
+
+#[test]
+fn revisar_actualizaciones_sin_red_no_dice_al_dia() {
+    let a = arnes(100, &[], &[]);
+    a.motor.control.sin_red.store(true, Ordering::SeqCst);
+    a.tienda.buscar_actualizaciones();
+    assert!(esperar_hasta(5.0, || a.tienda.leer("actualizacionesFallo") == json!(true)));
+    a.motor.control.sin_red.store(false, Ordering::SeqCst);
+    a.tienda.buscar_actualizaciones();
+    assert!(esperar_hasta(5.0, || a.tienda.leer("actualizacionesFallo")
+        == json!(false)
+        && a.tienda.leer("revisandoActualizaciones") == json!(false)));
+}

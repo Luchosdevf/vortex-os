@@ -46,6 +46,7 @@ pub mod qobject {
         #[qproperty(QString, android_paso, cxx_name = "androidPaso")]
         #[qproperty(QString, android_id, cxx_name = "androidId")]
         #[qproperty(bool, revisando_actualizaciones, cxx_name = "revisandoActualizaciones")]
+        #[qproperty(bool, actualizaciones_fallo, cxx_name = "actualizacionesFallo")]
         #[qproperty(bool, ocupado)]
         #[qproperty(bool, categoria_hay_mas, cxx_name = "categoriaHayMas")]
         #[qproperty(bool, categoria_cargando_mas, cxx_name = "categoriaCargandoMas")]
@@ -198,6 +199,7 @@ pub struct PuenteRust {
     android_paso: QString,
     android_id: QString,
     revisando_actualizaciones: bool,
+    actualizaciones_fallo: bool,
     ocupado: bool,
     categoria_hay_mas: bool,
     categoria_cargando_mas: bool,
@@ -248,6 +250,9 @@ impl qobject::Puente {
             "androidFase" => self.as_mut().set_android_fase(texto(v)),
             "androidPaso" => self.as_mut().set_android_paso(texto(v)),
             "androidId" => self.as_mut().set_android_id(texto(v)),
+            "actualizacionesFallo" => self
+                .as_mut()
+                .set_actualizaciones_fallo(v.as_bool().unwrap_or(false)),
             "revisandoActualizaciones" => self
                 .as_mut()
                 .set_revisando_actualizaciones(v.as_bool().unwrap_or(false)),
@@ -308,6 +313,7 @@ const TODAS: &[&str] = &[
     "androidPaso",
     "androidId",
     "revisandoActualizaciones",
+    "actualizacionesFallo",
     "ocupado",
     "categoriaHayMas",
     "categoriaCargandoMas",

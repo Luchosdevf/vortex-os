@@ -73,6 +73,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: root.weatherIcon
                 font.family: ThemeBackend.iconFont
                 font.pixelSize: root.isVertical ? (barWindow ? barWindow.cs(root.isCompact ? 16 : 18) : (root.isCompact ? 16 : 18)) : (barWindow ? barWindow.cs(root.isCompact ? 18 : 20) : (root.isCompact ? 18 : 20))
@@ -81,6 +82,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: root.weatherTemp
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: root.isVertical ? (barWindow ? barWindow.cs(root.isCompact ? 11 : 12) : (root.isCompact ? 11 : 12)) : (barWindow ? barWindow.cs(root.isCompact ? 14 : 15) : (root.isCompact ? 14 : 15))

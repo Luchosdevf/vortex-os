@@ -760,3 +760,19 @@ fn avisa_quien_usa_la_camara() {
         std::fs::read_to_string(&arch).is_ok_and(|t| t == "Discord\n")
     });
 }
+
+/// Si el gestor se cae mientras se comparte la pantalla y vuelve, el shell sigue callado hasta que se deje de
+/// compartir: entonces se le devuelven las notificaciones.
+#[test]
+fn al_reiniciar_recuerda_que_se_compartia() {
+    let mut m = mundo_base();
+    std::fs::create_dir_all(m.run.join("vortex")).unwrap();
+    std::fs::write(m.estado_archivo(), "compartiendo=1\n").unwrap();
+    m.iniciar();
+    esperar("el gestor arranca", || m.est(&format!("pid={}", m.pid_gestor())));
+    assert!(m.est("compartiendo=1"), "{}", m.estado());
+    m.hypr.evento(&["screencast>>0,0"]);
+    esperar("se le devuelven las notificaciones", || {
+        m.en_log("qs.log", "call notificaciones compartiendo false")
+    });
+}

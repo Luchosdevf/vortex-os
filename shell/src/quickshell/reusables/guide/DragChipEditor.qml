@@ -253,6 +253,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: titleText
                     anchors.top: parent.top
                     anchors.topMargin: editor.rootObj.s(10)

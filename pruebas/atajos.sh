@@ -16,6 +16,9 @@
 #   hyprctl configerrors                  # sin errores de Lua
 #   Super+3, Ctrl+Super+2, Super+M, Ctrl+Shift+Esc, Super solo, Super+., Ctrl+Super+Alt+R
 set -uo pipefail
+# Hyprland se niega a correr como root sin esta bandera (aquí solo analiza la config)
+COMO_ROOT=()
+((EUID == 0)) && COMO_ROOT=(--i-am-really-stupid)
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-atajos-prueba.XXXXXX")"
 FALLOS=0
@@ -38,7 +41,7 @@ if command -v Hyprland >/dev/null; then
   verificar() {
     env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY \
       HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" XDG_RUNTIME_DIR="$T/run" \
-      Hyprland --verify-config -c "$1/hyprland.lua" 2>&1
+      Hyprland "${COMO_ROOT[@]}" --verify-config -c "$1/hyprland.lua" 2>&1
   }
 
   copiar_config "$T/hypr"
@@ -73,7 +76,7 @@ if command -v Hyprland >/dev/null; then
   # lo que no debe pasar es que se cuelgue o que el error no diga qué archivo falló.
   copiar_config "$T/atajos-rota"
   echo 'esto no es lua (' >"$T/atajos-rota/atajos.lua"
-  salida="$(timeout 30 bash -c "$(declare -f verificar); T='$T'; verificar '$T/atajos-rota'")"
+  salida="$(timeout 30 bash -c "$(declare -p COMO_ROOT); $(declare -f verificar); T='$T'; verificar '$T/atajos-rota'")"
   if grep -q 'atajos.lua' <<<"$salida"; then
     bien "con un atajos.lua roto Hyprland dice cuál es el error y no se cuelga"
   else

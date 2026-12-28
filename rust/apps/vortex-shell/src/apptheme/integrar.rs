@@ -502,6 +502,9 @@ fn valores_ini(cx: &Contexto, spec: &J, modo: &str) -> Resultado<Secciones> {
     }
     for (seccion, pares) in spec.get("values").and_then(J::objeto).unwrap_or_default() {
         for (k, x) in pares.objeto().unwrap_or_default() {
+            let Some(x) = segun_modo(x, modo) else {
+                continue;
+            };
             let x = cx.expandir(&como_str(x), modo)?;
             asignar(&mut s, seccion, Some((k.clone(), x)));
         }
@@ -847,10 +850,7 @@ pub fn gsettings(cx: &Contexto, spec: &J, modo: &str, registro: &mut J) -> Resul
         None => app(format!("'{k}'")),
     };
     let (esquema, clave) = (campo("schema")?, campo("key")?);
-    let valor = match spec.get("value") {
-        Some(m @ J::Obj(_)) => m.get(modo).or_else(|| m.get("dark")),
-        otro => otro,
-    };
+    let valor = spec.get("value").and_then(|x| segun_modo(x, modo));
     let valor = cx.expandir(&valor.map_or_else(|| "None".into(), como_str), modo)?;
     if pone(spec, "requires_theme").is_some() {
         let nombre = valor.trim_matches(['\'', '"']);
@@ -876,6 +876,14 @@ pub fn gsettings(cx: &Contexto, spec: &J, modo: &str, registro: &mut J) -> Resul
         .callado(&["gsettings", "set", esquema, clave, &valor])
         .is_some();
     Ok((bien, None))
+}
+
+/// El valor de un modo: `{"dark": …, "light": …}`, o el mismo para los dos.
+fn segun_modo<'a>(j: &'a J, modo: &str) -> Option<&'a J> {
+    match j {
+        J::Obj(_) => j.get(modo).or_else(|| j.get("dark")),
+        _ => Some(j),
+    }
 }
 
 /// El modo claro u oscuro para las apps que preguntan por él (cuando «gtk» no lo pone).

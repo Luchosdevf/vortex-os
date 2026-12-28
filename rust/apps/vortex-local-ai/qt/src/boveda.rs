@@ -107,7 +107,7 @@ pub mod qobject {
 }
 
 use crate::arranque::ffi::json_a_variante;
-use crate::comun::{avisar, comun, en_general, msg_vault, nueva_memoria, registrar_boveda};
+use crate::comun::{avisar, comun, en_general, msg_vault, nueva_memoria, poner_config, registrar_boveda};
 use crate::lista::Lista;
 use core::pin::Pin;
 use cxx_qt::{CxxQtType, Threading};
@@ -275,11 +275,7 @@ impl qobject::Boveda {
         };
         let raiz = v.raiz.clone();
         self.as_mut().poner_vault(v);
-        comun()
-            .config
-            .lock()
-            .unwrap()
-            .poner("vault", json!(raiz.to_string_lossy()));
+        poner_config("vault", json!(raiz.to_string_lossy()));
         {
             let mut r = self.as_mut().rust_mut();
             r.abiertas.clear();
@@ -389,7 +385,7 @@ impl qobject::Boveda {
     fn abrir(mut self: Pin<&mut Self>, ruta: &QString) {
         let ruta = ruta.to_string();
         let Some(v) = self.vault() else { return };
-        let texto = match v.leer(&ruta) {
+        let texto = match v.leer_para_editar(&ruta) {
             Ok(t) => t,
             Err(e) => {
                 avisar(msg_vault(&e), "error");
@@ -598,7 +594,12 @@ impl qobject::Boveda {
                     let nota = self.rust().nota.to_string();
                     if nota.starts_with(&format!("{ruta}/")) {
                         let nueva_nota = format!("{n}{}", &nota[ruta.len()..]);
-                        self.as_mut().rust_mut().nota = QString::from(nueva_nota.as_str());
+                        let mut r = self.as_mut().rust_mut();
+                        r.nota = QString::from(nueva_nota.as_str());
+                        r.carpeta_nota = QString::from(nueva_nota.rsplit_once('/').map_or("", |p| p.0));
+                        // Sin este aviso el editor seguía guardando en la ruta vieja: volvía a crear
+                        // la carpeta y lo que escribías quedaba en una copia.
+                        self.as_mut().nota_cambio();
                     }
                     n
                 }
@@ -609,7 +610,7 @@ impl qobject::Boveda {
             }
         };
         if ruta == self.rust().nota.to_string() {
-            let texto = v.leer(&nueva).ok();
+            let texto = v.leer_para_editar(&nueva).ok();
             let mut r = self.as_mut().rust_mut();
             r.nota = QString::from(nueva.as_str());
             r.titulo = QString::from(stem(&nueva).as_str());

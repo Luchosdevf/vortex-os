@@ -90,6 +90,13 @@ fn slug(nombre: &str) -> String {
     s.trim_end_matches('-').to_string()
 }
 
+/// El `.desktop` de una sesión. El de «Guardar sesión de trabajo» ya es `vortex-sesion-guardar`: una sesión que se
+/// llame así usa otro nombre («_» no sale nunca de `slug`, así que no choca con ninguna otra).
+fn lanzador(slug: &str) -> String {
+    let aparte = if slug == "guardar" { "_" } else { "" };
+    format!("vortex-sesion-{slug}{aparte}.desktop")
+}
+
 /// Un argumento entrecomillado para la shell, como el `printf %q` de bash.
 fn entrecomillar(t: &str) -> String {
     if t.is_empty() {
@@ -525,7 +532,7 @@ impl Sesiones {
             dec(&format!("No pude borrar {}: {e}", archivo.display()));
             return 1;
         }
-        let _ = fs::remove_file(self.apps.join(format!("vortex-sesion-{}.desktop", slug(&nombre))));
+        let _ = fs::remove_file(self.apps.join(lanzador(&slug(&nombre))));
         decir(&format!("Olvidé «{nombre}».\n"));
         0
     }
@@ -570,7 +577,7 @@ Keywords=sesion;trabajo;guardar;escritorios;apps;
                 continue;
             }
             poner(
-                &self.apps.join(format!("vortex-sesion-{s}.desktop")),
+                &self.apps.join(lanzador(&s)),
                 format!(
                     "[Desktop Entry]
 Type=Application

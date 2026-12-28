@@ -36,6 +36,7 @@ Item {
         }
     }
     Text {
+        textFormat: Text.PlainText
         visible: raiz.texto === ""
         x: 14
         y: 8

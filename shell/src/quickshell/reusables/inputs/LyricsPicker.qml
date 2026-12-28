@@ -69,9 +69,9 @@ PanelWindow {
 
         places: [
             { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.home") : "Home", icon: "󰋜", path: "file://" + (Quickshell.env("HOME") || "") },
-            { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.downloads") : "Downloads", icon: "󰇚", path: "file://" + (Quickshell.env("HOME") || "") + "/Downloads" },
-            { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.music", "Music") : "Music", icon: "󰎈", path: "file://" + (Quickshell.env("HOME") || "") + "/Music" },
-            { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.documents", "Documents") : "Documents", icon: "󰈙", path: "file://" + (Quickshell.env("HOME") || "") + "/Documents" }
+            { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.downloads") : "Downloads", icon: "󰇚", path: carpetaUsuario("DOWNLOAD", "Downloads") },
+            { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.music", "Music") : "Music", icon: "󰎈", path: carpetaUsuario("MUSIC", "Music") },
+            { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.documents", "Documents") : "Documents", icon: "󰈙", path: carpetaUsuario("DOCUMENTS", "Documents") }
         ]
 
         onFileSelected: function(filePath, fileName) {
@@ -106,6 +106,7 @@ PanelWindow {
                             color: ThemeBackend.surface1
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: "󰈔"
                                 font.family: ThemeBackend.iconFont
@@ -120,6 +121,7 @@ PanelWindow {
                             spacing: Scaler.s(4)
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
                                 text: {
@@ -140,6 +142,7 @@ PanelWindow {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
                                 text: filePicker.selectedFilePath !== "" ? filePicker.selectedFilePath : ""

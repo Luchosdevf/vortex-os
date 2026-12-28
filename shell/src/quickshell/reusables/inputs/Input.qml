@@ -362,6 +362,7 @@ FocusScope {
         spacing: 8
 
         Text {
+            textFormat: Text.PlainText
             visible: root.leadingIcon !== ""
             text: root.leadingIcon
             font.family: root.iconFont
@@ -379,6 +380,7 @@ FocusScope {
             onWidthChanged: root.updateScroll()
 
             Text {
+                textFormat: Text.PlainText
                 id: placeholderLabel
                 visible: !root.multiLine
                 text: root.placeholderText
@@ -462,6 +464,7 @@ FocusScope {
                     property bool revealed: !root.masked || (root.revealTyping && stillPeeking)
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         visible: slot.revealed
                         text: model.char
@@ -504,13 +507,13 @@ FocusScope {
 
                 Behavior on slotX { NumberAnimation { duration: 250; easing.type: Easing.OutQuad } }
 
-                SequentialAnimation on opacity {
+                // Vortex: prende y apaga con un Timer; desvaneciéndolo, la ventana se redibujaba sin parar.
+                Timer {
+                    interval: 500
+                    repeat: true
                     running: !root.multiLine && root.showCaret && (root.hasFocus || root.action_highlight) && root.isWidgetVisible
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 0; duration: 100; easing.type: Easing.InQuad }
-                    PauseAnimation { duration: 400 }
-                    NumberAnimation { to: 1; duration: 100; easing.type: Easing.OutQuad }
-                    PauseAnimation { duration: 400 }
+                    onRunningChanged: parent.opacity = 1
+                    onTriggered: parent.opacity = parent.opacity > 0.5 ? 0 : 1
                 }
             }
 
@@ -602,6 +605,7 @@ FocusScope {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: multiPlaceholder
                     anchors.fill: parent
                     horizontalAlignment: I18n.textAlignment
@@ -678,6 +682,7 @@ FocusScope {
                     visible: popOpacity > 0.01
 
                     Text {
+                        textFormat: Text.PlainText
                         text: typingPop.popChar
                         color: root.textColor
                         font.family: root.fontFamily
@@ -705,13 +710,13 @@ FocusScope {
                     Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
                     Behavior on y { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
 
-                    SequentialAnimation on opacity {
+                    // Vortex: prende y apaga con un Timer; desvaneciéndolo, la ventana se redibujaba sin parar.
+                    Timer {
+                        interval: 500
+                        repeat: true
                         running: multiCaretRect.visible
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0; duration: 100; easing.type: Easing.InQuad }
-                        PauseAnimation { duration: 400 }
-                        NumberAnimation { to: 1; duration: 100; easing.type: Easing.OutQuad }
-                        PauseAnimation { duration: 400 }
+                        onRunningChanged: parent.opacity = 1
+                        onTriggered: parent.opacity = parent.opacity > 0.5 ? 0 : 1
                     }
                 }
             }
@@ -737,6 +742,7 @@ FocusScope {
             }
 
             Text {
+                textFormat: Text.PlainText
                 id: trailingTxt
                 anchors.centerIn: parent
                 text: root.showClearButton && innerInput.text.length > 0 ? "󰅖" : root.trailingIcon

@@ -29,6 +29,7 @@ fn carpeta_qml() -> Option<PathBuf> {
 }
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(codigo) = cli::ejecutar(&args, &Sistema::real()) {
         std::process::exit(codigo);

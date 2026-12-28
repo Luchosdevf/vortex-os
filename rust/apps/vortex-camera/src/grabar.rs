@@ -83,7 +83,12 @@ fn ffmpeg() -> Result<PathBuf, String> {
 /// El error de ffmpeg → algo que se entienda.
 pub fn explicar(error: &str) -> String {
     let e = error.to_lowercase();
-    if e.contains("401") || e.contains("unauthorized") {
+    // Los de tu disco primero: si no, se le echa la culpa a la cámara.
+    if e.contains("no space left") || e.contains("disk quota exceeded") {
+        "El disco está lleno.".into()
+    } else if e.contains("permission denied") || e.contains("read-only file system") {
+        "No hay permiso para guardar en esa carpeta.".into()
+    } else if e.contains("401") || e.contains("unauthorized") {
         "La cámara no aceptó el código de seguridad.".into()
     } else if ["timed out", "connection refused", "no route", "unreachable"]
         .iter()
@@ -284,6 +289,9 @@ mod pruebas {
         assert!(explicar("Connection refused").contains("conectar"));
         assert!(explicar("404 Not Found").contains("ese video"));
         assert!(explicar("algo raro").contains("leer"));
+        // Lo que de verdad escribe ffmpeg con el disco lleno o sin permiso
+        assert!(explicar("[out#0/mp4 @ 0x1] Error muxing a packet\n[out#0/mp4 @ 0x1] Task finished with error: No space left on device").contains("disco está lleno"));
+        assert!(explicar("Error opening output /x/a.mp4: Permission denied").contains("permiso"));
     }
 
     #[test]

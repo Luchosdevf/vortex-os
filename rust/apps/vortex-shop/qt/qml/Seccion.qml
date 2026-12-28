@@ -20,6 +20,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 3
             Text {
+                textFormat: Text.PlainText
                 visible: raiz.etiqueta !== ""
                 text: raiz.etiqueta
                 color: Tema.violeta
@@ -29,6 +30,7 @@ ColumnLayout {
                 font.capitalization: Font.AllUppercase
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: raiz.titulo
                 color: Tema.texto
@@ -37,6 +39,7 @@ ColumnLayout {
                 elide: Text.ElideRight
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: raiz.subtitulo !== ""
                 text: raiz.subtitulo

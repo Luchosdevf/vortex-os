@@ -246,6 +246,9 @@ DockWindowApps {
         }
     }
 
+    // Al quitar la pantalla modelData ya es null: se guarda el nombre al nacer.
+    property string nombrePantalla: ""
+
     Component.onCompleted: {
         if (Compositor.name === "niri") {
             NiriState.subscribe();
@@ -263,11 +266,12 @@ DockWindowApps {
         loadApps();
         loadAllDesktopApps();
         initTimer.start();
-        ShellSurfaces.register("docks", modelData.name, dockWindowRoot);
+        nombrePantalla = modelData.name;
+        ShellSurfaces.register("docks", nombrePantalla, dockWindowRoot);
     }
 
     Component.onDestruction: {
-        ShellSurfaces.unregister("docks", modelData.name, dockWindowRoot);
+        ShellSurfaces.unregister("docks", nombrePantalla, dockWindowRoot);
         if (Compositor.name === "niri") {
             NiriState.unsubscribe();
         }

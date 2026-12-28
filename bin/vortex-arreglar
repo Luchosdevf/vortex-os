@@ -98,7 +98,7 @@ rev_internet() {
   fi
   local estado conectada
   estado="$(nmcli networking connectivity check 2>/dev/null || nmcli networking connectivity 2>/dev/null)"
-  conectada="$(nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null | awk -F: '($1 == "ethernet" || $1 == "wifi") && $2 == "connected" {print $3; exit}')"
+  conectada="$(nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null | sed -n 's/^\(ethernet\|wifi\):connected://p' | head -n 1 | sed 's/\\\(.\)/\1/g')"
   case "$estado" in
     full) item internet "Internet" bien "Conectado${conectada:+ a «$conectada»}." ;;
     portal) item internet "Internet" aviso "Esta red pide iniciar sesión (hotel, escuela, café): ábrela en el navegador." portal ;;
@@ -504,9 +504,16 @@ arreglar() {
       [[ "$(volumen @DEFAULT_SOURCE@)" == 0 ]] && pactl set-source-volume @DEFAULT_SOURCE@ 80% 2>/dev/null
       ;;
     red)
+      # Si esto se corta a medias (se cierra la terminal o el panel), la red no se puede quedar apagada:
+      # NetworkManager recuerda ese «off» hasta después de reiniciar.
+      trap 'nmcli networking on 2>/dev/null' EXIT
+      trap 'exit 130' INT
+      trap 'exit 143' TERM
+      trap 'exit 129' HUP
       nmcli networking off 2>/dev/null
       sleep 2
       nmcli networking on 2>/dev/null
+      trap - EXIT
       sleep 5
       ;;
     wifi)

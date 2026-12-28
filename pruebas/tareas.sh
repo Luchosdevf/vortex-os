@@ -77,6 +77,12 @@ antes="$(md5sum <"$T/b/Escuela/Mate.md")"
 probar "si la línea cambió, no toca nada" \
   "! \"$VT\" hecha '$T/b/Escuela/Mate.md' 3 '- [ ] Otra cosa' 2>/dev/null && [[ \"\$(md5sum <'$T/b/Escuela/Mate.md')\" == \"$antes\" ]]"
 
+printf -- '- [ ] Regar 📅 2026-11-05\r\nfin\r\n' >"$T/b/Win.md"
+"$VT" hecha "$T/b/Win.md" 1 "- [ ] Regar 📅 2026-11-05"
+probar "una nota de Windows se queda con sus renglones de Windows" \
+  "[[ \"\$(tr -cd '\\r' <'$T/b/Win.md' | wc -c)\" == 2 ]] && grep -q 'Regar 📅 2026-11-05 ✅' '$T/b/Win.md'"
+rm "$T/b/Win.md"
+
 echo "== Avisos"
 "$VT" avisar
 probar "a las 10 am avisa de las de hoy y vencidas, no de la de mañana" \

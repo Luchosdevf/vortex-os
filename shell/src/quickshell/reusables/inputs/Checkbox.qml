@@ -122,6 +122,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: mainLabel
             visible: root.text !== ""
             text: root.text

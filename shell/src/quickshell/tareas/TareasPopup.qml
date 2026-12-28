@@ -121,6 +121,7 @@ Item {
             anchors.centerIn: parent
             spacing: window.s(7)
             Text {
+                textFormat: Text.PlainText
                 visible: boton.icono !== ""
                 text: boton.icono
                 font.family: ThemeBackend.iconFont
@@ -129,6 +130,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
+                textFormat: Text.PlainText
                 visible: boton.texto !== ""
                 text: boton.texto
                 font.family: ThemeBackend.fontFamily
@@ -179,6 +181,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: window.s(12)
                 Text {
+                    textFormat: Text.PlainText
                     text: "󰄲"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: window.s(30)
@@ -188,6 +191,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("title", "Tasks")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(18)
@@ -195,6 +199,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: window.t("subtitle", "The ones for today and tomorrow show up in the bar, and I remind you a day before.")
@@ -243,6 +248,7 @@ Item {
                             Keys.onEscapePressed: event => { event.accepted = false; }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
                             visible: nueva.text === ""
@@ -321,6 +327,7 @@ Item {
                                 border.width: window.s(2)
                                 border.color: zonaHecha.containsMouse ? ThemeBackend.green : window.colorDe(fila.modelData)
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     visible: zonaHecha.containsMouse
                                     text: "󰄬"
@@ -367,6 +374,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 visible: text !== ""
                                 text: Tareas.cuando(fila.modelData)
                                 font.family: ThemeBackend.fontFamily
@@ -385,6 +393,7 @@ Item {
                     visible: Tareas.cargado && Tareas.tareas.length === 0
                     spacing: window.s(6)
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: "󰄲"
                         font.family: ThemeBackend.iconFont
@@ -392,6 +401,7 @@ Item {
                         color: Qt.alpha(ThemeBackend.mauve, 0.6)
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
@@ -408,6 +418,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: window.s(10)
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: Tareas.error !== "" ? Tareas.error

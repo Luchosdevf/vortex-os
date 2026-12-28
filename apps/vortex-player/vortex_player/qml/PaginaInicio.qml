@@ -83,7 +83,7 @@ Flickable {
         radius: 17
         color: elegido ? Tema.texto : zonaChip.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.09)
         Behavior on color { ColorAnimation { duration: 140 } }
-        Text { id: t; anchors.centerIn: parent; text: chip.texto; color: chip.elegido ? Tema.fondo : Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
+        Text { textFormat: Text.PlainText; id: t; anchors.centerIn: parent; text: chip.texto; color: chip.elegido ? Tema.fondo : Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
         MouseArea { id: zonaChip; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.pulsado() }
     }
 
@@ -99,8 +99,8 @@ Flickable {
             spacing: 6
             Row {
                 spacing: 12
-                Text { text: estante.titulo; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
-                Text { visible: estante.subtitulo !== ""; anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: estante.subtitulo; color: Tema.tenue; font.pixelSize: 12 }
+                Text { textFormat: Text.PlainText; text: estante.titulo; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
+                Text { textFormat: Text.PlainText; visible: estante.subtitulo !== ""; anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: estante.subtitulo; color: Tema.tenue; font.pixelSize: 12 }
             }
             Flickable {
                 width: parent.width; height: 246
@@ -124,7 +124,7 @@ Flickable {
         Bloque {
             orden: 0
             spacing: 16
-            Text { text: raiz.saludo; color: Tema.texto; font.pixelSize: 36; font.weight: Font.ExtraBold; font.letterSpacing: -0.6 }
+            Text { textFormat: Text.PlainText; text: raiz.saludo; color: Tema.texto; font.pixelSize: 36; font.weight: Font.ExtraBold; font.letterSpacing: -0.6 }
             RowLayout {
                 spacing: 8
                 Repeater {
@@ -162,8 +162,8 @@ Flickable {
                     Icono { Layout.preferredWidth: 38; Layout.preferredHeight: 38; nombre: "chispa"; color: Tema.texto }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 3
-                        Text { text: "Tu " + vp.inicio.wrapped.anio + " ya está"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.ExtraBold; font.letterSpacing: -0.4 }
-                        Text { text: "Mira qué fue lo que más escuchaste este año."; color: Tema.suave; font.pixelSize: 14 }
+                        Text { textFormat: Text.PlainText; text: "Tu " + vp.inicio.wrapped.anio + " ya está"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.ExtraBold; font.letterSpacing: -0.4 }
+                        Text { textFormat: Text.PlainText; text: "Mira qué fue lo que más escuchaste este año."; color: Tema.suave; font.pixelSize: 14 }
                     }
                     Boton { text: "Verlo"; icono: "play"; grande: true; onClicked: Nav.wrapped() }
                 }
@@ -182,8 +182,8 @@ Flickable {
                 ColumnLayout {
                     anchors.centerIn: parent
                     spacing: 10
-                    Text { Layout.alignment: Qt.AlignHCenter; text: "Aquí empieza tu música"; color: Tema.texto; font.pixelSize: 22; font.weight: Font.Bold }
-                    Text { Layout.alignment: Qt.AlignHCenter; text: "Agrega tus archivos o busca canciones para bajarlas."; color: Tema.suave; font.pixelSize: 14 }
+                    Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; text: "Aquí empieza tu música"; color: Tema.texto; font.pixelSize: 22; font.weight: Font.Bold }
+                    Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; text: "Agrega tus archivos o busca canciones para bajarlas."; color: Tema.suave; font.pixelSize: 14 }
                     Boton { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 6; text: "Buscar música"; icono: "buscar"; grande: true; onClicked: raiz.irA("agregar") }
                 }
             }
@@ -205,8 +205,8 @@ Flickable {
                     Icono { Layout.preferredWidth: 26; Layout.preferredHeight: 26; nombre: "resumen"; color: Tema.texto }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2
-                        Text { text: "Tu resumen de la semana pasada ya está"; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold }
-                        Text { text: "Mira cuánto escuchaste y qué fue lo que más."; color: Tema.suave; font.pixelSize: 12 }
+                        Text { textFormat: Text.PlainText; text: "Tu resumen de la semana pasada ya está"; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Text { textFormat: Text.PlainText; text: "Mira cuánto escuchaste y qué fue lo que más."; color: Tema.suave; font.pixelSize: 12 }
                     }
                     Boton { text: "Verlo"; tipo: "secundario"; onClicked: { vp.resumenVisto(); raiz.irA("ajustes") } }
                 }
@@ -244,7 +244,7 @@ Flickable {
                             spacing: 14
                             Mosaico { visible: !tile.modelData.url; Layout.preferredWidth: tile.modelData.url ? 0 : 60; Layout.preferredHeight: 60; radio: 0; rutas: tile.modelData.rutas || []; meGusta: !!tile.modelData.meGusta }
                             Portada { visible: !!tile.modelData.url; Layout.preferredWidth: tile.modelData.url ? 60 : 0; Layout.preferredHeight: 60; radio: 0; url: tile.modelData.url || "" }
-                            Text { Layout.fillWidth: true; text: tile.modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: tile.modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
                         }
                         BotonIcono {
                             anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
@@ -377,7 +377,7 @@ Flickable {
         Bloque {
             orden: 2
             visible: raiz.filtro === "artistas" && vp.novedades.length === 0 && raiz.artistasInicio.length === 0
-            Text { Layout.fillWidth: true; text: "Cuando escuches más música, aquí salen tus artistas y lo nuevo de ellos."; color: Tema.suave; font.pixelSize: 14; wrapMode: Text.WordWrap }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Cuando escuches más música, aquí salen tus artistas y lo nuevo de ellos."; color: Tema.suave; font.pixelSize: 14; wrapMode: Text.WordWrap }
         }
     }
 }

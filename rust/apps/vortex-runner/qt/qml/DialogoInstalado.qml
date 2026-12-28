@@ -26,8 +26,9 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 10
-        Text { text: "¡Se instaló!"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.Bold }
+        Text { textFormat: Text.PlainText; text: "¡Se instaló!"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.Bold }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: "¿Cuál es el programa? Lo agrego a tu biblioteca."
             color: Tema.suave
@@ -53,8 +54,8 @@ Popup {
                     anchors.rightMargin: 14
                     spacing: 0
                     Item { Layout.fillHeight: true }
-                    Text { Layout.fillWidth: true; text: op.modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; text: op.modelData.exe; color: Tema.tenue; font.pixelSize: 11; elide: Text.ElideMiddle }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: op.modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: op.modelData.exe; color: Tema.tenue; font.pixelSize: 11; elide: Text.ElideMiddle }
                     Item { Layout.fillHeight: true }
                 }
             }

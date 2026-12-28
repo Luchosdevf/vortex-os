@@ -12,9 +12,13 @@ fn accion() -> String {
 
 pub fn poner_accion(cfg: &Config) {
     let uca = cfg.config.join("Thunar").join("uca.xml");
-    let xml = std::fs::read_to_string(&uca).unwrap_or_else(|_| {
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<actions>\n</actions>\n".to_string()
-    });
+    // Si no se puede leer no se toca: reemplazarlo borraría tus acciones.
+    let Ok(mut xml) = vortex_core::config::leer_para_editar(&uca) else {
+        return;
+    };
+    if xml.is_empty() {
+        xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<actions>\n</actions>\n".to_string();
+    }
     if xml.contains(&format!("<unique-id>{ID_ACCION}</unique-id>")) {
         return; // ya está
     }
@@ -24,5 +28,5 @@ pub fn poner_accion(cfg: &Config) {
     if let Some(p) = uca.parent() {
         let _ = std::fs::create_dir_all(p);
     }
-    let _ = std::fs::write(&uca, format!("{}{}{}", &xml[..i], accion(), &xml[i..]));
+    let _ = vortex_core::config::escribir_seguro(&uca, format!("{}{}{}", &xml[..i], accion(), &xml[i..]));
 }

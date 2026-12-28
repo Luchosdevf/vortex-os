@@ -20,7 +20,7 @@ Pagina {
         titulo: "Actualizaciones"
         tamTitulo: 28
         subtitulo: tienda.revisandoActualizaciones && raiz.cuantas === 0 ? "Buscando actualizaciones…"
-                   : raiz.cuantas === 0 ? "Todo está al día"
+                   : raiz.cuantas === 0 ? (tienda.actualizacionesFallo ? "No se pudo revisar" : "Todo está al día")
                    : raiz.cuantas + (raiz.cuantas === 1 ? " app tiene una versión nueva" : " apps tienen una versión nueva")
         derecha: [
             Boton {
@@ -55,9 +55,10 @@ Pagina {
         EstadoPantalla {
             Layout.fillWidth: true
             visible: raiz.cuantas === 0 && !tienda.revisandoActualizaciones
-            icono: "visto"
-            titulo: "Todo está al día"
-            texto: "No hay actualizaciones pendientes. Revisamos de vez en cuando por ti."
+            icono: tienda.actualizacionesFallo ? "alerta" : "visto"
+            titulo: tienda.actualizacionesFallo ? "No pudimos revisar" : "Todo está al día"
+            texto: tienda.actualizacionesFallo ? "Revisa tu red y dale a «Revisar ahora»."
+                                               : "No hay actualizaciones pendientes. Revisamos de vez en cuando por ti."
         }
     }
 }

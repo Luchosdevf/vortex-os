@@ -149,12 +149,13 @@ fn planos(lista: &QList<QVariant>) -> Vec<Formato> {
 
 fn abrir(ruta: &Path) {
     // Como QDesktopServices.openUrl: la app que la persona tenga para ese tipo de archivo.
-    let _ = std::process::Command::new("xdg-open")
-        .arg(ruta)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
+    let _ = vortex_core::procesos::soltar(
+        std::process::Command::new("xdg-open")
+            .arg(ruta)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null()),
+    );
 }
 
 impl qobject::Puente {

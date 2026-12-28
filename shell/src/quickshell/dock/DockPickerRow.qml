@@ -93,6 +93,7 @@ Rectangle {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: String(pIcon.source) === "" || pIcon.failedLoad || pIcon.status === Image.Error
                 text: pickerDelegate.resolvedItem.name ? pickerDelegate.resolvedItem.name.charAt(0).toUpperCase() : "?"
@@ -109,6 +110,7 @@ Rectangle {
             spacing: dockWindow.s(1)
 
             Text {
+                textFormat: Text.PlainText
                 text: pickerDelegate.resolvedItem.name || pickerDelegate.resolvedItem.id || ""
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockWindow.s(11)
@@ -120,6 +122,7 @@ Rectangle {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: pickerDelegate.resolvedItem.comment || pickerDelegate.resolvedItem.id || ""
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockWindow.s(9)

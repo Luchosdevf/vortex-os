@@ -117,7 +117,10 @@ fn responder(v: &Rc<Ventana>, r: Respuesta) {
     let c = cofre.borrow();
     match r {
         Respuesta::Guardar => {
-            let _ = c.guardar(&p.origen, &p.usuario, &p.contrasena, vortex_web::ahora());
+            let r = c.guardar(&p.origen, &p.usuario, &p.contrasena, vortex_web::ahora());
+            if let Some(app) = v.app() {
+                app.revisar_guardado("la contraseña", r);
+            }
         }
         Respuesta::Nunca => {
             let _ = c.nunca(&p.origen);

@@ -54,6 +54,7 @@ FocusPanel {
                     spacing: root.s(6)
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: root.phaseLabel() + " (" + FocusTimer.pomoSessionsCount + "/" + FocusTimer.pomoTargetSessions + ")"
                         font.family: ThemeBackend.fontFamily; font.bold: true; font.pixelSize: root.s(14)
@@ -61,6 +62,7 @@ FocusPanel {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: FocusTimer.formatTime(FocusTimer.pomoRemainingMs, false)
                         font.family: ThemeBackend.titleFont; font.weight: ThemeBackend.pesoTitulo(Font.Black); font.pixelSize: root.s(68)
@@ -98,7 +100,7 @@ FocusPanel {
                         ]
                         RowLayout {
                             width: root.s(230)
-                            Text { text: modelData.label; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(12); Layout.fillWidth: true }
+                            Text { textFormat: Text.PlainText; text: modelData.label; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(12); Layout.fillWidth: true }
                             IconButton {
                                 size: root.s(24)
                                 cornerRadius: ThemeBackend.borderRadius
@@ -109,7 +111,7 @@ FocusPanel {
                                 textColor: ThemeBackend.text
                                 onClicked: FocusTimer.adjustPomoSetting(modelData.target, -modelData.step, modelData.min, modelData.max)
                             }
-                            Text { text: FocusTimer[modelData.target]; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.bold: true; font.pixelSize: root.s(14); Layout.minimumWidth: root.s(24); horizontalAlignment: Text.AlignHCenter }
+                            Text { textFormat: Text.PlainText; text: FocusTimer[modelData.target]; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.bold: true; font.pixelSize: root.s(14); Layout.minimumWidth: root.s(24); horizontalAlignment: Text.AlignHCenter }
                             IconButton {
                                 size: root.s(24)
                                 cornerRadius: ThemeBackend.borderRadius

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "../"
+import "../Rueda.js" as Rueda
 import "../../"
 
 Item {
@@ -174,6 +175,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: valText
             anchors.centerIn: parent
             text: segRoot.value.toString().padStart(2, '0')
@@ -246,6 +248,7 @@ Item {
 
             onWheel: wheel => {
                 if (!root.enabled) return;
+                if (Rueda.esDeLaPagina(root)) { wheel.accepted = false; return; }
                 wheelAccumulator += wheel.angleDelta.y;
                 const threshold = 120;
                 while (wheelAccumulator >= threshold) {
@@ -337,6 +340,7 @@ Item {
             }
 
             Text { 
+                textFormat: Text.PlainText
                 text: ":"
                 font.family: "JetBrains Mono"
                 font.weight: Font.Bold
@@ -355,6 +359,7 @@ Item {
             }
 
             Text { 
+                textFormat: Text.PlainText
                 text: ":"
                 font.family: "JetBrains Mono"
                 font.weight: Font.Bold

@@ -128,6 +128,7 @@ Item {
             visible: opacity > 0.01
 
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: window.activeMode === "wifi" ? I18n.t("network.tabs.wifi") : (window.activeMode === "eth" ? I18n.t("network.tabs.ethernet") : I18n.t("network.tabs.bluetooth"))
                 font.family: ThemeBackend.fontFamily
@@ -136,6 +137,7 @@ Item {
                 color: ThemeBackend.text
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: window.currentPowerPending ? I18n.t("network.status.powering_off", "Powering off...") : I18n.t("syspanel.tiles.off", "Off")
                 font.family: ThemeBackend.fontFamily
@@ -182,6 +184,7 @@ Item {
             }
     
             Text {
+                textFormat: Text.PlainText
                 id: pwrIcon
                 anchors.centerIn: parent
                 font.family: ThemeBackend.fontFamily
@@ -234,7 +237,7 @@ Item {
                         if (window.expectedWifiPower === "on") Sounds.playSfx("network/power_on.wav"); else Sounds.playSfx("network/power_off.wav");
                         window.wifiPendingResetTimer.restart();
                         window.wifiPower = window.expectedWifiPower;
-                        Networking.wifiEnabled = (window.expectedWifiPower === "on");
+                        RedAvisos.encenderWifi(window.expectedWifiPower === "on");
                         if (window.expectedWifiPower === "on") window.startWifiScan(); else window.stopWifiScan();
                     } else {
                         if (window.btPowerPending) return;
@@ -244,7 +247,7 @@ Item {
                         if (window.expectedBtPower === "on") Sounds.playSfx("network/power_on.wav"); else Sounds.playSfx("network/power_off.wav");
                         window.btPendingResetTimer.restart();
                         window.btPower = window.expectedBtPower;
-                        if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = (window.expectedBtPower === "on");
+                        RedAvisos.encenderBt(window.expectedBtPower === "on");
                     }
                 }
             }

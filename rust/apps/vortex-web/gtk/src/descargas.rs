@@ -99,7 +99,11 @@ pub fn empezar(app: &Rc<App>, d: &webkit6::Download) {
     });
     let w = Rc::downgrade(app);
     let dd = Rc::downgrade(&desc);
+    // Cerrar la última ventana no corta lo que se está bajando: la app sigue hasta que termine (también
+    // «finished» llega después de un fallo o de cancelar).
+    let guardia = RefCell::new(Some(app.gtk.hold()));
     d.connect_finished(move |_| {
+        guardia.take();
         let (Some(app), Some(d)) = (w.upgrade(), dd.upgrade()) else {
             return;
         };

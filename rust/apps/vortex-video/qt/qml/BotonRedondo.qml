@@ -4,6 +4,8 @@ import QtQuick.Controls.Basic
 
 AbstractButton {
     id: raiz
+    Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+    Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
     property string icono: ""
     property string ayuda: ""
     property string etiqueta: ""
@@ -31,6 +33,7 @@ AbstractButton {
             color: raiz.elegido ? Tema.sobreAcento : "#ffffff"
         }
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             visible: raiz.etiqueta !== ""
             text: raiz.etiqueta

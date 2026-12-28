@@ -129,6 +129,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: ventana.s(2)
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: ventana.saludo
                     elide: Text.ElideRight
@@ -140,12 +141,14 @@ PanelWindow {
                 RowLayout {
                     spacing: ventana.s(8)
                     Text {
+                        textFormat: Text.PlainText
                         text: ventana.fecha
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: ventana.s(13)
                         color: ThemeBackend.subtext0
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: ventana.hayClima
                         text: "·  " + Weather.currentIcon + "  " + Weather.currentTempFormatted
                         font.family: ThemeBackend.iconFont + ", " + ThemeBackend.fontFamily
@@ -167,12 +170,14 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: ventana.s(10)
                         Text {
+                            textFormat: Text.PlainText
                             text: "󰄱"
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: ventana.s(15)
                             color: ThemeBackend.subtext0
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: modelData.texto
                             elide: Text.ElideRight
@@ -181,6 +186,7 @@ PanelWindow {
                             color: ThemeBackend.text
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: Tareas.cuando(modelData)
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: ventana.s(12)
@@ -210,6 +216,7 @@ PanelWindow {
                         radius: width / 2
                         color: ThemeBackend.text
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: "󰐊"
                             font.family: ThemeBackend.iconFont
@@ -221,12 +228,14 @@ PanelWindow {
                         Layout.fillWidth: true
                         spacing: 0
                         Text {
+                            textFormat: Text.PlainText
                             text: ventana.t("music", "Continue with your music?")
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: ventana.s(12)
                             color: ThemeBackend.subtext0
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: ventana.cancion
                             elide: Text.ElideRight

@@ -11,6 +11,7 @@
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtCore/QStringList>
 #include <QtCore/QTimer>
 #include <QtCore/QUrl>
 #include <QtGui/QClipboard>
@@ -18,7 +19,9 @@
 #include <QtGui/QGuiApplication>
 #include <QtGui/QIcon>
 #include <QtQml/QQmlApplicationEngine>
+#include <QtQml/QJSValue>
 #include <QtQml/QQmlContext>
+#include <QtQml/QQmlExpression>
 #include <QtQuick/QQuickWindow>
 #include <QtQuickControls2/QQuickStyle>
 #include <cstdio>
@@ -38,7 +41,14 @@ QVariant json_a_variante(rust::Str texto)
 
 rust::String variante_a_json(const QVariant &valor)
 {
-    const QByteArray j = QJsonDocument(QJsonArray{QJsonValue::fromVariant(valor)}).toJson(QJsonDocument::Compact);
+    // Desde QML un objeto o una lista pueden llegar como QJSValue, y lo que dan el selector de archivos y
+    // arrastrar es una list<url>: QJsonValue no sabe leer ninguna de las dos (salía null).
+    QVariant v = valor;
+    if (v.metaType() == QMetaType::fromType<QJSValue>())
+        v = v.value<QJSValue>().toVariant();
+    if (v.metaType() == QMetaType::fromType<QList<QUrl>>())
+        v = QUrl::toStringList(v.value<QList<QUrl>>());
+    const QByteArray j = QJsonDocument(QJsonArray{QJsonValue::fromVariant(v)}).toJson(QJsonDocument::Compact);
     // «[valor]» → «valor»
     const QByteArray sin = j.mid(1, j.size() - 2);
     return rust::String(sin.constData(), static_cast<std::size_t>(sin.size()));
@@ -90,6 +100,17 @@ QVariantList acciones(QObject *instalador)
     return instalador->property("archivo").toMap().value(QStringLiteral("acciones")).toList();
 }
 
+// Lo que manda la interfaz de verdad: desde QML un objeto o una lista llegan como QJSValue, no como el
+// QVariantMap que se arma a mano en C++.
+QVariant desde_qml(QObject *ventana, const QString &codigo)
+{
+    QQmlExpression e(qmlContext(ventana), ventana, codigo);
+    const QVariant r = e.evaluate();
+    if (e.hasError())
+        std::printf("QML: %s\n", qPrintable(e.error().toString()));
+    return r;
+}
+
 void imprimir_datos(const QJsonObject &datos)
 {
     std::printf("DATOS%s\n", QJsonDocument(datos).toJson(QJsonDocument::Compact).constData());
@@ -122,8 +143,22 @@ void recorrer(QGuiApplication &app, QObject *ventana, QObject *instalador, const
                                       Q_ARG(QVariant, QVariant(QVariantMap{})));
             esperar_estado(instalador, {QStringLiteral("hecho"), QStringLiteral("error")}, 20);
         }
-        datos[QStringLiteral("estado_final")] = estado_de(instalador);
         datos[QStringLiteral("instalados")] = instalador->property("instalados").toList().size();
+        const QString otra = qEnvironmentVariable("VORTEX_APP_INSTALLER_PRUEBA_CARPETA");
+        datos[QStringLiteral("estado_final")] = estado_de(instalador);
+        if (!archivos.isEmpty() && !otra.isEmpty()) {
+            // Soltar un archivo y «A otra carpeta…», como los manda la interfaz.
+            QMetaObject::invokeMethod(instalador, "cerrarArchivo");
+            desde_qml(ventana, QStringLiteral("(function () { var p = Qt.createQmlObject("
+                                              "'import QtQml; QtObject { property list<url> u }', contentItem);"
+                                              " p.u = ['%1']; instalador.abrirVarios(p.u); })()")
+                                   .arg(QUrl::fromLocalFile(archivos.first()).toString()));
+            esperar_estado(instalador, {QStringLiteral("listo")}, 10);
+            datos[QStringLiteral("soltado")] = estado_de(instalador);
+            desde_qml(ventana, QStringLiteral("instalador.ejecutar(\"descomprimir\", {carpeta: \"%1\"})")
+                                   .arg(QUrl::fromLocalFile(otra).toString()));
+            esperar_estado(instalador, {QStringLiteral("hecho"), QStringLiteral("error")}, 20);
+        }
         ventana->setProperty("pestana", QStringLiteral("instalado"));
         esperar(200);
         datos[QStringLiteral("errores")] = QJsonArray::fromStringList(errores);

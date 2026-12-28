@@ -81,6 +81,7 @@ fn correr(m: &Muestras, idioma: &str) -> serde_json::Value {
         .env("QT_FORCE_STDERR_LOGGING", "1")
         .env("VORTEX_APP_INSTALLER_PRUEBA", "1")
         .env("VORTEX_APP_INSTALLER_PRUEBA_ARCHIVOS", lista.join("\n"))
+        .env("VORTEX_APP_INSTALLER_PRUEBA_CARPETA", t.join("Otra carpeta"))
         .env("VORTEX_APP_INSTALLER_IDIOMA", idioma)
         .env("VORTEX_APP_INSTALLER_COLORES", t.join("no-hay.json"))
         .env("XDG_RUNTIME_DIR", t)
@@ -112,6 +113,7 @@ fn comprobar(idioma: &str) {
     let m = muestras();
     // HOME vacío y propio: la casa de la prueba
     fs::create_dir_all(m.tmp.path().join("casa")).unwrap();
+    fs::create_dir_all(m.tmp.path().join("Otra carpeta")).unwrap();
     let d = correr(&m, idioma);
     let abiertos = d["abiertos"].as_array().unwrap();
     assert_eq!(abiertos.len(), 4);
@@ -123,6 +125,9 @@ fn comprobar(idioma: &str) {
     assert_eq!(d["instalados"], 1);
     // lo descomprimido quedó junto al archivo y no en otro lado
     assert!(m.tmp.path().join("Descargas/a/b.txt").exists());
+    // Desde QML: el archivo soltado se abre y se descomprime en la carpeta elegida.
+    assert_eq!(d["soltado"], "listo", "{d}");
+    assert!(m.tmp.path().join("Otra carpeta/a/b.txt").exists(), "{d}");
 }
 
 #[test]

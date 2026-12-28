@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "../"
 import "../reusables"
+import "../reusables/Abrir.js" as Abrir
 
 // Vortex 1.8: biblioteca de juegos (Super+Shift+G, o «Tus juegos» en el lanzador). Junta en un solo
 // lugar los juegos de Steam y Heroic (juegos.sh, con sus portadas; lo último que jugaste primero) y
@@ -65,9 +66,9 @@ Item {
     function abrir(j) {
         if (!j) return;
         if (j.origen === "app") {
-            if (j.entrada) j.entrada.execute();
+            if (j.entrada) Abrir.entrada(Quickshell, j.entrada);
         } else {
-            Quickshell.execDetached(["xdg-open", j.lanzar]);
+            Abrir.orden(Quickshell, ["xdg-open", j.lanzar]);
         }
         Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.event(\"serpantinum:close\")"]);
     }
@@ -294,6 +295,7 @@ Item {
                 spacing: window.s(14)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: "󰊴"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: window.s(32)
@@ -303,6 +305,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("title", "Your games")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(22)
@@ -310,6 +313,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: window.cargado
                             ? (window.todos.length === 1 ? window.t("count_one", "1 game") : window.t("count", "{n} games").replace("{n}", window.todos.length))
                               + (window.minutosSemana > 0
@@ -331,6 +335,7 @@ Item {
                     color: window.verHoras ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface0, zonaHoras.containsMouse ? 1.0 : 0.7)
 
                     Text {
+                        textFormat: Text.PlainText
                         id: textoHoras
                         anchors.centerIn: parent
                         text: "󰔛  " + window.t("history", "Hours played")
@@ -357,6 +362,7 @@ Item {
                     border.color: ThemeBackend.mauve
 
                     Text {
+                        textFormat: Text.PlainText
                         id: lupa
                         anchors.left: parent.left
                         anchors.leftMargin: window.s(14)
@@ -387,6 +393,7 @@ Item {
                         Keys.onEnterPressed: abrirPrimero()
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
                             visible: busqueda.text === ""
                             text: window.t("search", "Search your games…")
@@ -399,6 +406,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: window.cargado && (window.enHoras ? window.filasVisibles.length === 0 : window.visibles.length === 0)
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -437,6 +445,7 @@ Item {
                         spacing: window.s(14)
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: fila.modelData.nombre
@@ -446,6 +455,7 @@ Item {
                             color: ThemeBackend.text
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: fila.modelData.semana > 0
                             text: window.t("this_week", "{t} this week").replace("{t}", window.duracion(fila.modelData.semana))
                             font.family: ThemeBackend.fontFamily
@@ -453,6 +463,7 @@ Item {
                             color: ThemeBackend.subtext0
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.preferredWidth: window.s(190)
                             horizontalAlignment: Text.AlignRight
                             elide: Text.ElideRight
@@ -462,6 +473,7 @@ Item {
                             color: ThemeBackend.subtext0
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.preferredWidth: window.s(100)
                             horizontalAlignment: Text.AlignRight
                             text: window.duracion(fila.modelData.total)
@@ -551,6 +563,7 @@ Item {
                                     asynchronous: true
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     horizontalAlignment: Text.AlignHCenter
                                     wrapMode: Text.WordWrap
@@ -575,6 +588,7 @@ Item {
                                 radius: height / 2
                                 color: Qt.alpha(ThemeBackend.crust, 0.75)
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: chip
                                     anchors.centerIn: parent
                                     text: celda.j.origen === "steam" ? "Steam" : "Heroic"
@@ -599,6 +613,7 @@ Item {
                                     radius: width / 2
                                     color: ThemeBackend.mauve
                                     Text {
+                                        textFormat: Text.PlainText
                                         anchors.centerIn: parent
                                         anchors.horizontalCenterOffset: window.s(2)
                                         text: "󰐊"
@@ -620,6 +635,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.top: tarjeta.bottom
                         anchors.topMargin: window.s(8)
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -634,6 +650,7 @@ Item {
 
                     // 4.5: cuánto lo has jugado.
                     Text {
+                        textFormat: Text.PlainText
                         id: tiempoJugado
                         anchors.top: tarjeta.bottom
                         anchors.topMargin: window.s(26)
@@ -648,6 +665,7 @@ Item {
                         color: ThemeBackend.tenue
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.top: tarjeta.bottom
                         anchors.topMargin: window.s(40)
                         anchors.horizontalCenter: parent.horizontalCenter

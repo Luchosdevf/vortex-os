@@ -5,6 +5,7 @@
 use crate::catalogo::{App, AppDetalle, Catalogo, Categoria};
 use crate::errores::Resultado;
 use crate::flatpak::{Flatpak, Progreso};
+use std::collections::HashSet;
 
 pub trait Motor: Send + Sync {
     /// Apps que trae cada página de una categoría (`None`: se supone que hay más si la página trajo algo).
@@ -18,9 +19,16 @@ pub trait Motor: Send + Sync {
 
     fn instaladas(&self) -> Resultado<Vec<String>>;
     fn es_del_sistema(&self, app_id: &str) -> Resultado<bool>;
+    /// De `ids`, las del sistema. Lo que no se pueda saber se deja quitar (y flatpak dirá si no).
+    fn del_sistema(&self, ids: &[String]) -> HashSet<String> {
+        ids.iter()
+            .filter(|i| self.es_del_sistema(i).unwrap_or(false))
+            .cloned()
+            .collect()
+    }
     fn actualizaciones(&self) -> Resultado<Vec<String>>;
     fn preparar(&self) -> Resultado<()>;
-    fn instalar(&self, app_id: &str, progreso: Progreso) -> Resultado<()>;
+    fn instalar(&self, app_id: &str, progreso: Progreso) -> Resultado<bool>;
     fn quitar(&self, app_id: &str, progreso: Progreso) -> Resultado<()>;
     fn actualizar(&self, app_ids: &[String], progreso: Progreso) -> Resultado<()>;
     fn abrir(&self, app_id: &str) -> Resultado<()>;
@@ -80,6 +88,12 @@ impl Motor for MotorReal {
         self.flatpak.es_del_sistema(app_id)
     }
 
+    fn del_sistema(&self, ids: &[String]) -> HashSet<String> {
+        let mut sistema = self.flatpak.del_sistema().unwrap_or_default();
+        sistema.retain(|i| ids.contains(i));
+        sistema
+    }
+
     fn actualizaciones(&self) -> Resultado<Vec<String>> {
         self.flatpak.actualizaciones()
     }
@@ -88,7 +102,7 @@ impl Motor for MotorReal {
         self.flatpak.preparar().map(|_| ())
     }
 
-    fn instalar(&self, app_id: &str, progreso: Progreso) -> Resultado<()> {
+    fn instalar(&self, app_id: &str, progreso: Progreso) -> Resultado<bool> {
         self.flatpak.instalar(app_id, Some(progreso))
     }
 

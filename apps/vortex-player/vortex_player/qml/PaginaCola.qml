@@ -37,6 +37,7 @@ Rectangle {
             anchors.rightMargin: 12
             spacing: 14
             Text {
+                textFormat: Text.PlainText
                 Layout.preferredWidth: 26
                 horizontalAlignment: Text.AlignRight
                 text: fila.actual ? "♪" : fila.numero
@@ -52,9 +53,9 @@ Rectangle {
                     Layout.fillWidth: true
                     spacing: 6
                     Icono { visible: !!fila.cancion.recomendada; Layout.preferredWidth: 14; Layout.preferredHeight: 14; nombre: "chispa"; color: Tema.azul }
-                    Text { Layout.fillWidth: true; text: fila.cancion.titulo || ""; color: fila.actual ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.Medium; elide: Text.ElideRight }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: fila.cancion.titulo || ""; color: fila.actual ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.Medium; elide: Text.ElideRight }
                 }
-                Text { Layout.fillWidth: true; text: (fila.cancion.artista || "Artista desconocido") + (fila.cancion.recomendada ? " · sugerida para ti" : ""); color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: (fila.cancion.artista || "Artista desconocido") + (fila.cancion.recomendada ? " · sugerida para ti" : ""); color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
             }
             BotonIcono {   // ✨ la sugerida: «+» la baja y la agrega a la playlist (o a la biblioteca)
                 objectName: "agregarSugerida"
@@ -63,7 +64,7 @@ Rectangle {
                 ayuda: "Bajarla y agregarla a " + (rep.origen ? "«" + rep.origen + "»" : "tu biblioteca")
                 onClicked: vp.bajarRecomendada(fila.cancion.ruta)
             }
-            Text { text: raiz.tiempo(fila.cancion.duracion); color: Tema.tenue; font.pixelSize: 13; font.features: { "tnum": 1 } }
+            Text { textFormat: Text.PlainText; text: raiz.tiempo(fila.cancion.duracion); color: Tema.tenue; font.pixelSize: 13; font.features: { "tnum": 1 } }
             BotonIcono {
                 visible: !fila.actual
                 opacity: zona.containsMouse || hovered ? 1 : 0
@@ -104,9 +105,9 @@ Rectangle {
             // Solo cambia de alto al vaciarse o llenarse la cola; sin esto el título se queda fuera de la vista
             onHeightChanged: Qt.callLater(listaCola.positionViewAtBeginning)
 
-            Text { text: "A continuación"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold; Layout.topMargin: 28; Layout.bottomMargin: 14 }
+            Text { textFormat: Text.PlainText; text: "A continuación"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold; Layout.topMargin: 28; Layout.bottomMargin: 14 }
 
-            Text { visible: !!rep.cancion.ruta; text: "Sonando ahora"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.bottomMargin: 4 }
+            Text { textFormat: Text.PlainText; visible: !!rep.cancion.ruta; text: "Sonando ahora"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.bottomMargin: 4 }
             Fila { visible: !!rep.cancion.ruta; cancion: rep.cancion; actual: true }
 
             RowLayout {
@@ -114,9 +115,9 @@ Rectangle {
                 Layout.topMargin: 24
                 Layout.bottomMargin: 4
                 visible: rep.colaRestantes > 0
-                Text { text: "Lo que sigue"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold }
-                Text { Layout.fillWidth: true; text: rep.origen ? "· de " + rep.origen : ""; color: Tema.tenue; font.pixelSize: 13; elide: Text.ElideRight }
-                Text { text: rep.colaRestantes + (rep.colaRestantes === 1 ? " canción" : " canciones"); color: Tema.tenue; font.pixelSize: 13 }
+                Text { textFormat: Text.PlainText; text: "Lo que sigue"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: rep.origen ? "· de " + rep.origen : ""; color: Tema.tenue; font.pixelSize: 13; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; text: rep.colaRestantes + (rep.colaRestantes === 1 ? " canción" : " canciones"); color: Tema.tenue; font.pixelSize: 13 }
             }
         }
 
@@ -132,8 +133,8 @@ Rectangle {
                 Layout.bottomMargin: 4
                 spacing: 8
                 Icono { Layout.preferredWidth: 16; Layout.preferredHeight: 16; nombre: "radio"; color: Tema.azul }
-                Text { text: "Radio"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold }
-                Text { Layout.fillWidth: true; text: "· parecidas a lo que escuchabas, suenan sin bajarlas"; color: Tema.tenue; font.pixelSize: 13; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; text: "Radio"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "· parecidas a lo que escuchabas, suenan sin bajarlas"; color: Tema.tenue; font.pixelSize: 13; elide: Text.ElideRight }
             }
             Fila {
                 cancion: modelData
@@ -153,8 +154,9 @@ Rectangle {
                 visible: rep.colaRestantes === 0
                 spacing: 10
                 Icono { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 46; Layout.preferredHeight: 46; nombre: "cola"; color: Tema.tenue; trazo: 1.5 }
-                Text { Layout.alignment: Qt.AlignHCenter; text: "No viene nada después"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; text: "No viene nada después"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.DemiBold }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: vp.ajustes.radio === false ? "Clic derecho en una canción → «Tocar después» o «Agregar a la cola»."
                         : "Al acabarse, la radio sigue con canciones parecidas."

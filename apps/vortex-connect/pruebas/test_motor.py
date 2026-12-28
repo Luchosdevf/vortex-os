@@ -143,6 +143,16 @@ class TestFlujo(ConConfig):
         self.assertEqual(e.estado, motor.SIN_RED)
         self.assertTrue(any("no da internet" in d for d in self.dichos))
 
+    def test_si_no_se_puede_entrar_la_proteccion_vuelve(self):
+        for habia, volver in (("cifrado", "cifrado"), ("dns", "dns")):
+            w = WarpFalso(prendido=habia)
+            c = self.connect(RedesFalsas(fallan=["Lejos"]), w)
+            with self.assertRaises(motor.ErrorRed):
+                c.conectar("Lejos")
+            self.assertEqual(w.modo(), habia)
+            self.assertEqual(w.llamadas, ["apagar", volver])
+            self.assertEqual(w.blindajes, 1)
+
     def test_red_que_bloquea_cae_a_dns(self):
         w = WarpFalso(cifra=False)
         e = self.connect(RedesFalsas(), w).conectar("Hotel")

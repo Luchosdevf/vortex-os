@@ -86,13 +86,15 @@ fn recibir(cfg: &Config, args: &[String]) -> i32 {
         eprintln!("Uso: vortex-shared recibir CODIGO");
         return 2;
     }
-    match motor::recibir(cfg, &args[0], None, &|| false, 0) {
+    cortar::instalar();
+    match motor::recibir(cfg, &args[0], None, &cortar::cortado, 0) {
         Ok(rutas) => {
             for r in rutas {
                 println!("{}", r.display());
             }
             0
         }
+        Err(_) if cortar::cortado() => 130,
         Err(e) => {
             eprintln!("{e}");
             1

@@ -392,7 +392,13 @@ fn cmd_agregar(args: &[String]) -> i32 {
         return 1;
     }
     let archivo = archivo_carpetas();
-    let mut lista = fs::read_to_string(&archivo).unwrap_or_default();
+    let mut lista = match vortex_core::config::leer_para_editar(&archivo) {
+        Ok(l) => l,
+        Err(e) => {
+            aviso(&format!("no pude leer {}: {e}", archivo.display()));
+            return 1;
+        }
+    };
     if !lista.lines().any(|l| l == dir) {
         if !lista.is_empty() && !lista.ends_with('\n') {
             lista.push('\n');
@@ -779,13 +785,27 @@ fn cmd_mover(args: &[String]) -> i32 {
     }
     let destino = format!("{carpeta}/{}", o.subcarpeta());
     let _ = fs::create_dir_all(&destino);
+    let ya_hay = || aviso(&format!("ya hay uno con ese nombre en {destino}"));
+    let final_ = Path::new(&destino).join(nombre_de(ruta));
+    if final_.symlink_metadata().is_ok() {
+        ya_hay();
+        return 1;
+    }
     // «mv -n» no pisa lo que ya haya y también sirve entre discos distintos.
     let movido = Command::new("mv")
         .args(["-n", "--", &archivo, &format!("{destino}/")])
         .status()
         .is_ok_and(|s| s.success());
-    if !movido || ruta.symlink_metadata().is_ok() {
-        aviso(&format!("ya hay uno con ese nombre en {destino}"));
+    if !movido {
+        // Entre discos se copia: si se cortó (disco lleno), no dejar medio archivo. El tuyo sigue donde estaba.
+        if ruta.is_file() {
+            let _ = fs::remove_file(&final_);
+        }
+        aviso(&format!("no pude mover a {destino}. ¿Hay espacio en el disco?"));
+        return 1;
+    }
+    if ruta.symlink_metadata().is_ok() {
+        ya_hay(); // apareció uno mientras tanto
         return 1;
     }
     decir(&format!("{destino}/{}\n", nombre_de(ruta)));

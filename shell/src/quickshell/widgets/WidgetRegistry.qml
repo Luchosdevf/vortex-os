@@ -59,6 +59,7 @@ QtObject {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: (itemCol.typeData && itemCol.typeData.name) ? itemCol.typeData.name : (itemCol.typeData ? itemCol.typeData.id : "")
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: Scaler.s(11)
@@ -334,6 +335,7 @@ QtObject {
                 spacing: Scaler.s(8)
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.t("widgets.settings.hideText", "Hide text")
                     font.family: ThemeBackend.fontFamily

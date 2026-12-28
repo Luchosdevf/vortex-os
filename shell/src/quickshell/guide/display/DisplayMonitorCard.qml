@@ -99,6 +99,7 @@ Rectangle {
             spacing: rootObj.s(8)
 
             Text {
+                textFormat: Text.PlainText
                 text: modelData.name
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(16)
@@ -109,6 +110,7 @@ Rectangle {
             Item { Layout.fillWidth: true }
 
             Text {
+                textFormat: Text.PlainText
                 text: modelData.dimensions + " • " + modelData.framerate + "Hz"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)

@@ -212,6 +212,8 @@ Item {
 
     FileView {
         id: favoritesStore
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         path: Caching.getCacheDir("wallpaper") + "/favorites.txt"
         onLoaded: {
             let raw = typeof text === "function" ? text() : text;
@@ -2027,6 +2029,7 @@ Item {
                         transform: Matrix4x4 { property real s: -window.skewFactor; matrix: Qt.matrix4x4(1, s, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: favoriteButton.isFavorite ? "󰓎" : "󰓒"
                             font.family: ThemeBackend.iconFont
@@ -2100,6 +2103,7 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     id: notifTextDrawer; anchors.left: parent ? parent.left : undefined; anchors.leftMargin: window.showSpinner ? window.s(36) : window.s(12); anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     width: Math.min(implicitWidth, window.s(300) - anchors.leftMargin - window.s(12)); text: window.currentNotification; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(12); font.bold: true; elide: Text.ElideRight
                     opacity: window.showNotification ? 0.9 : 0.0; Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutQuart } }
@@ -2317,6 +2321,7 @@ Item {
                         Behavior on color { ColorAnimation { duration: 250 } }
 
                         Text {
+                            textFormat: Text.PlainText
                             id: filterText
                             text: modelData.label
                             anchors.centerIn: parent

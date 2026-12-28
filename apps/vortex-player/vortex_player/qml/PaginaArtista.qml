@@ -53,6 +53,7 @@ Flickable {
                 spacing: 10
                 BusyIndicator { visible: !!raiz.a.cargando; running: visible; Layout.preferredWidth: 22; Layout.preferredHeight: 22 }
                 Text {
+                    textFormat: Text.PlainText
                     text: raiz.a.cargando ? "Buscando a este artista en YouTube Music…" : (raiz.a.error || "")
                     color: raiz.a.cargando ? Tema.tenue : Tema.suave
                     font.pixelSize: 13
@@ -60,7 +61,7 @@ Flickable {
             }
 
             // --- Tus canciones ---
-            Text { visible: raiz.tuyas.length > 0; Layout.topMargin: 10; text: "Tus canciones"; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; visible: raiz.tuyas.length > 0; Layout.topMargin: 10; text: "Tus canciones"; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
             Repeater {
                 model: raiz.todasTuyas ? raiz.tuyas : raiz.tuyas.slice(0, 5)
                 FilaCancion {
@@ -77,6 +78,7 @@ Flickable {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: raiz.tuyas.length > 5
                 text: raiz.todasTuyas ? "Ver menos" : "Ver las " + raiz.tuyas.length
                 color: zonaVer.containsMouse ? Tema.texto : Tema.suave
@@ -87,7 +89,7 @@ Flickable {
             }
 
             // --- Populares ---
-            Text { visible: raiz.populares.length > 0; Layout.topMargin: 22; text: "Populares"; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; visible: raiz.populares.length > 0; Layout.topMargin: 22; text: "Populares"; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
             Repeater {
                 model: raiz.populares
                 FilaCancion {
@@ -107,13 +109,14 @@ Flickable {
             }
 
             // --- Álbumes y sencillos ---
-            Text { visible: (raiz.a.albumes || []).length > 0; Layout.topMargin: 22; text: "Álbumes"; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; visible: (raiz.a.albumes || []).length > 0; Layout.topMargin: 22; text: "Álbumes"; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
             Estante { lista: raiz.a.albumes || [] }
-            Text { visible: (raiz.a.sencillos || []).length > 0; Layout.topMargin: 10; text: "Sencillos y EP"; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; visible: (raiz.a.sencillos || []).length > 0; Layout.topMargin: 10; text: "Sencillos y EP"; color: Tema.texto; font.pixelSize: 23; font.weight: Font.Bold }
             Estante { lista: raiz.a.sencillos || [] }
 
             // --- acerca de ---
             Text {
+                textFormat: Text.PlainText
                 visible: !!raiz.a.descripcion
                 Layout.fillWidth: true
                 Layout.topMargin: 22
@@ -164,7 +167,7 @@ Flickable {
             model: vp.playlists
             delegate: MenuItem {
                 required property var modelData
-                text: modelData.nombre
+                text: Tema.plano(modelData.nombre)
                 onTriggered: vp.bajarPopular(menuPlaylist.indice, modelData.id)
             }
             onObjectAdded: (i, o) => menuPlaylist.insertItem(i, o)

@@ -74,10 +74,27 @@ pub fn cargar(ctx: &Contexto) -> Vec<Entrada> {
     vivas
 }
 
+/// Si la lista está ahí pero no se entiende, deja una copia `.danado` antes de pisarla (una sola vez): así no se
+/// pierde qué había instalado.
+fn apartar_danado(ruta: &Path) {
+    let Ok(bytes) = std::fs::read(ruta) else { return };
+    if bytes.iter().all(u8::is_ascii_whitespace)
+        || serde_json::from_slice::<Value>(&bytes).is_ok_and(|v| v.is_array())
+    {
+        return;
+    }
+    let mut copia = ruta.as_os_str().to_owned();
+    copia.push(".danado");
+    if !Path::new(&copia).exists() {
+        let _ = std::fs::copy(ruta, copia);
+    }
+}
+
 pub fn guardar(ctx: &Contexto, lista: &[Entrada]) -> std::io::Result<()> {
     let destino = ctx.rutas.registro();
     let carpeta = destino.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(carpeta)?;
+    apartar_danado(&destino);
     let mut tmp = tempfile::Builder::new()
         .prefix(".instalado-")
         .suffix(".json")

@@ -101,6 +101,13 @@ cat >"$T/bin/sleep" <<'EOF'
 #!/usr/bin/env bash
 echo "$*" >>"$T/sleep.log"
 EOF
+# Sin xdg-user-dirs instalado (un contenedor), uno de mentira que lee user-dirs.dirs como el de verdad
+command -v xdg-user-dir >/dev/null || cat >"$T/bin/xdg-user-dir" <<'EOF'
+#!/usr/bin/env bash
+. "${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs" 2>/dev/null
+v="XDG_$1_DIR"
+printf '%s\n' "${!v:-$HOME}"
+EOF
 chmod +x "$T"/bin/*
 export T
 
@@ -153,11 +160,12 @@ nueva_sesion() {
 EOF
   cp "$H/.config/serpantinum/settings.json" "$T/settings-original.json"
 }
+SIN_PODERES=()
 # vortex-otaku con el entorno falso. Con 2>&1 se ven también los avisos.
 otaku() {
   env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME -u XDG_RUNTIME_DIR -u HYPRLAND_INSTANCE_SIGNATURE -u QS_SETTINGS \
     HOME="$H" PATH="$T/bin:$PATH" T="$T" VORTEX_RELEASE=/nonexistent VORTEX_OTAKU_CUANTOS=5 \
-    VORTEX_SHELL_QML=/usr/share/serpantinum/src/quickshell/Shell.qml "$AQUI/bin/vortex-otaku" "$@" 2>&1
+    VORTEX_SHELL_QML=/usr/share/serpantinum/src/quickshell/Shell.qml "${SIN_PODERES[@]}" "$AQUI/bin/vortex-otaku" "$@" 2>&1
 }
 ajuste() { jq -r "$1" "$H/.config/serpantinum/settings.json"; }
 numero_fondos() { find "$OTAKU" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.png' \) 2>/dev/null | wc -l; }
@@ -287,7 +295,10 @@ echo "== Los ajustes no se pueden devolver al apagar"
 nueva_sesion
 otaku on >/dev/null
 chmod 555 "$H/.config/serpantinum" # sin permiso para crear el temporal: jq/mktemp no pueden escribir
+# root se salta los permisos: a esta orden se le quita ese poder
+((EUID == 0)) && SIN_PODERES=(setpriv "--bounding-set=-dac_override,-dac_read_search" --)
 salida="$(otaku off)"; rc=$?; printf '%s\n' "$salida" >"$T/salida"
+SIN_PODERES=()
 chmod 755 "$H/.config/serpantinum"
 probar "off avisa de que los ajustes no volvieron" "((rc == 0)) && grep -q 'no pude devolver los ajustes' '$T/salida' && grep -q 'ajustes del shell no volvieron' '$T/salida'"
 probar "…conserva lo de antes (el aviso promete ese archivo) y quita la marca" \
@@ -325,6 +336,19 @@ probar "un resto que la lista nueva ya no menciona se poda; los de la lista se q
 otaku off >/dev/null
 otaku borrar >/dev/null
 probar "…y «borrar» deja la carpeta limpia" "[[ ! -e '$OTAKU' ]]"
+
+echo "== Fondos que puso la persona en la carpeta otaku"
+nueva_sesion
+mkdir -p "$OTAKU"
+printf 'FOTO-MIA' >"$OTAKU/wallhaven-mifoto.jpg"
+printf 'LA-MISMA-QUE-BAJE-A-MANO' >"$OTAKU/wallhaven-aaaaaa.jpg"   # mismo nombre que uno de la API
+otaku on >/dev/null
+probar "el on no poda ni pisa lo que puso la persona" \
+  "[[ \"\$(cat '$OTAKU/wallhaven-mifoto.jpg' '$OTAKU/wallhaven-aaaaaa.jpg')\" == FOTO-MIALA-MISMA-QUE-BAJE-A-MANO ]]"
+otaku off >/dev/null
+otaku borrar >/dev/null
+probar "y «borrar» solo quita lo que bajó Vortex" \
+  "[[ \"\$(ls -A '$OTAKU' | tr '\n' ' ')\" == 'wallhaven-aaaaaa.jpg wallhaven-mifoto.jpg ' ]]"
 
 echo "== Se corta la pasada en plena descarga (Ajustes cerrado, apagón) y se vuelve a encender"
 nueva_sesion

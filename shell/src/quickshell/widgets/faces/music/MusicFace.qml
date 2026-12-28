@@ -8,6 +8,7 @@ import Quickshell.Services.Mpris
 import "../../../reusables"
 import "../../../reusables/inputs"
 import "../../../"
+import "../../../reusables/Texto.js" as Texto
 
 Item {
     id: root
@@ -153,6 +154,7 @@ Item {
                 visible: root.showArt
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: "󰎈"
                     font.family: ThemeBackend.fontFamily
@@ -202,7 +204,7 @@ Item {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    text: root.isMediaActive ? (MprisController.trackTitle || I18n.t("music.unknown_track")) : I18n.t("music.nothing_playing")
+                    text: root.isMediaActive ? (Texto.unaLinea(MprisController.trackTitle) || I18n.t("music.unknown_track")) : I18n.t("music.nothing_playing")
                     color: ThemeBackend.text
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.Black
@@ -212,12 +214,13 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: artistText
                     anchors.top: titleClip.bottom
                     anchors.topMargin: Math.max(1, root.dynSpacing * 0.2)
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    text: root.isMediaActive ? (MprisController.trackArtist || I18n.t("music.unknown_artist") || "Unknown Artist") /* Vortex: traducido */ : ""
+                    text: root.isMediaActive ? (Texto.unaLinea(MprisController.trackArtist) || I18n.t("music.unknown_artist") || "Unknown Artist") /* Vortex: traducido */ : ""
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.Medium
                     font.pixelSize: root.subSize
@@ -292,6 +295,7 @@ Item {
                         visible: root.showTime && root.isMediaActive
 
                         Text {
+                            textFormat: Text.PlainText
                             text: root.isMediaActive && root.player ? root.formatTime(MprisController.livePosition) : "--:--"
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
@@ -342,6 +346,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: root.isMediaActive && root.player ? root.formatTime(root.player.length) : "--:--"
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold

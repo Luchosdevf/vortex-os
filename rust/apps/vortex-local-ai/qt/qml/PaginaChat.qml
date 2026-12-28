@@ -13,7 +13,10 @@ Item {
         var t = caja.text.trim()
         if (t === "" || chat.generando)
             return
+        var hayModelo = chat.modelo !== ""
         chat.enviar(t)
+        if (!hayModelo)      // sin modelo no se mandó (te lleva a Modelos): lo que escribiste se queda
+            return
         caja.text = ""
         mensajes.pegado = true
     }
@@ -27,6 +30,9 @@ Item {
     }
 
     onActivaChanged: if (activa) caja.forceActiveFocus()
+    // Al cambiar de chat se vuelve a seguir el final, aunque en el anterior hubieras subido a leer.
+    readonly property string chatAbierto: chat.actual
+    onChatAbiertoChanged: mensajes.pegado = true
     Connections { target: chat; function onModeloCambio() { raiz.sincronizarModelo() } }
     Connections { target: modelos; function onInstaladosCambio() { Qt.callLater(raiz.sincronizarModelo) } }
 
@@ -53,6 +59,7 @@ Item {
                     onClicked: { chat.nuevo(); caja.forceActiveFocus() }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.topMargin: 6
                     Layout.leftMargin: 6
                     text: "Tus chats"
@@ -100,6 +107,7 @@ Item {
                                 color: filaChat.elegido ? Tema.azul : Tema.tenue
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: filaChat.titulo
                                 color: filaChat.elegido ? Tema.texto : Tema.suave
@@ -108,6 +116,7 @@ Item {
                                 elide: Text.ElideRight
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 visible: !zonaChat.containsMouse && !borrarChat.hovered
                                 text: filaChat.fecha
                                 color: Tema.tenue
@@ -126,6 +135,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         width: parent.width - 20
                         visible: listaChats.count === 0
@@ -168,6 +178,7 @@ Item {
                     onClicked: raiz.irA("modelos")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: chat.titulo
                     color: Tema.tenue
@@ -187,7 +198,7 @@ Item {
                         anchors.centerIn: parent
                         spacing: 8
                         Icono { Layout.preferredWidth: 16; Layout.preferredHeight: 16; nombre: "vault"; color: chat.usarVault ? Tema.azul : Tema.suave }
-                        Text { text: "Usar mi vault"; color: Tema.texto; font.pixelSize: 13 }
+                        Text { textFormat: Text.PlainText; text: "Usar mi vault"; color: Tema.texto; font.pixelSize: 13 }
                         Interruptor { id: interruptorVault; Layout.preferredWidth: 40; Layout.preferredHeight: 22; checked: chat.usarVault; onToggled: chat.usarVault = checked }
                     }
                     MouseArea {
@@ -228,6 +239,7 @@ Item {
                         Layout.preferredWidth: 72; Layout.preferredHeight: 72
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: "¿En qué te ayudo?"
                         color: Tema.texto
@@ -236,6 +248,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: !modelos.hayInstalados
                             ? "Para empezar, baja un modelo: en Modelos te digo cuáles le caben a tu gráfica."
@@ -378,6 +391,7 @@ Item {
                                             spacing: 8
                                             Icono { Layout.preferredWidth: 15; Layout.preferredHeight: 15; nombre: "pensar"; color: Tema.violeta }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 Layout.fillWidth: true
                                                 text: msg.pensando ? "Pensando…" : "Lo que pensó"
                                                 color: Tema.suave
@@ -457,6 +471,7 @@ Item {
                                         spacing: 10
                                         Icono { Layout.preferredWidth: 17; Layout.preferredHeight: 17; Layout.alignment: Qt.AlignTop; nombre: "alerta"; color: Tema.peligro }
                                         Text {
+                                            textFormat: Text.PlainText
                                             id: textoError
                                             Layout.fillWidth: true
                                             text: msg.error
@@ -473,6 +488,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 6
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: "De tus notas:"
                                         color: Tema.tenue
                                         font.pixelSize: 12
@@ -509,6 +525,7 @@ Item {
                                         onClicked: { mensajes.pegado = true; chat.regenerar() }
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.leftMargin: 6
                                         text: msg.modelo + (msg.datos !== "" ? " · " + msg.datos : "")
                                         color: Tema.tenue

@@ -23,6 +23,8 @@ if o == "send":
     ruta = sys.argv[2]
     ticket = "blob" + base64.b32encode(ruta.encode()).decode().lower().rstrip("=") + "aaaaaaaaaa"
     open("@BASE@/ultimo-cwd", "w").write(os.getcwd())
+    if os.path.exists("@BASE@/mudo"):
+        time.sleep(600)
     print("imported", ruta); print("to get this data, use"); print("sendme receive " + ticket, flush=True)
     time.sleep(600)
 elif o == "receive":
@@ -40,6 +42,7 @@ elif o == "receive":
 const NOTIFY: &str = r#"#!/bin/sh
 for a in "$@"; do printf '%s\n' "$a"; done >>"@BASE@/avisos"
 case "$*" in
+  *abrir=*) [ -e "@BASE@/colgar-listo" ] && exec sleep 8 ;;
   *aceptar=*)
     [ -e "@BASE@/colgar-aviso" ] && { echo 7; exec sleep 60; }
     echo 7; cat "@BASE@/respuesta" 2>/dev/null
@@ -626,4 +629,128 @@ fn un_enlace_a_otra_carpeta_no_se_recorre() {
     std::os::unix::fs::symlink("a", c.join("otra-a")).unwrap();
     assert_eq!(motor::tamano(&c).unwrap(), 10);
     let _ = std::fs::remove_dir_all(&t);
+}
+
+// --- Cortes y restos ---
+
+#[test]
+fn thunar_no_pisa_lo_que_no_puede_leer() {
+    let e = Entorno::new();
+    let uca = e.cfg.config.join("Thunar").join("uca.xml");
+    std::fs::create_dir_all(uca.parent().unwrap()).unwrap();
+    // Una acción tuya con un nombre en latin-1: no es UTF-8.
+    let antes = b"<actions><action><name>Dise\xf1o</name></action></actions>";
+    std::fs::write(&uca, antes).unwrap();
+    thunar::poner_accion(&e.cfg);
+    assert_eq!(std::fs::read(&uca).unwrap(), antes);
+}
+
+/// Con un nombre casi al límite, «(2)» ya no cabe: antes se perdía todo lo bajado.
+#[test]
+fn un_nombre_larguisimo_repetido_tambien_llega() {
+    let e = Entorno::new();
+    let nombre = format!("a{}.txt", "ñ".repeat(125));
+    assert_eq!(nombre.len(), 255);
+    let a = e.origen(&[&nombre]);
+    std::fs::create_dir_all(e.base().join("recibidos")).unwrap();
+    std::fs::write(e.base().join("recibidos").join(&nombre), "mia").unwrap();
+    let (quedaron, _, _) = e.ida_y_vuelta(&a);
+    let nuevo = quedaron[0].file_name().unwrap().to_string_lossy().into_owned();
+    assert!(nuevo.ends_with(" (2).txt"), "{nuevo}");
+    assert_eq!(
+        std::fs::read_to_string(&quedaron[0]).unwrap(),
+        format!("contenido de {nombre}")
+    );
+    assert_eq!(
+        std::fs::read_to_string(e.base().join("recibidos").join(&nombre)).unwrap(),
+        "mia"
+    );
+}
+
+/// El aviso de «Ya llegó» puede quedarse en pantalla: mientras, se puede recibir lo siguiente.
+#[test]
+fn tras_recibir_no_se_queda_ocupada() {
+    let p = Punta::new();
+    p.e.marcar("respuesta", "aceptar\n");
+    p.e.marcar("colgar-listo", "");
+    p.mandar(&p.e.origen(&["uno.txt"]), "probador").unwrap();
+    p.mandar(&p.e.origen(&["dos.txt"]), "probador").unwrap();
+    assert_eq!(p.e.recibidos(), ["dos.txt", "uno.txt"]);
+}
+
+fn motor_suelto(e: &Entorno, args: &[&str]) -> std::process::Child {
+    Command::new(env!("CARGO_BIN_EXE_vortex-shared-motor"))
+        .args(args)
+        .env(
+            "PATH",
+            format!(
+                "{}:{}",
+                e.base().join("bin").display(),
+                std::env::var("PATH").unwrap()
+            ),
+        )
+        .env("XDG_CACHE_HOME", e.base().join("cache"))
+        .env("VORTEX_SHARED_CARPETA", e.base().join("recibidos"))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap()
+}
+
+fn esperar(que: impl Fn() -> bool) -> bool {
+    let fin = Instant::now() + Duration::from_secs(8);
+    while !que() && Instant::now() < fin {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    que()
+}
+
+fn cortar(h: &mut std::process::Child) -> bool {
+    Command::new("kill")
+        .args(["-INT", &h.id().to_string()])
+        .status()
+        .unwrap();
+    let fin = esperar(|| {
+        std::fs::read_to_string(format!("/proc/{}/stat", h.id())).is_ok_and(|s| s.contains(") Z "))
+    });
+    let _ = h.kill();
+    let _ = h.wait();
+    fin
+}
+
+/// Ctrl+C mientras sendme calcula algo grande: se corta ya, no al terminar de calcular.
+#[test]
+fn ctrl_c_mientras_prepara() {
+    let e = Entorno::new();
+    e.marcar("mudo", "");
+    let r = e.origen(&["grande.bin"]);
+    let mut h = motor_suelto(&e, &["codigo", &r[0].to_string_lossy()]);
+    assert!(esperar(|| e.base().join("ultimo-cwd").exists()));
+    assert!(cortar(&mut h), "no hizo caso al Ctrl+C");
+}
+
+#[test]
+fn ctrl_c_al_recibir_no_deja_restos() {
+    let e = Entorno::new();
+    e.marcar("colgado", "");
+    let mut h = motor_suelto(&e, &["recibir", &ticket_ok()]);
+    assert!(esperar(|| !e.recibidos().is_empty()));
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(cortar(&mut h));
+    assert!(e.recibidos().is_empty(), "{:?}", e.recibidos());
+}
+
+/// Lo que dejó una bajada que se cortó de golpe (apagaste la PC) se borra la siguiente vez.
+#[test]
+fn borra_las_bajadas_a_medias_viejas() {
+    let e = Entorno::new();
+    let viejo = e.base().join("recibidos").join(".recibiendo-viejo");
+    std::fs::create_dir_all(&viejo).unwrap();
+    std::fs::write(viejo.join("medio"), "x").unwrap();
+    std::fs::File::open(&viejo)
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() - Duration::from_secs(3 * 86400))
+        .unwrap();
+    e.ida_y_vuelta(&e.origen(&["uno.txt"]));
+    assert_eq!(e.recibidos(), ["uno.txt"]);
 }

@@ -23,9 +23,25 @@ GuideTab {
     property string busyCode: ""
     property string busyAction: ""
     property string search: ""
-    readonly property string defaultScreenshotDir: (Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Pictures")) + "/Screenshots"
+    // La carpeta de imágenes del idioma («Imágenes»), la misma que usa screenshot.sh.
+    property string picturesDir: Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Pictures")
+    readonly property string defaultScreenshotDir: picturesDir + "/Screenshots"
     property string currentScreenshotDir: defaultScreenshotDir
     property var availableScreenshotDirs: [defaultScreenshotDir]
+
+    Process {
+        command: ["xdg-user-dir", "PICTURES"]
+        running: !Quickshell.env("XDG_PICTURES_DIR")
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const dir = this.text.trim();
+                if (dir === "" || dir === Quickshell.env("HOME")) return;
+                screenshotTabRoot.picturesDir = dir;
+                screenshotTabRoot.syncSettings();
+                screenshotTabRoot.scanScreenshotDirs();
+            }
+        }
+    }
 
     ListModel { id: languageModel }
 
@@ -133,11 +149,13 @@ GuideTab {
         return (bytes / 1048576).toFixed(1) + " MB";
     }
 
+    // Ofrece también «~/Pictures/Screenshots», donde quedaron las de antes de usar la carpeta del idioma.
     Process {
         id: screenshotDirScanner
         command: [
             "bash", "-c",
-            "for d in \"${XDG_PICTURES_DIR:-$HOME/Pictures}\" \"${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots\" \"$HOME/Screenshots\" \"${XDG_DESKTOP_DIR:-$HOME/Desktop}\" \"${XDG_DOCUMENTS_DIR:-$HOME/Documents}\" \"${XDG_DOWNLOAD_DIR:-$HOME/Downloads}\"; do [ -d \"$d\" ] && printf '%s\\n' \"$d\"; done"
+            "for d in \"$0\" \"$0/Screenshots\" \"$HOME/Pictures/Screenshots\" \"$HOME/Screenshots\" \"$(xdg-user-dir DESKTOP)\" \"$(xdg-user-dir DOCUMENTS)\" \"$(xdg-user-dir DOWNLOAD)\"; do [ -d \"$d\" ] && printf '%s\\n' \"$d\"; done | awk '!ya[$0]++'",
+            screenshotTabRoot.picturesDir
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -182,6 +200,8 @@ GuideTab {
 
     onVisibleChanged: {
         if (visible) {
+            // Un «falló la descarga» de hace rato ya no se queda pegado al volver.
+            if (screenshotTabRoot.busyCode === "") screenshotTabRoot.failed = false;
             syncSettings();
             scanScreenshotDirs();
             if (!screenshotTabRoot.loaded || Date.now() - screenshotTabRoot.lastLoadMs > 60000) loadLanguages();
@@ -311,6 +331,7 @@ GuideTab {
             }
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.margins: rootObj.s(12)
                 visible: !screenshotTabRoot.loaded || !screenshotTabRoot.online || screenshotTabRoot.failed
@@ -342,6 +363,19 @@ GuideTab {
                 boundsBehavior: Flickable.StopAtBounds
                 cacheBuffer: rootObj.s(200)
                 model: languageModel
+
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.centerIn: parent
+                    width: parent.width - rootObj.s(24)
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    visible: screenshotTabRoot.loaded && screenshotTabRoot.search.trim() !== "" && languageModel.count === 0
+                    text: I18n.t("widgets.redactor.no_results", "Nothing found")
+                    color: ThemeBackend.subtext0
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: rootObj.s(11)
+                }
 
                 HoverHandler {
                     id: listHover
@@ -380,6 +414,7 @@ GuideTab {
                         spacing: rootObj.s(10)
 
                         Text {
+                            textFormat: Text.PlainText
                             text: languageRow.installed ? "󰄬" : "󰗊"
                             color: languageRow.installed ? ThemeBackend.green : ThemeBackend.subtext0
                             font.family: ThemeBackend.iconFont
@@ -393,6 +428,7 @@ GuideTab {
                             spacing: 0
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: languageRow.name
                                 elide: Text.ElideRight
@@ -402,6 +438,7 @@ GuideTab {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: languageRow.code + " · " + screenshotTabRoot.formatSize(languageRow.size)
                                 elide: Text.ElideRight
@@ -412,6 +449,7 @@ GuideTab {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: languageRow.isBase
                             text: I18n.t("guide.screenshot.ocr.installed", "Installed")
                             color: ThemeBackend.subtext0

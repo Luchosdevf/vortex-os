@@ -33,8 +33,9 @@ Flickable {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                Text { text: "Modelos"; color: Tema.texto; font.pixelSize: 28; font.weight: Font.Bold }
+                Text { textFormat: Text.PlainText; text: "Modelos"; color: Tema.texto; font.pixelSize: 28; font.weight: Font.Bold }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Los modelos de IA corren en tu PC. Te digo cuáles le caben a tu tarjeta de video."
                     color: Tema.suave
@@ -55,7 +56,7 @@ Flickable {
                     anchors.centerIn: parent
                     spacing: 8
                     Icono { Layout.preferredWidth: 18; Layout.preferredHeight: 18; nombre: "gpu"; color: Tema.azul }
-                    Text { text: modelos.gpu; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; text: modelos.gpu; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
                 }
             }
         }
@@ -116,6 +117,7 @@ Flickable {
                             Layout.fillWidth: true
                             spacing: 8
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: tarjeta.nombre
                                 color: Tema.texto
@@ -131,6 +133,7 @@ Flickable {
                                 color: tarjeta.cabe === "si" ? Qt.alpha(Tema.exito, 0.16)
                                     : tarjeta.cabe === "justo" ? Qt.alpha(Tema.violeta, 0.16) : Tema.peligroFondo
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: textoCabe
                                     anchors.centerIn: parent
                                     text: tarjeta.cabe === "si" ? "Te cabe ✓" : tarjeta.cabe === "justo" ? "Va justo" : "No te cabe"
@@ -141,6 +144,7 @@ Flickable {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: tarjeta.ident
                             color: Tema.tenue
@@ -148,6 +152,7 @@ Flickable {
                             font.family: "monospace"
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             text: tarjeta.descripcion
@@ -166,6 +171,7 @@ Flickable {
                             Chip { visible: tarjeta.piensa; texto: "Piensa antes"; icono: "pensar"; tocable: false }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: "Descarga " + tarjeta.tamano + " · usa " + tarjeta.vram_gb.toFixed(1) + " GB de video"
                                   + (tarjeta.contexto !== "" ? " · memoria " + tarjeta.contexto : "")
@@ -196,7 +202,7 @@ Flickable {
                                 visible: tarjeta.instalado
                                 spacing: 6
                                 Icono { Layout.preferredWidth: 17; Layout.preferredHeight: 17; nombre: "visto"; color: Tema.exito }
-                                Text { text: "Instalado"; color: Tema.exito; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                Text { textFormat: Text.PlainText; text: "Instalado"; color: Tema.exito; font.pixelSize: 13; font.weight: Font.DemiBold }
                             }
                             Item { Layout.fillWidth: true }
                         }
@@ -207,6 +213,7 @@ Flickable {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: tarjeta.estado
                                     color: Tema.suave
@@ -214,6 +221,7 @@ Flickable {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: tarjeta.progreso >= 0
                                     text: Math.round(tarjeta.progreso * 100) + " %"
                                     color: Tema.texto
@@ -236,6 +244,7 @@ Flickable {
 
         // instalados
         Text {
+            textFormat: Text.PlainText
             Layout.topMargin: 12
             text: "Tus modelos"
             color: Tema.texto
@@ -257,6 +266,7 @@ Flickable {
                 anchors.margins: 6
                 spacing: 0
                 Text {
+                    textFormat: Text.PlainText
                     visible: modelos.listaInstalados.count === 0
                     Layout.fillWidth: true
                     Layout.margins: 16
@@ -295,6 +305,7 @@ Flickable {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: inst.bonito !== "" ? inst.bonito + "  ·  " + inst.nombre : inst.nombre
                                     color: Tema.texto
@@ -303,6 +314,7 @@ Flickable {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: (inst.embeddings ? "Para la memoria del vault · " : "") + inst.detalles
                                     color: Tema.tenue
@@ -310,7 +322,7 @@ Flickable {
                                     elide: Text.ElideRight
                                 }
                             }
-                            Text { text: inst.tamano; color: Tema.suave; font.pixelSize: 13; font.features: { "tnum": 1 } }
+                            Text { textFormat: Text.PlainText; text: inst.tamano; color: Tema.suave; font.pixelSize: 13; font.features: { "tnum": 1 } }
                             Boton {
                                 tipo: "peligro"
                                 icono: "basura"

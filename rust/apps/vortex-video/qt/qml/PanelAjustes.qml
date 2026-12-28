@@ -25,9 +25,9 @@ Rectangle {
         property alias texto: etiqueta.text
         Layout.fillWidth: true
         spacing: 12
-        Text { id: etiqueta; Layout.fillWidth: true; color: Tema.texto; font.pixelSize: 14; wrapMode: Text.WordWrap }
+        Text { textFormat: Text.PlainText; id: etiqueta; Layout.fillWidth: true; color: Tema.texto; font.pixelSize: 14; wrapMode: Text.WordWrap }
     }
-    component Titulo: Text { color: Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.topMargin: 8 }
+    component Titulo: Text { textFormat: Text.PlainText; color: Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.topMargin: 8 }
 
     ColumnLayout {
         anchors.fill: parent
@@ -35,8 +35,10 @@ Rectangle {
         spacing: 10
         RowLayout {
             Layout.fillWidth: true
-            Text { text: "Ajustes"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.DemiBold; Layout.fillWidth: true }
+            Text { textFormat: Text.PlainText; text: "Ajustes"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.DemiBold; Layout.fillWidth: true }
             AbstractButton {
+                Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+                Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
                 implicitWidth: 34; implicitHeight: 34
                 hoverEnabled: true
                 Accessible.name: "Cerrar ajustes"
@@ -74,6 +76,8 @@ Rectangle {
         }
         Item { Layout.fillHeight: true }
         AbstractButton {
+            Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+            Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
             Layout.fillWidth: true
             implicitHeight: 42
             hoverEnabled: true
@@ -84,6 +88,7 @@ Rectangle {
                 leftPadding: 16
                 Icono { anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; nombre: "carpeta"; color: Tema.suave }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: raiz.modo === "video" ? "Abrir la carpeta de videos" : "Abrir la carpeta de fotos"
                     color: Tema.texto

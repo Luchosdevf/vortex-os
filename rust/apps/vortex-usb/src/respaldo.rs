@@ -228,12 +228,21 @@ pub fn raiz_en(punto: &Path) -> PathBuf {
 pub fn texto_del_final(r: &Resumen, memoria: &str, tamano: &dyn Fn(u64) -> String) -> (String, String) {
     let titulo = if r.sin_espacio {
         "El respaldo no cupo completo".to_string()
-    } else if r.copiados == 0 && r.fallidos == 0 {
+    } else if r.fallidos > 0 {
+        // Memoria protegida, sacada a medias…: que no diga «listo» si faltan archivos.
+        if r.copiados == 0 {
+            "El respaldo no se pudo hacer".to_string()
+        } else {
+            "Respaldo incompleto".to_string()
+        }
+    } else if r.copiados == 0 {
         "Tu respaldo ya estaba al día".to_string()
     } else {
         "Respaldo listo".to_string()
     };
-    let mut cuerpo = if r.copiados == 0 {
+    let mut cuerpo = if r.copiados == 0 && r.fallidos > 0 {
+        format!("No se copió nada a «{memoria}».")
+    } else if r.copiados == 0 {
         format!("No había nada nuevo para «{memoria}».")
     } else if r.copiados == 1 {
         format!(
@@ -291,6 +300,23 @@ mod pruebas {
             texto_del_final(&Resumen::default(), "USB", &t).0,
             "Tu respaldo ya estaba al día"
         );
+        // Memoria protegida contra escritura: nada se copió; no puede decir «listo» ni «no había nada nuevo».
+        let nada = Resumen {
+            fallidos: 2,
+            error: Some("solo lectura".into()),
+            ..Resumen::default()
+        };
+        let (ti, cu) = texto_del_final(&nada, "USB", &t);
+        assert_eq!(ti, "El respaldo no se pudo hacer");
+        assert!(
+            !cu.contains("No había nada nuevo") && cu.contains("solo lectura"),
+            "{cu}"
+        );
+        let a_medias = Resumen {
+            copiados: 1,
+            ..nada.clone()
+        };
+        assert_eq!(texto_del_final(&a_medias, "USB", &t).0, "Respaldo incompleto");
         let lleno = Resumen {
             copiados: 1,
             bytes: 5,

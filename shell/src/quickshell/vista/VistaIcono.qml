@@ -17,6 +17,7 @@ Item {
         mipmap: true
     }
     Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         visible: String(raiz.source) === "" || imagen.status === Image.Error
         text: "󰖯"

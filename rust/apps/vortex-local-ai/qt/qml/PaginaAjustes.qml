@@ -34,7 +34,7 @@ Flickable {
             x: 22; y: 20
             spacing: 10
             Icono { Layout.preferredWidth: 19; Layout.preferredHeight: 19; nombre: tarjeta.icono; color: Tema.azul }
-            Text { text: tarjeta.titulo; color: Tema.texto; font.pixelSize: 16; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; text: tarjeta.titulo; color: Tema.texto; font.pixelSize: 16; font.weight: Font.Bold }
         }
         ColumnLayout {
             id: interior
@@ -59,7 +59,7 @@ Flickable {
         width: Math.min(raiz.width - 56, 760)
         spacing: 16
 
-        Text { text: "Ajustes"; color: Tema.texto; font.pixelSize: 28; font.weight: Font.Bold }
+        Text { textFormat: Text.PlainText; text: "Ajustes"; color: Tema.texto; font.pixelSize: 28; font.weight: Font.Bold }
 
         Tarjeta {
             titulo: "Ollama"
@@ -69,6 +69,7 @@ Flickable {
                 spacing: 10
                 Punto { estado: ia.estadoOllama }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: ia.estadoOllama === "corriendo" ? "Corriendo"
                         : ia.estadoOllama === "arrancando" ? "Arrancando…"
@@ -85,6 +86,7 @@ Flickable {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: ia.estadoOllama === "falta"
                     ? "Ollama es el motor que corre los modelos en tu PC. Se instala con «vortex actualizar»."
@@ -94,6 +96,7 @@ Flickable {
                 wrapMode: Text.Wrap
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: ia.mensajeOllama !== ""
                 text: ia.mensajeOllama
@@ -102,6 +105,7 @@ Flickable {
                 wrapMode: Text.Wrap
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: ia.urlOllama + (ia.gpu !== "" ? "  ·  " + ia.gpu : "")
                 color: Tema.tenue
@@ -114,6 +118,7 @@ Flickable {
             titulo: "Carpeta del vault"
             icono: "vault"
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: ia.carpetaVault
                 color: Tema.texto
@@ -122,6 +127,7 @@ Flickable {
                 wrapMode: Text.WrapAnywhere
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "Puedes usar un vault que ya tengas (por ejemplo el de Obsidian): no se rompe nada, son los mismos archivos."
                 color: Tema.suave
@@ -139,6 +145,7 @@ Flickable {
             titulo: "Modelo para el vault"
             icono: "memoria"
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "Es un modelo chiquito que convierte tus notas en «memoria» para que la IA encuentre lo que importa (embeddings)."
                 color: Tema.suave
@@ -159,6 +166,7 @@ Flickable {
                 Layout.fillWidth: true
                 spacing: 10
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "No tienes ninguno: mientras, la IA busca en tus notas por palabras. Para que entienda mejor, baja «"
                           + ia.embeddingsRecomendado + "» (es pequeño)."
@@ -178,6 +186,7 @@ Flickable {
         // Modelos en la nube con tu propia llave de API. Solo en la app de Rust (en la de Python no existe `nube`).
         Tarjeta {
             id: tarjetaNube
+            objectName: "tarjetaNube"
             visible: raiz.hayNube
             titulo: "Modelos en la nube"
             icono: "enlace"
@@ -188,6 +197,14 @@ Flickable {
             property string pagina: ""
             property string resultado: ""
             property bool resultadoBien: true
+            // Lo que se mandó a probar: la respuesta solo vale si el formulario sigue siendo ese.
+            property string enviado: ""
+            function porProbar() { return [anterior, formato, campoUrl.text, campoLlave.text].join("\n") }
+            function probar() {
+                resultado = ""
+                enviado = porProbar()
+                nube.probar(anterior, formato, campoUrl.text, campoLlave.text)
+            }
 
             function abrir(proveedor) {
                 anterior = proveedor ? proveedor.nombre : ""
@@ -214,6 +231,9 @@ Flickable {
             Connections {
                 target: raiz.hayNube ? nube : null
                 function onProbado(ok, mensaje, modelos) {
+                    var vale = tarjetaNube.formulario && tarjetaNube.enviado === tarjetaNube.porProbar()
+                    tarjetaNube.enviado = ""
+                    if (!vale) return
                     tarjetaNube.resultadoBien = ok
                     tarjetaNube.resultado = mensaje
                     if (ok && modelos !== "" && campoModelos.text.trim() === "") campoModelos.text = modelos
@@ -221,6 +241,7 @@ Flickable {
             }
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "Usa tu propia llave (token) de OpenRouter, OpenAI, Claude, Gemini, Groq… y sus modelos salen en el chat junto a los de tu PC. La llave se queda guardada solo en tu PC, en un archivo que solo tú puedes leer."
                 color: Tema.suave
@@ -252,8 +273,9 @@ Flickable {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { text: nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                            Text { textFormat: Text.PlainText; text: nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
                             Text {
+                                textFormat: Text.PlainText
                                 text: (llave !== "" ? "Llave " + llave : "Sin llave") + "  ·  " + cuantos + (cuantos === 1 ? " modelo" : " modelos")
                                 color: Tema.tenue
                                 font.pixelSize: 12
@@ -291,17 +313,19 @@ Flickable {
                     textRole: "texto"
                     onActivated: (i) => tarjetaNube.elegirPlantilla(i)
                 }
-                Text { text: "Nombre"; color: Tema.suave; font.pixelSize: 12 }
+                Text { textFormat: Text.PlainText; text: "Nombre"; color: Tema.suave; font.pixelSize: 12 }
                 CampoTexto { id: campoNombre; Layout.fillWidth: true; placeholderText: "Como quieres verlo en el chat" }
-                Text { text: "Dirección de la API"; color: Tema.suave; font.pixelSize: 12 }
-                CampoTexto { id: campoUrl; Layout.fillWidth: true; placeholderText: "https://…/v1"; font.family: "monospace"; font.pixelSize: 13 }
+                Text { textFormat: Text.PlainText; text: "Dirección de la API"; color: Tema.suave; font.pixelSize: 12 }
+                CampoTexto { id: campoUrl; objectName: "nubeUrl"; Layout.fillWidth: true; placeholderText: "https://…/v1"; font.family: "monospace"; font.pixelSize: 13 }
                 Text {
+                    textFormat: Text.PlainText
                     text: tarjetaNube.anterior === "" ? "Tu llave (token)" : "Tu llave (déjala vacía para conservar la que ya tienes)"
                     color: Tema.suave
                     font.pixelSize: 12
                 }
                 CampoTexto {
                     id: campoLlave
+                    objectName: "nubeLlave"
                     Layout.fillWidth: true
                     echoMode: TextInput.Password
                     placeholderText: "Pégala aquí"
@@ -318,9 +342,10 @@ Flickable {
                     elide: Text.ElideRight
                     onLinkActivated: (e) => Qt.openUrlExternally(e)
                 }
-                Text { text: "Modelos que quieres en el chat (separados por coma)"; color: Tema.suave; font.pixelSize: 12 }
-                CampoTexto { id: campoModelos; Layout.fillWidth: true; placeholderText: "Dale «Probar» y los pongo yo"; font.family: "monospace"; font.pixelSize: 13 }
+                Text { textFormat: Text.PlainText; text: "Modelos que quieres en el chat (separados por coma)"; color: Tema.suave; font.pixelSize: 12 }
+                CampoTexto { id: campoModelos; objectName: "nubeModelos"; Layout.fillWidth: true; placeholderText: "Dale «Probar» y los pongo yo"; font.family: "monospace"; font.pixelSize: 13 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: tarjetaNube.resultado !== ""
                     text: tarjetaNube.resultado
@@ -334,7 +359,7 @@ Flickable {
                         tipo: "secundario"
                         text: nube.probando ? "Probando…" : "Probar"
                         enabled: !nube.probando
-                        onClicked: nube.probar(tarjetaNube.anterior, tarjetaNube.formato, campoUrl.text, campoLlave.text)
+                        onClicked: tarjetaNube.probar()
                     }
                     Boton {
                         icono: "guardar"
@@ -349,6 +374,7 @@ Flickable {
                     Boton { tipo: "fantasma"; text: "Cancelar"; onClicked: { campoLlave.text = ""; tarjetaNube.formulario = false } }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Ojo: lo que escribas con un modelo de la nube se manda a ese proveedor (tus notas del vault no)."
                     color: Tema.tenue
@@ -362,6 +388,7 @@ Flickable {
             titulo: "Acerca de"
             icono: "info"
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "Vortexine's Local AI " + ia.version + " · todo corre en tu PC: tus chats y tus notas no salen a internet" + (raiz.hayNube && nube.lista.count > 0 ? ", salvo lo que escribas con un modelo de la nube." : ".")
                 color: Tema.suave

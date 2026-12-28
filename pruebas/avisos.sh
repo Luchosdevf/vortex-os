@@ -49,6 +49,8 @@ Q
 
 sed '/^pragma Singleton/d' "$qs/NotificationManager.qml" >"$t/prueba/Gestor.qml"
 cp "$qs/Texto.js" "$t/prueba/"
+mkdir -p "$t/reusables"
+cp "$qs/../reusables/Imagen.js" "$t/reusables/"
 
 cat >"$t/prueba/tst_avisos.qml" <<'Q'
 import QtQuick

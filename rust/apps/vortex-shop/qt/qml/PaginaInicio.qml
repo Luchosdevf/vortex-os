@@ -41,6 +41,7 @@ Pagina {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
             Text {
+                textFormat: Text.PlainText
                 text: "Vortexine's Shop"
                 color: Tema.violeta
                 font.pixelSize: 12
@@ -49,6 +50,7 @@ Pagina {
                 font.capitalization: Font.AllUppercase
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: "Todo lo que necesitas, a un clic"
                 color: Tema.texto
@@ -57,6 +59,7 @@ Pagina {
                 wrapMode: Text.WordWrap
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: "Miles de apps y juegos de Flathub, listos para instalar. Sin terminal y sin contraseñas."
                 color: Tema.suave
@@ -111,6 +114,7 @@ Pagina {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Text {
+                textFormat: Text.PlainText
                 text: "Nuevo · IA en tu PC"
                 color: Tema.violeta
                 font.pixelSize: 12
@@ -119,6 +123,7 @@ Pagina {
                 font.capitalization: Font.AllUppercase
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: "Platica con una IA, dicta o mejora tus fotos, sin cuenta y sin internet"
                 color: Tema.texto

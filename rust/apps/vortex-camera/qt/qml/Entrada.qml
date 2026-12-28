@@ -18,6 +18,7 @@ ColumnLayout {
     spacing: 6
 
     Text {
+        textFormat: Text.PlainText
         visible: raiz.etiqueta !== ""
         text: raiz.etiqueta
         color: Tema.suave
@@ -59,6 +60,7 @@ ColumnLayout {
         }
     }
     Text {
+        textFormat: Text.PlainText
         visible: raiz.ayuda !== ""
         Layout.fillWidth: true
         text: raiz.ayuda

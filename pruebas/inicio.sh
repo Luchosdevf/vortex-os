@@ -50,7 +50,7 @@ probar "greetd entra directo con el shell bloqueado (mike)" \
 probar "al cerrar sesión sale el login gráfico" "grep -q 'command = \"/usr/local/bin/vortex-greeter\"' '$G'"
 probar "un solo [initial_session]" "[[ \$(grep -c '^\[initial_session\]' '$G') == 1 ]]"
 probar "instala el login en /usr/share/vortex/greeter" \
-  "[[ -f '$R/usr/share/vortex/greeter/shell.qml' && -x '$R/usr/share/vortex/greeter/entrar-bloqueado' && -x '$R/usr/local/bin/vortex-greeter' ]]"
+  "[[ -f '$R/usr/share/vortex/greeter/shell.qml' && -f '$R/usr/share/vortex/greeter/textos.json' && -x '$R/usr/share/vortex/greeter/entrar-bloqueado' && -x '$R/usr/local/bin/vortex-greeter' ]]"
 probar "instala el tema de Plymouth" "[[ -f '$R/usr/share/plymouth/themes/vortex/vortex.script' && -f '$R/usr/share/plymouth/themes/vortex/logo.png' ]]"
 probar "lo pone de tema" "[[ \$(cat '$T/tema') == vortex ]]"
 probar "el hook de Plymouth va justo después de systemd" "grep -q '^HOOKS=(base systemd plymouth autodetect' '$R/etc/mkinitcpio.conf'"
@@ -105,6 +105,8 @@ printf 'title Vortexine'"'"'s OS\nlinux /vmlinuz-linux-cachyos\noptions root=PAR
 echo 'root=PARTUUID=abc rw quiet nowatchdog' >"$R/etc/kernel/cmdline"
 pantalla_inicio
 probar "la entrada lleva splash" "grep -q '^options splash root=PARTUUID=abc' '$R/boot/loader/entries/vortex-os.conf'"
+probar "la entrada se baja al disco antes de cambiarla" \
+  "grep -E 'sync .*vortex-os.conf.vortex|mv -f .*vortex-os.conf.vortex' '$T/sudo.log' | head -1 | grep -q sync"
 probar "y /etc/kernel/cmdline también" "grep -q '^splash root=PARTUUID=abc' '$R/etc/kernel/cmdline'"
 pantalla_inicio
 probar "no lo repite" "[[ \$(grep -o splash '$R/boot/loader/entries/vortex-os.conf' | wc -l) == 1 && \$(grep -o splash '$R/etc/kernel/cmdline' | wc -l) == 1 ]]"
@@ -169,6 +171,7 @@ probar "al desbloquear se abre el llavero (PAM del shell)" \
   "grep -q 'pam_gnome_keyring.so' '$AQUI/packaging/vortex-shell/PKGBUILD'"
 
 echo "== Respaldo del login: si falla, la de texto"
+probar "la ISO trae los textos del login" "grep -qF '\"\$g/textos.json\"' '$AQUI/iso/construir.sh'"
 probar "la ISO trae vortex-greeter (issue #3)" "grep -q 'install -Dm755 \"\$g/vortex-greeter\" \"\$raiz/usr/local/bin/vortex-greeter\"' '$AQUI/iso/construir.sh'"
 probar "la ISO no se arma si greetd abre algo que no trae" "grep -q 'greetd abre \$prog y la imagen no lo trae' '$AQUI/iso/construir.sh'"
 for f in entrar entrar-bloqueado; do

@@ -185,6 +185,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             anchors.verticalCenterOffset: menuBtn.glyphYOffset
             visible: root.iconOnly

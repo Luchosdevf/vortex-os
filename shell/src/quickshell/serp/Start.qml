@@ -109,6 +109,7 @@ PanelWindow {
         Repeater {
             model: Array.from(twRoot.text)
             Text {
+                textFormat: Text.PlainText
                 required property string modelData
                 required property int index
                 text: modelData === " " ? "\u00A0" : modelData
@@ -255,6 +256,13 @@ PanelWindow {
 
         Shortcut {
             sequence: "Escape"
+            onActivated: closeSequence.start()
+        }
+
+        // Vortex: en el primer arranque nadie sabe que había que mantenerlo apretado; Enter o espacio también.
+        Shortcut {
+            sequences: ["Return", "Enter", "Space"]
+            enabled: !closeSequence.running
             onActivated: closeSequence.start()
         }
 
@@ -450,6 +458,7 @@ PanelWindow {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: finalAuthorText
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: serpText.bottom
@@ -552,6 +561,7 @@ PanelWindow {
                     scale: window.authorScale
 
                     Text {
+                        textFormat: Text.PlainText
                         id: introAuthorText
                         text: I18n.t("start.made_by", { "author": "ilyamiro" })
                         font.family: ThemeBackend.fontFamily
@@ -590,6 +600,7 @@ PanelWindow {
                 textColor: window.text
                 filledTextColor: window.crust
                 fillDuration: 800
+                mantener: false
 
                 Timer {
                     id: delayCloseTimer

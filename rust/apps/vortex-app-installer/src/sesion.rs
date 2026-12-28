@@ -174,7 +174,13 @@ impl Sesion {
 
     pub fn abrir(&mut self, texto: &str) {
         let ruta = ruta_de(&self.ctx, texto);
-        if ruta.is_empty() || self.ocupado() {
+        if ruta.is_empty() {
+            return;
+        }
+        // La ventana es una sola: sin decirlo, el segundo doble clic solo la traía al frente.
+        if self.ocupado() {
+            let t = self.ctx.tr("ocupado_otro", &[("nombre", basename(&ruta))]);
+            self.aviso(t, "info");
             return;
         }
         self.turno += 1;

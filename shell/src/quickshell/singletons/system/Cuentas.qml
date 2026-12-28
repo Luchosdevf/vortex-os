@@ -93,14 +93,21 @@ QtObject {
     }
 
     property FileView archivo: FileView {
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         path: Caching.getStateDir("cuentas") + "/lista.json"
         onLoaded: {
-            let d = [];
+            let d = null;
             try {
                 d = JSON.parse(text());
             } catch (e) {}
-            root.lista = Array.isArray(d) ? d : [];
+            // Una entrada a medias (null, sin nombre o sin fecha) rompía la barra y el buscador.
+            let buenas = Array.isArray(d) ? d.filter(c => c && typeof c.nombre === "string" && typeof c.fecha === "string") : [];
+            // Un archivo dañado no se pisa sin dejar copia.
+            if (!Array.isArray(d) || buenas.length !== d.length)
+                Quickshell.execDetached(["cp", "-n", "--", String(path), path + ".danado"]);
+            root.lista = buenas;
             root.cargado = true;
             root.limpiar(); // las que ya pasaron con la PC apagada también se borran del archivo
         }

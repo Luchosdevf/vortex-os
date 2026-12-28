@@ -7,6 +7,9 @@
 //! vortex-pantallas --probar   solo dice qué modo pondría a cada uno (no cambia nada)
 //! ```
 //!
+//! También repone la escala elegida en Ajustes → Pantalla (cada recarga y cada arranque la dejan en 1) y recorre
+//! las pantallas de la derecha o de abajo lo que cambie de tamaño la que se escaló.
+//!
 //! No toca nada si el usuario puso sus propios monitores en `~/.config/vortex/hypr-mio.lua` (una línea
 //! `hl.monitor`), los cambió desde Ajustes → Pantalla o los trajo de otro escritorio (`hypr-comunes.lua`): ahí
 //! manda lo suyo.
@@ -37,6 +40,9 @@ struct Monitor<'a> {
     available_modes: Vec<String>,
     x: Option<i32>,
     y: Option<i32>,
+    /// Girada 90° o 270° si es impar.
+    #[serde(default)]
+    transform: u8,
 }
 
 /// El texto de los Hz de un modo «2560x1440@143.99Hz», si es de esta resolución.
@@ -70,10 +76,17 @@ impl Monitor<'_> {
         mayor(240.5).or_else(|| mayor(f64::INFINITY)).map(|(_, t)| *t)
     }
 
-    /// Solo cambian los Hz, así que se queda en su lugar: con «auto» se iba al final de la fila.
-    fn lugar(&self) -> String {
+    /// Lo que ocupa en el escritorio con esa escala.
+    fn tamano(&self, escala: f64) -> (i64, i64) {
+        let (w, h) = (f64::from(self.width) / escala, f64::from(self.height) / escala);
+        let (w, h) = (w.round() as i64, h.round() as i64);
+        if self.transform % 2 == 1 { (h, w) } else { (w, h) }
+    }
+
+    /// Se queda en su lugar (más lo que se haya recorrido): con «auto» se iba al final de la fila.
+    fn lugar(&self, (dx, dy): (i64, i64)) -> String {
         match (self.x, self.y) {
-            (Some(x), Some(y)) => format!("{x}x{y}"),
+            (Some(x), Some(y)) => format!("{}x{}", i64::from(x) + dx, i64::from(y) + dy),
             _ => "auto".into(),
         }
     }
@@ -108,6 +121,13 @@ fn lo_eligio(ajustes: &Value, monitor: &str) -> bool {
         .any(|k| !matches!(m[*k], Value::Null | Value::Bool(false)))
 }
 
+/// La escala que se eligió en Ajustes → Pantalla para este monitor.
+fn escala_elegida(ajustes: &Value, monitor: &str) -> Option<f64> {
+    ajustes["display"]["monitors"][monitor]["scale"]
+        .as_f64()
+        .filter(|e| (0.5..=4.0).contains(e))
+}
+
 pub fn principal(args: &[String]) -> i32 {
     let probar = args.first().is_some_and(|a| a == "--probar");
     let config = Rutas::del_entorno().config;
@@ -127,26 +147,63 @@ pub fn principal(args: &[String]) -> i32 {
         .unwrap_or_default();
     // Uno por uno: si de un monitor no se entiende algo, los demás se ajustan igual.
     let crudos: Vec<&RawValue> = serde_json::from_str(&json).unwrap_or_default();
-    for m in crudos
+    let monitores: Vec<Monitor> = crudos
         .iter()
         .filter_map(|c| serde_json::from_str::<Monitor>(c.get()).ok())
         .filter(|m| !m.disabled && m.es_normal())
-    {
-        let Some(hz) = m.mejor_hz() else { continue };
-        let (nombre, escala) = (&m.name, m.scale.get());
-        let modo = format!("{}x{}@{hz}", m.width, m.height);
+        .collect();
+    // La escala de cada uno: la elegida si no es la que ya tiene; si no, la de ahora.
+    let escalas: Vec<(String, f64, f64)> = monitores
+        .iter()
+        .map(|m| {
+            let ahora: f64 = m.scale.get().parse().unwrap_or(1.0);
+            match escala_elegida(&ajustes, &m.name) {
+                // Hyprland la dice con dos decimales.
+                Some(e) if (e - ahora).abs() > 0.01 => (e.to_string(), ahora, e),
+                _ => (m.scale.get().to_string(), ahora, ahora),
+            }
+        })
+        .collect();
+    for (i, m) in monitores.iter().enumerate() {
+        let (escala, antes, despues) = (&escalas[i].0, escalas[i].1, escalas[i].2);
+        let nombre = &m.name;
+        // Lo que crecieron o encogieron los que están antes que este, a la izquierda o arriba.
+        let mut corrido = (0, 0);
+        for (j, o) in monitores.iter().enumerate() {
+            let (Some(x), Some(y), Some(ox), Some(oy)) = (m.x, m.y, o.x, o.y) else {
+                continue;
+            };
+            let (a, d) = (o.tamano(escalas[j].1), o.tamano(escalas[j].2));
+            if i != j && i64::from(x) >= i64::from(ox) + a.0 {
+                corrido.0 += d.0 - a.0;
+            }
+            if i != j && i64::from(y) >= i64::from(oy) + a.1 {
+                corrido.1 += d.1 - a.1;
+            }
+        }
+        let cambia = corrido != (0, 0) || (despues - antes).abs() > 0.01;
+        let hz = m.mejor_hz();
+        let ahora_mismo = |h: &str| h.parse::<f64>().is_ok_and(|h| (h - m.refresh_rate).abs() < 0.5);
+        // Ya está en ese modo (con tolerancia de 0.5 Hz), o eligió él la frecuencia: no se cambia.
+        let nuevo_hz = hz.filter(|h| !ahora_mismo(h) && !lo_eligio(&ajustes, nombre));
         if probar {
-            decir(&format!("{nombre} → {modo} (escala {escala})\n"));
+            if let Some(hz) = hz {
+                decir(&format!(
+                    "{nombre} → {}x{}@{hz} (escala {escala})\n",
+                    m.width, m.height
+                ));
+            }
             continue;
         }
-        // Ya está en ese modo (con tolerancia de 0.5 Hz): no lo vuelve a poner.
-        let ya = hz.parse::<f64>().is_ok_and(|h| (h - m.refresh_rate).abs() < 0.5);
-        if ya || lo_eligio(&ajustes, nombre) {
+        if nuevo_hz.is_none() && !cambia {
             continue;
         }
+        let actual = format!("{:.2}", m.refresh_rate);
+        let hz = nuevo_hz.unwrap_or(&actual);
+        let modo = format!("{}x{}@{hz}", m.width, m.height);
         let orden = format!(
             "hl.monitor({{ output = \"{nombre}\", mode = \"{modo}\", position = \"{}\", scale = {escala} }})",
-            m.lugar()
+            m.lugar(corrido)
         );
         if hyprctl(&["eval", &orden]).is_none() {
             eprintln!("vortex-pantallas: no pude poner {nombre} en {modo}");
@@ -180,8 +237,14 @@ mod pruebas {
             r#""name":"DP-1","width":2560,"height":1440,"refreshRate":60.0,"scale":1.00,"availableModes":[]"#;
         let con = format!("{{{base},\"x\":-2560,\"y\":0}}");
         let sin = format!("{{{base}}}");
-        assert_eq!(serde_json::from_str::<Monitor>(&con).unwrap().lugar(), "-2560x0");
-        assert_eq!(serde_json::from_str::<Monitor>(&sin).unwrap().lugar(), "auto");
+        assert_eq!(
+            serde_json::from_str::<Monitor>(&con).unwrap().lugar((0, 0)),
+            "-2560x0"
+        );
+        assert_eq!(
+            serde_json::from_str::<Monitor>(&sin).unwrap().lugar((0, 0)),
+            "auto"
+        );
     }
 
     #[test]

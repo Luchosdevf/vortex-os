@@ -11,6 +11,44 @@ Item {
 
     anchors.fill: parent
 
+    // Actualizando no se apaga: se dice aquí (con la pantalla bloqueada los avisos no se ven).
+    property bool avisoActualizando: false
+    Timer { id: quitarAviso; interval: 8000; onTriggered: controls.avisoActualizando = false }
+    function salida(codigo) {
+        if (codigo !== 75) return;
+        controls.avisoActualizando = true;
+        quitarAviso.restart();
+    }
+    Connections {
+        target: controls.screenRoot.poweroffProcess
+        function onExited(codigo) { controls.salida(codigo); }
+    }
+    Connections {
+        target: controls.screenRoot.reloadProcess
+        function onExited(codigo) { controls.salida(codigo); }
+    }
+    Rectangle {
+        z: 10
+        visible: controls.avisoActualizando
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: screenRoot.s(40) }
+        width: Math.min(parent.width - screenRoot.s(40), screenRoot.s(520))
+        height: textoAviso.implicitHeight + screenRoot.s(28)
+        radius: screenRoot.s(14)
+        color: ThemeBackend.surface0
+        Text {
+            id: textoAviso
+            textFormat: Text.PlainText
+            anchors.centerIn: parent
+            width: parent.width - screenRoot.s(28)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: I18n.t("lock.power.updating", "Updating the system: it will not power off or restart until it finishes.")
+            color: ThemeBackend.text
+            font.family: ThemeBackend.fontFamily
+            font.pixelSize: screenRoot.s(14)
+        }
+    }
+
     Item {
         id: bottomInfoTray
         anchors.bottom: parent.bottom

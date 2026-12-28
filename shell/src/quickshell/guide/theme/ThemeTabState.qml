@@ -173,24 +173,6 @@ GuideTab {
         }
     }
 
-    function getSnappedRadius(rawVal) {
-        let snapPoints = [0, 2, 4, 8, 10, 16, 24, 32, 48, 52, 58, 64];
-        let rounded = Math.round(rawVal);
-        let closest = snapPoints[0];
-        let minDiff = Math.abs(rounded - snapPoints[0]);
-        for (let i = 1; i < snapPoints.length; i++) {
-            let diff = Math.abs(rounded - snapPoints[i]);
-            if (diff < minDiff) {
-                minDiff = diff;
-                closest = snapPoints[i];
-            }
-        }
-        if (minDiff <= 2) {
-            return closest;
-        }
-        return rounded;
-    }
-
     Timer {
         id: activateDebounceTimer
         interval: 220
@@ -308,6 +290,8 @@ GuideTab {
 
     FileView {
         id: presetWriter
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         preload: false
     }

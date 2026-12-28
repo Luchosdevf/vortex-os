@@ -41,7 +41,7 @@ Rectangle {
                 buttonIcon: "󰒓"
                 iconFontSize: rootObj.s(16)
                 accentColor: ThemeBackend.surface0
-                textColor: "#ffffff"
+                textColor: ThemeBackend.blancoOTexto
             }
 
             ColumnLayout {
@@ -49,6 +49,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: rootObj.s(2)
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: I18n.t("guide.bar.config.title")
                     font.family: ThemeBackend.fontFamily
@@ -56,6 +57,7 @@ Rectangle {
                     color: ThemeBackend.text
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: I18n.t("guide.bar.config.desc")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(11)

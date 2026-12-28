@@ -91,6 +91,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: view.panel.s(1)
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: qaBtn.etiqueta
                 elide: Text.ElideRight
@@ -100,6 +101,7 @@ Item {
                 color: (qaBtn.isActive && !qaGlass.active) ? ThemeBackend.crust : ThemeBackend.text
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: qaBtn.estado
                 elide: Text.ElideRight
@@ -110,6 +112,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: qaBtn.ficha ? qaCirculo : parent
             font.family: qaBtn.customFontFamily !== "" ? qaBtn.customFontFamily : ThemeBackend.iconFont
             font.pixelSize: qaBtn.customFontSize > 0 ? qaBtn.customFontSize : view.panel.s(qaBtn.ficha ? 16 : 18)
@@ -352,7 +355,7 @@ Item {
             isActive: view.panel.wifiRadioEnabled
             onLeftClicked: {
                 Sounds.playSfx("system/quick_click.wav");
-                Networking.wifiEnabled = !Networking.wifiEnabled;
+                RedAvisos.encenderWifi(!view.panel.wifiRadioEnabled);
             }
             onRightClicked: {
                 view.panel.closeAnim.start();
@@ -368,7 +371,7 @@ Item {
             onLeftClicked: {
                 Sounds.playSfx("system/quick_click.wav");
                 if (Bluetooth.defaultAdapter) {
-                    Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;
+                    RedAvisos.encenderBt(!Bluetooth.defaultAdapter.enabled);
                 }
             }
             onRightClicked: {
@@ -389,16 +392,16 @@ Item {
                 if (enableAirplane) {
                     view.panel.btStateBeforeAirplane = view.panel.btRadioEnabled;
                     view.panel.wifiStateBeforeAirplane = view.panel.wifiRadioEnabled;
-                    Networking.wifiEnabled = false;
-                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = false;
+                    RedAvisos.encenderWifi(false);
+                    RedAvisos.encenderBt(false);
                 } else {
                     let restoreWifi = view.panel.wifiStateBeforeAirplane;
                     let restoreBt = view.panel.btStateBeforeAirplane;
                     if (!restoreWifi && !restoreBt) {
                         restoreWifi = true;
                     }
-                    Networking.wifiEnabled = restoreWifi;
-                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = restoreBt;
+                    RedAvisos.encenderWifi(restoreWifi);
+                    RedAvisos.encenderBt(restoreBt);
                 }
             }
         }

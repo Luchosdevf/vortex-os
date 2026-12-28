@@ -388,6 +388,8 @@ Item {
 
     FileView {
         id: userFile
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         property bool restored: false
 
@@ -858,6 +860,7 @@ Item {
                     visible: root.weeks.length === 0
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: Scaler.s(22)
@@ -866,6 +869,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: Scaler.s(10)

@@ -117,6 +117,7 @@ ApplicationWindow {
             spacing: 14
             Icono { Layout.preferredWidth: 20; Layout.preferredHeight: 20; nombre: nav.icono; color: nav.elegido || zonaNav.containsMouse ? Tema.texto : Tema.suave }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: nav.texto
                 color: nav.elegido || zonaNav.containsMouse ? Tema.texto : Tema.suave
@@ -124,7 +125,7 @@ ApplicationWindow {
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
-            Text { visible: nav.contador >= 0; text: nav.contador; color: Tema.tenue; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; visible: nav.contador >= 0; text: nav.contador; color: Tema.tenue; font.pixelSize: 12 }
         }
         MouseArea { id: zonaNav; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: nav.pulsado() }
     }
@@ -140,7 +141,7 @@ ApplicationWindow {
         radius: 14
         color: elegido ? Tema.texto : zonaChip.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
         Behavior on color { ColorAnimation { duration: 140 } }
-        Text { id: tChip; anchors.centerIn: parent; text: chipBib.texto; color: chipBib.elegido ? Tema.fondo : Tema.texto; font.pixelSize: 12; font.weight: Font.DemiBold }
+        Text { textFormat: Text.PlainText; id: tChip; anchors.centerIn: parent; text: chipBib.texto; color: chipBib.elegido ? Tema.fondo : Tema.texto; font.pixelSize: 12; font.weight: Font.DemiBold }
         MouseArea { id: zonaChip; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chipBib.pulsado() }
     }
 
@@ -186,7 +187,7 @@ ApplicationWindow {
                         Layout.topMargin: 8
                         spacing: 10
                         Image { source: "logo.svg"; sourceSize.width: 64; sourceSize.height: 64; Layout.preferredWidth: 30; Layout.preferredHeight: 30 }
-                        Text { text: "Vortex Player"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
+                        Text { textFormat: Text.PlainText; text: "Vortex Player"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
                     }
                     Navegar { objectName: "navInicio"; texto: "Inicio"; icono: "inicio"; elegido: ventana.pagina === "inicio"; onPulsado: ventana.ir("inicio") }
                     Navegar { objectName: "navBuscar"; texto: "Buscar"; icono: "buscar"; elegido: ventana.pagina === "agregar"; onPulsado: ventana.ir("agregar")
@@ -199,7 +200,7 @@ ApplicationWindow {
                         Layout.leftMargin: 12
                         spacing: 14
                         Icono { Layout.preferredWidth: 20; Layout.preferredHeight: 20; nombre: "biblioteca"; color: Tema.suave }
-                        Text { Layout.fillWidth: true; text: "Tu biblioteca"; color: Tema.suave; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Tu biblioteca"; color: Tema.suave; font.pixelSize: 15; font.weight: Font.DemiBold }
                         BotonIcono {
                             objectName: "nuevaPlaylist"
                             icono: "mas"; tam: 30; ayuda: "Nueva playlist"
@@ -244,6 +245,7 @@ ApplicationWindow {
                         }
                         Item { visible: !lateral.buscando; Layout.fillWidth: true }
                         Text {
+                            textFormat: Text.PlainText
                             id: textoOrden
                             objectName: "ordenBib"
                             text: ({ recientes: "Recientes", agregadas: "Agregadas", az: "A-Z", escuchadas: "Más escuchadas" })[lateral.orden] + "  ▾"
@@ -306,8 +308,8 @@ ApplicationWindow {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 1
-                                        Text { Layout.fillWidth: true; text: "Tus canciones"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                        Text { Layout.fillWidth: true; text: "Toda tu música · " + vp.totales.cuantas; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Tus canciones"; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Toda tu música · " + vp.totales.cuantas; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
                                     }
                                 }
                                 MouseArea { id: zonaTus; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ventana.ir("canciones") }
@@ -333,8 +335,8 @@ ApplicationWindow {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 1
-                                    Text { Layout.fillWidth: true; text: filaPl.modelData.nombre; color: rep.origen === filaPl.modelData.nombre ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: filaPl.modelData.detalle || ""; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: filaPl.modelData.nombre; color: rep.origen === filaPl.modelData.nombre ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: filaPl.modelData.detalle || ""; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
                                 }
                             }
                             MouseArea {
@@ -353,6 +355,7 @@ ApplicationWindow {
                             height: visible ? 70 : 0
                             visible: listaBib.count === 0 && lateral.chip !== ""
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.fill: parent
                                 anchors.margins: 12
                                 text: campoBib.text !== "" ? "No encontré nada con eso."
@@ -392,8 +395,8 @@ ApplicationWindow {
                                         Mosaico { visible: celda.esPl; anchors.fill: parent; rutas: celda.modelData.portadas || []; radio: celda.esPl ? 8 : 0; meGusta: !!celda.modelData.meGusta }
                                         Portada { visible: !celda.esPl; anchors.fill: parent; radio: celda.modelData.tipo === "artista" ? width / 2 : 8; ruta: celda.modelData.portada || "" }
                                     }
-                                    Text { width: parent.width; text: celda.modelData.nombre; color: Tema.texto; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                    Text { width: parent.width; text: celda.modelData.tipo === "artista" ? "Artista" : celda.modelData.tipo === "album" ? "Álbum" : "Playlist"; color: Tema.tenue; font.pixelSize: 11; elide: Text.ElideRight }
+                                    Text { textFormat: Text.PlainText; width: parent.width; text: celda.modelData.nombre; color: Tema.texto; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Text { textFormat: Text.PlainText; width: parent.width; text: celda.modelData.tipo === "artista" ? "Artista" : celda.modelData.tipo === "album" ? "Álbum" : "Playlist"; color: Tema.tenue; font.pixelSize: 11; elide: Text.ElideRight }
                                 }
                                 MouseArea {
                                     id: zonaCel
@@ -487,6 +490,7 @@ ApplicationWindow {
                     Image { anchors.fill: parent; source: vp.seguir.portada || ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "En " + (vp.seguir.nombre || "tu cel") + " sonaba «" + (vp.seguir.titulo || "") + "»"
                           + (vp.seguir.artista ? " de " + vp.seguir.artista : "") + " · " + (vp.seguir.hace || "")
@@ -529,7 +533,7 @@ ApplicationWindow {
             color: Qt.rgba(Tema.azul.r, Tema.azul.g, Tema.azul.b, 0.12)
             border.width: 2
             border.color: Tema.azul
-            Text { anchors.centerIn: parent; text: "Suelta aquí para agregarlo a tu biblioteca"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.DemiBold }
+            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: "Suelta aquí para agregarlo a tu biblioteca"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.DemiBold }
         }
     }
 
@@ -553,9 +557,9 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.margins: 12
             spacing: 0
-            Text { Layout.fillWidth: true; text: avisoCodigo.pide ? avisoCodigo.pide.nombre + " quiere controlar tu música" : ""; color: Tema.suave; font.pixelSize: 13; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
-            Text { objectName: "avisoCodigoTexto"; Layout.fillWidth: true; text: avisoCodigo.pide ? avisoCodigo.pide.codigo : ""; color: Tema.texto; font.pixelSize: 48; font.weight: Font.Black; font.letterSpacing: 12; horizontalAlignment: Text.AlignHCenter }
-            Text { Layout.fillWidth: true; text: "Escribe este código en tu cel"; color: Tema.tenue; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: avisoCodigo.pide ? avisoCodigo.pide.nombre + " quiere controlar tu música" : ""; color: Tema.suave; font.pixelSize: 13; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; objectName: "avisoCodigoTexto"; Layout.fillWidth: true; text: avisoCodigo.pide ? avisoCodigo.pide.codigo : ""; color: Tema.texto; font.pixelSize: 48; font.weight: Font.Black; font.letterSpacing: 12; horizontalAlignment: Text.AlignHCenter }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Escribe este código en tu cel"; color: Tema.tenue; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
         }
         BotonIcono { anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 6; icono: "cerrar"; tam: 28; ayuda: "Ocultar"; onClicked: vp.remotoOcultarCodigo() }
     }
@@ -589,7 +593,7 @@ ApplicationWindow {
         opacity: 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        Text { id: textoAviso; anchors.centerIn: parent; width: parent.width - 36; color: Tema.fondo; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
+        Text { textFormat: Text.PlainText; id: textoAviso; anchors.centerIn: parent; width: parent.width - 36; color: Tema.fondo; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
         Timer { id: ocultar; interval: 3200; onTriggered: aviso.opacity = 0 }
     }
 }

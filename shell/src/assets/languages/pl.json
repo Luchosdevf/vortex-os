@@ -9,11 +9,14 @@
     "select": "Wybierz..."
   },
   "config": {
+    "unsaved_title": "Nie udało się zapisać",
+    "unsaved_body": "Sprawdź, czy na dysku jest miejsce. To, co zrobiłeś, nadal jest na ekranie, ale może zniknąć po zamknięciu.",
     "save_failed_title": "Nie zapisano ustawień",
     "save_failed_body": "Sprawdź, czy jest miejsce na dysku. Poprzednie nadal są zapisane.",
     "damaged_title": "Twoje ustawienia były uszkodzone",
     "damaged_restored": "Przywróciłem te z ostatniego logowania.",
-    "damaged_default": "Brak kopii: wróciły ustawienia fabryczne. Uszkodzony plik to settings.json.danado."
+    "damaged_default": "Brak kopii: wróciły ustawienia fabryczne. Uszkodzony plik to settings.json.danado.",
+    "system_damaged": "Plik systemowy jest uszkodzony"
   },
   "errors": {
     "missing_vortex": "Brakuje polecenia vortex.",
@@ -31,6 +34,8 @@
       "critical_body": "Poziom baterii wynosi {pct}%. Natychmiast podłącz ładowarkę."
     },
     "network": {
+      "portal_title": "Ta sieć wymaga zalogowania",
+      "portal_body": "Nie będzie internetu, dopóki nie zalogujesz się na jej stronie.",
       "gone_title": "Brak internetu",
       "gone_body": "Jesteś w sieci, ale internet nie dochodzi. Dam znać, gdy wróci.",
       "back_title": "Internet wrócił",
@@ -246,6 +251,8 @@
       "blocked": "Odcisk wyłączony"
     },
     "power": {
+      "updating_title": "Aktualizowanie systemu",
+      "updating": "Trwa aktualizacja systemu: nie wyłączy się ani nie uruchomi ponownie, dopóki się nie skończy.",
       "suspend": "Uśpij",
       "reboot": "Uruchom ponownie",
       "power_off": "Wyłącz"
@@ -366,6 +373,18 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "bt_no_empareja": "Nie udało się sparować z %1. Włącz tryb parowania, przysuń bliżej i spróbuj ponownie.",
+      "bt_no_conecta": "Nie udało się połączyć z %1. Sprawdź, czy jest włączone i w pobliżu.",
+      "bt_no_desconecta": "Nie udało się rozłączyć %1.",
+      "bt_bloqueado": "Bluetooth jest zablokowany. Sprawdź tryb samolotowy lub wpisz „rfkill unblock bluetooth” w terminalu.",
+      "bt_no_cambia": "Nie udało się włączyć ani wyłączyć Bluetooth.",
+      "wifi_corta": "Hasło ma co najmniej 8 znaków.",
+      "wifi_bloqueado": "Wi-Fi jest wyłączone przełącznikiem lub klawiszem komputera. Włącz je tam.",
+      "hidden_name": "Nazwa sieci",
+      "hidden_pass": "Hasło (puste, jeśli otwarta)",
+      "wifi_mala_fondo": "Hasło do %1 jest nieprawidłowe. Otwórz panel sieci, aby wpisać je ponownie.",
+      "wifi_no_conecta": "Nie udało się połączyć z %1.",
+      "wifi_no_encuentra": "Nie znaleziono sieci %1. Sprawdź nazwę, z wielkimi literami, i czy jesteś wystarczająco blisko.",
       "wrong_password": "Błędne hasło",
       "enterprise": "Ta sieć wymaga nazwy użytkownika i hasła. Skonfiguruj ją raz przez „nmtui” w terminalu, potem łącz się stąd.",
       "no_ip": "Brak adresu IP",
@@ -386,6 +405,7 @@
       "unpair": "Rozparuj",
       "share_qr": "Udostępnij (QR)",
       "scan": "Skanuj",
+      "hidden": "Ukryta sieć…",
       "sign_in": "Zaloguj się",
       "forget": "Zapomnij",
       "forget_confirm": "Zapomnieć?",
@@ -608,7 +628,7 @@
     "welcome": "Witaj",
     "tagline": "Powłoka pulpitu stworzona dla",
     "you": "Ciebie",
-    "start_preview": "Rozpocznij podgląd"
+    "start_preview": "Zaczynamy"
   },
   "syspanel": {
     "user": {
@@ -1215,6 +1235,40 @@
     "keep_clipboard_sub": "Jeśli wyłączone — pierwotna zawartość schowka jest przywracana po wklejeniu"
   },
   "guide": {
+    "reimagined": {
+      "perk_desktops": "Pulpity premium w stylu Mac i Windows 11",
+      "perk_apps": "Własny menedżer plików i Ustawienia",
+      "perk_game": "Tryb gry Pro: FPS, temperatura i ostatnie 30 s",
+      "perk_backup": "Automatyczna kopia na pendrive lub inny dysk",
+      "perk_wallpapers": "Dynamiczne tapety zmieniające się z porą dnia",
+      "perk_search": "Uniwersalna wyszukiwarka",
+      "perk_captures": "Zrzuty ekranu Pro",
+      "perk_fast": "Szybki start i tylko 500 MB systemu",
+      "paste_first": "Najpierw wklej klucz.",
+      "err_outdated": "Aby aktywować licencje, trzeba zaktualizować Vortexine: uruchom «vortex actualizar».",
+      "err_revoked": "Ten klucz już nie działa: został unieważniony.",
+      "err_other_pc": "Ten klucz jest już aktywny na innym komputerze. Można go przenieść raz na 30 dni.",
+      "err_network": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
+      "err_install": "Klucz jest dobry, ale instalacja się nie udała. Spróbuj za chwilę.",
+      "err_password": "Do zainstalowania Vortex Reimagined potrzebne jest twoje hasło.",
+      "err_old_version": "Ta wersja Vortexine nie potrafi jeszcze aktywować licencji: zaktualizuj ją.",
+      "err_save": "Nie udało się zapisać aktywacji. Spróbuj ponownie.",
+      "err_invalid": "Ten klucz jest nieprawidłowy. Sprawdź, czy jest cały i bez zbędnych spacji.",
+      "owned": "Masz Vortex Reimagined ✓",
+      "installed_restart": "Zainstalowano. Zaloguj się ponownie, aby wypróbować.",
+      "thanks": "Dziękujemy za wsparcie Vortexine's.",
+      "had_it": "Był już na tym komputerze: wklej klucz, aby zainstalować ponownie.",
+      "tagline": "Edycja premium Vortexine's OS",
+      "one_time": "płatność jednorazowa",
+      "and_more": "i więcej…",
+      "paste_here": "Wklej tu klucz",
+      "installing": "Instalowanie…",
+      "activate": "Aktywuj",
+      "buy": "Kup",
+      "activate_license": "Aktywuj licencję",
+      "cancel": "Anuluj",
+      "not_now": "Nie teraz"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "Ładowanie...",
@@ -1428,6 +1482,7 @@
       }
     },
     "welcome": {
+      "ayuda": "Klawisz Super (z logo Windows) otwiera aplikacje.\nSuper + T: terminal   ·   Super + F1: wszystkie skróty\nWi-Fi jest pod ikoną sieci na pasku.\nCoś nie działa? Wpisz «vortex reporte» w terminalu i wyślij utworzony plik.",
       "by_author": "autor: @{author}",
       "about": "O programie",
       "hold_for_tutorial": "Przytrzymaj, aby uruchomić samouczek",
@@ -1563,6 +1618,12 @@
       "gamma": {
         "title": "Filtr światła niebieskiego",
         "desc": "Przełącz ciepłe oświetlenie ekranu"
+      },
+      "confirm": {
+        "title": "Zachować zmianę?",
+        "desc": "Monitor wróci sam za {n} s.",
+        "keep": "Zachowaj (Enter)",
+        "revert": "Cofnij (Esc)"
       },
       "enable": {
         "title": "Włącz ten monitor",
@@ -3171,5 +3232,81 @@
     "words_on": "w,we,na",
     "words_next": "w przyszły",
     "words_list": "odliczanie"
+  },
+  "sistema": {
+    "fps_titulo": "Licznik FPS",
+    "fps_flatpak": "Aby widzieć go w grach Flatpak, zainstaluj warstwę MangoHud: {cmd}",
+    "fps_steam": "Zamknij i ponownie otwórz Steam, aby pojawił się w grach (prawy Shift + F12 go ukrywa).",
+    "fondos_elegir": "Dodaj tapety (filmy lub obrazy)",
+    "fondos_filtro": "Filmy i obrazy",
+    "fondos_todos": "Wszystkie pliki",
+    "fondo_error": "Nie udało się dodać tapety",
+    "fondo_error_c": "{nombre}: sprawdź, czy na dysku jest miejsce.",
+    "fondo_ok": "Dodano tapetę",
+    "fondo_ok_c": "{nombre} to teraz twoja tapeta, zapisana w {carpeta}.",
+    "atajos": "Skróty klawiszowe",
+    "atajos_c": "Super + F1 pokazuje wszystkie skróty. Sam klawisz Super (naciśnij i puść) otwiera aplikacje.",
+    "juego_on": "Włączono tryb gry",
+    "juego_on_c": "Efekty wyłączone podczas gry",
+    "juego_off": "Wyłączono tryb gry",
+    "ia_grafica": "Tryb SI: karta graficzna dla {programa}",
+    "ia_grafica_c": "Wyłączyłem efekty i animowaną tapetę na czas pracy; wrócą same.",
+    "ia_on": "Włączono tryb SI",
+    "ia_on_c": "Efekty i animowana tapeta wstrzymane, gdy SI pracuje.",
+    "claude_listo": "Claude jest gotowy",
+    "claude_listo_c": "Naciśnij Super+A. Stuknij Spację, aby mówić do niego przez mikrofon.",
+    "windows_no": "Nie znalazłem Windowsa w rozruchu tego komputera.",
+    "claude_activando": "Włączanie Claude",
+    "claude_activando_c": "Instalacja dla twojego użytkownika (wymaga internetu)…",
+    "claude_activado": "Claude włączony",
+    "claude_activado_c": "Otwiera go Super+A. Za pierwszym razem zaloguj się na swoje konto Claude.",
+    "claude_fallo": "Nie udało się włączyć Claude",
+    "claude_fallo_c": "Sprawdź połączenie z internetem i spróbuj ponownie w Ustawieniach.",
+    "claude_sesion": "Jesteś już zalogowany: nic więcej nie trzeba.",
+    "claude_apagado": "Claude jest wyłączony",
+    "claude_apagado_c": "Włącz go w Ustawienia → Ogólne → Claude. Potrzebne jest konto Claude.",
+    "claude_entrar": "Zaloguj się do Claude",
+    "cambios": "Zapisałem twoje zmiany w Vortexine's",
+    "cambios_c": "Różniły się od wersji oficjalnej i blokowały aktualizację. Są w {carpeta}",
+    "ligero": "Ustawiono lekki profil",
+    "ligero_c": "Komputer ma {gb} GB RAM: z mniejszą liczbą efektów działa płynniej. Zmienisz to w Ustawienia → Ekran → Wydajność.",
+    "mosaico": "Okna kafelkowe",
+    "mosaico_c": "Każde okno zajmuje swoje miejsce w układzie.",
+    "kde": "Okna jak w KDE",
+    "kde_c": "Pływające, z paskiem tytułu. Przeciągaj je za pasek, a przyczepią się do krawędzi.",
+    "dns": "DNS bez reklam",
+    "dns_c": "Reklamy i trackery są teraz blokowane w całym systemie. Jeśli strona lub hotelowe Wi-Fi się nie ładuje: «{cmd}».",
+    "act_boton": "Aktualizuj",
+    "act_fallo": "Ostatnio nie udało się zaktualizować pakietów systemu; «Aktualizuj» powie dlaczego.",
+    "act_vortex": "Jest nowa wersja Vortexine's.",
+    "act_paquetes": "Pakiety systemu: {n}.",
+    "act_apps": "Aplikacje: {n}.",
+    "act_toca": "Kliknij «Aktualizuj» lub uruchom: {cmd}",
+    "act_titulo": "Dostępne aktualizacje",
+    "act_ventana": "Aktualizacja Vortexine's",
+    "reim_invalida": "Klucz wklejony podczas instalacji jest nieprawidłowy. Sprawdź go i wklej tutaj.",
+    "reim_anulada": "Klucz wklejony podczas instalacji został unieważniony.",
+    "reim_otra_pc": "Twój klucz jest już aktywny na innym komputerze. Można go przenieść raz na 30 dni.",
+    "reim_sin_red": "Podczas instalacji nie było połączenia z serwerem. Wklej tu klucz, aby aktywować.",
+    "reim_pega": "Wklej klucz na karcie Vortex Reimagined, aby go aktywować.",
+    "reim_fallo": "Nie udało się aktywować podczas instalacji. Wklej tu klucz, aby spróbować ponownie.",
+    "captura": "Zrzut ekranu",
+    "captura_no": "Nie udało się zrobić zrzutu ekranu",
+    "captura_ventana": "Zrzut okna",
+    "captura_ventana_no": "Brak aktywnego okna",
+    "captura_ok": "Skopiowano zrzut ekranu",
+    "captura_ok_c": "Wklej przez Ctrl+V. Zapisany także w {carpeta}.",
+    "captura_sin": "Zrzut skopiowany, ale niezapisany",
+    "captura_sin_c": "Wklej przez Ctrl+V. Nie można zapisać w {carpeta}: sprawdź wolne miejsce na dysku.",
+    "terminal": "Nie udało się otworzyć terminala",
+    "terminal_disco": "Dysk lub pendrive zgłasza błędy odczytu. Jeśli testujesz z pendrive'a, nagraj go ponownie lub użyj innego. ({error})",
+    "terminal_nada": "kitty zamknął się bez podania powodu.",
+    "ocr_titulo": "Kopiuj tekst z ekranu",
+    "ocr_falta": "Brakuje tesseract. Zainstaluj go: {cmd}",
+    "ocr_corto": "Kopiuj tekst",
+    "ocr_captura": "Nie udało się przechwycić obszaru",
+    "ocr_nada": "Nie znaleziono tekstu w tym obszarze. Spróbuj większego obszaru lub wyraźniejszych liter.",
+    "ocr_ok": "Skopiowano tekst",
+    "ocr_acentos": "Aby dobrze czytać akcenty i ñ: {cmd}"
   }
 }

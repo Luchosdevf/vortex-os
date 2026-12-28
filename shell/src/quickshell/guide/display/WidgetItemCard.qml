@@ -52,6 +52,7 @@ Rectangle {
             spacing: rootObj.s(1)
 
             Text {
+                textFormat: Text.PlainText
                 text: widgetItemCard.typeInfo && widgetItemCard.typeInfo.name ? widgetItemCard.typeInfo.name : widgetItemCard.wType
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)
@@ -62,6 +63,7 @@ Rectangle {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: (widgetItemCard.modelData.wVariant || "default") + " • " + Math.round(widgetItemCard.modelData.wWidth || 0) + "x" + Math.round(widgetItemCard.modelData.wHeight || 0) + " @ (" + Math.round(widgetItemCard.modelData.wX || 0) + ", " + Math.round(widgetItemCard.modelData.wY || 0) + ")"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(10)

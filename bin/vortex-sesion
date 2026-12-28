@@ -56,7 +56,7 @@ if [[ -e "$marca_actualizar" && ! -e "$estado/actualizado-al-entrar" ]] && comma
     command -v kitty >/dev/null || { abrir_reimagined; exit 0; }
     kitty --title "Actualizar Vortexine's" -e bash -c '
       echo "Bienvenido a Vortexine'"'"'s OS. Lo pongo en su última versión: es solo esta vez y tarda unos minutos."
-      echo "Te va a pedir tu contraseña (la que pusiste al instalar)."
+      echo "Te va a pedir tu contraseña (la que pusiste al instalar). Al escribirla no se ve nada: es normal."
       echo
       if vortex actualizar; then
         : >"$1"

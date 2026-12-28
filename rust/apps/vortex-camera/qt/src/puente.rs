@@ -243,12 +243,13 @@ fn nombre_archivo(r: &std::path::Path) -> String {
 
 fn abrir(ruta: &std::path::Path) {
     // Como QDesktopServices.openUrl: el administrador de archivos de la persona.
-    let _ = std::process::Command::new("xdg-open")
-        .arg(ruta)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
+    let _ = vortex_core::procesos::soltar(
+        std::process::Command::new("xdg-open")
+            .arg(ruta)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null()),
+    );
 }
 
 /// Corre `trabajo` en otro hilo y manda el resultado a `listo`, en el hilo de la interfaz.
@@ -269,13 +270,22 @@ impl qobject::Puente {
     fn poner_camaras(mut self: Pin<&mut Self>) {
         let v = variante(&self.rust().almacen.camaras_publicas());
         self.as_mut().set_camaras(v);
-        self.camaras_cambio();
+        self.as_mut().camaras_cambio();
+        self.avisar_sin_guardar();
     }
 
     fn poner_ventanas(mut self: Pin<&mut Self>) {
         let v = variante(&self.rust().almacen.ventanas_publicas());
         self.as_mut().set_ventanas(v);
-        self.ventanas_cambio();
+        self.as_mut().ventanas_cambio();
+        self.avisar_sin_guardar();
+    }
+
+    fn avisar_sin_guardar(self: Pin<&mut Self>) {
+        let texto = self.rust().almacen.aviso_sin_guardar();
+        if let Some(t) = texto {
+            self.avisar(&t, true);
+        }
     }
 
     fn poner_estados(mut self: Pin<&mut Self>) {

@@ -132,9 +132,9 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 1
-                Text { Layout.fillWidth: true; text: parte.p.titulo; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                Text { Layout.fillWidth: true; text: parte.p.valor; color: Tema.suave; font.pixelSize: 12; font.features: { "tnum": 1 }; elide: Text.ElideRight; visible: text !== "" }
-                Text { Layout.fillWidth: true; text: parte.p.detalle; color: Tema.tenue; font.pixelSize: 11; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: parte.p.titulo; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: parte.p.valor; color: Tema.suave; font.pixelSize: 12; font.features: { "tnum": 1 }; elide: Text.ElideRight; visible: text !== "" }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: parte.p.detalle; color: Tema.tenue; font.pixelSize: 11; elide: Text.ElideRight }
             }
         }
         MouseArea { id: zonaParte; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pagina.elegido = parte.p.clave }
@@ -145,8 +145,8 @@ Item {
         property string v: ""
         property bool grande: true
         spacing: 2
-        Text { text: parent.t; color: Tema.tenue; font.pixelSize: 12 }
-        Text { text: parent.v; color: Tema.texto; font.pixelSize: parent.grande ? 22 : 14; font.weight: parent.grande ? Font.DemiBold : Font.Normal; font.features: { "tnum": 1 } }
+        Text { textFormat: Text.PlainText; text: parent.t; color: Tema.tenue; font.pixelSize: 12 }
+        Text { textFormat: Text.PlainText; text: parent.v; color: Tema.texto; font.pixelSize: parent.grande ? 22 : 14; font.weight: parent.grande ? Font.DemiBold : Font.Normal; font.features: { "tnum": 1 } }
     }
 
     RowLayout {
@@ -160,7 +160,7 @@ Item {
             Layout.preferredWidth: 270
             Layout.fillHeight: true
             spacing: 14
-            Text { text: "Rendimiento"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; text: "Rendimiento"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.Bold }
             Flickable {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -197,8 +197,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: false
                     spacing: 12
-                    Text { text: pagina.det ? pagina.det.titulo : ""; color: Tema.texto; font.pixelSize: 24; font.weight: Font.Bold }
+                    Text { textFormat: Text.PlainText; text: pagina.det ? pagina.det.titulo : ""; color: Tema.texto; font.pixelSize: 24; font.weight: Font.Bold }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignRight
                         text: pagina.det ? pagina.det.modelo : ""
@@ -230,7 +231,7 @@ Item {
                                         anchors.centerIn: parent
                                         spacing: 6
                                         Icono { width: 14; height: 14; nombre: modelData[1]; color: sel ? Tema.sobreAcento : Tema.suave; anchors.verticalCenter: parent.verticalCenter }
-                                        Text { text: modelData[0]; color: sel ? Tema.sobreAcento : Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                                        Text { textFormat: Text.PlainText; text: modelData[0]; color: sel ? Tema.sobreAcento : Tema.suave; font.pixelSize: 12; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                                     }
                                     MouseArea { id: zonaVista; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pagina.porNucleo = modelData[2] }
                                 }
@@ -239,7 +240,7 @@ Item {
                     }
                 }
 
-                Text { text: pagina.det ? pagina.det.etiqueta : ""; color: Tema.tenue; font.pixelSize: 12 }
+                Text { textFormat: Text.PlainText; text: pagina.det ? pagina.det.etiqueta : ""; color: Tema.tenue; font.pixelSize: 12 }
 
                 // Gráfica grande (o una por núcleo)
                 Item {
@@ -263,6 +264,7 @@ Item {
                             color: pagina.det ? pagina.det.tinta : Tema.azul
                         }
                         Text {   // la escala de arriba, cuando se ajusta sola
+                            textFormat: Text.PlainText
                             visible: pagina.det && pagina.det.maximo === 0
                             anchors.right: parent.right
                             anchors.top: parent.top
@@ -297,6 +299,7 @@ Item {
                                     valores: pagina.h.nucleos[index] || []
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 6
                                     text: index + "  ·  " + Fmt.pct(pagina.r.cpu.nucleos[index] || 0)
                                     color: Tema.tenue
@@ -326,6 +329,7 @@ Item {
                         color: Tema.azul
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 8
                         text: pagina.det && pagina.det.extra ? pagina.det.extra.etiqueta : ""
                         color: Tema.tenue
@@ -343,7 +347,7 @@ Item {
                     readonly property real total: pagina.listo ? pagina.r.mem.total : 1
                     readonly property real usada: pagina.listo ? pagina.r.mem.usada : 0
                     readonly property real cache: pagina.listo ? Math.min(pagina.r.mem.cache, total - usada) : 0
-                    Text { text: "Cómo se reparte"; color: Tema.tenue; font.pixelSize: 12 }
+                    Text { textFormat: Text.PlainText; text: "Cómo se reparte"; color: Tema.tenue; font.pixelSize: 12 }
                     Rectangle {
                         id: barraMem
                         Layout.fillWidth: true
@@ -365,7 +369,7 @@ Item {
                                 required property var modelData
                                 spacing: 6
                                 Rectangle { width: 10; height: 10; radius: 3; color: modelData[1]; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: modelData[0]; color: Tema.suave; font.pixelSize: 12 }
+                                Text { textFormat: Text.PlainText; text: modelData[0]; color: Tema.suave; font.pixelSize: 12 }
                             }
                         }
                     }

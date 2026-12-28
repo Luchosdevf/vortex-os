@@ -33,6 +33,7 @@ Pagina {
                 Layout.fillWidth: true
                 spacing: 10
                 Text {
+                    textFormat: Text.PlainText
                     id: titulo
                     Layout.fillWidth: true
                     text: raiz.d.nombre ? raiz.d.nombre : ""
@@ -46,11 +47,13 @@ Pagina {
                 spacing: 8
                 Sello { visible: raiz.d.verificado === true; tam: 18 }
                 Text {
+                    textFormat: Text.PlainText
                     text: (raiz.d.desarrollador ? raiz.d.desarrollador : "")
                     color: Tema.suave
                     font.pixelSize: 15
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: raiz.d.verificado === true
                     text: "· Verificado"
                     color: Tema.azul
@@ -58,6 +61,7 @@ Pagina {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: text !== ""
                 text: raiz.d.resumen ? raiz.d.resumen : ""
@@ -66,6 +70,7 @@ Pagina {
                 wrapMode: Text.WordWrap
             }
             Text {
+                textFormat: Text.PlainText
                 visible: text !== ""
                 text: raiz.d.descargasTexto ? raiz.d.descargasTexto : ""
                 color: Tema.tenue
@@ -108,6 +113,7 @@ Pagina {
             width: parent.width - 80
             spacing: 6
             Text {
+                textFormat: Text.PlainText
                 text: "Para tu PC"
                 color: Tema.violeta
                 font.pixelSize: 12
@@ -152,6 +158,7 @@ Pagina {
             NumberAnimation { from: 0.5; to: 1; duration: 800 }
         }
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: "Cargando información…"
             color: Tema.tenue
@@ -234,6 +241,7 @@ Pagina {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             text: modelData.etiqueta
                             color: Tema.tenue
@@ -241,6 +249,7 @@ Pagina {
                             elide: Text.ElideRight
                         }
                         Text {
+                            textFormat: Text.PlainText
                             id: valor
                             width: parent.width
                             text: modelData.enlace ? modelData.valor.replace(/^https?:\/\//, "").replace(/\/$/, "") : modelData.valor

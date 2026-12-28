@@ -50,6 +50,7 @@ Rectangle {
                 onClicked: fila.escuchar()
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: !avance.visible
                 text: fila.actual ? "♪" : (fila.numero > 0 ? fila.numero : "")
@@ -63,11 +64,12 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            Text { Layout.fillWidth: true; text: fila.titulo; color: avance.mio || fila.actual ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: fila.titulo; color: avance.mio || fila.actual ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
             Row {
                 Layout.fillWidth: true
                 spacing: 0
                 Text {
+                    textFormat: Text.PlainText
                     id: enlace
                     visible: fila.artista !== ""
                     text: fila.artista
@@ -78,17 +80,17 @@ Rectangle {
                     width: Math.min(implicitWidth, parent.width)
                     MouseArea { id: zonaArtista; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Nav.artista(fila.artista, "") }
                 }
-                Text { visible: fila.detalle !== ""; text: (fila.artista !== "" ? "  ·  " : "") + fila.detalle; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight; width: Math.min(implicitWidth, Math.max(0, parent.width - enlace.width)) }
+                Text { textFormat: Text.PlainText; visible: fila.detalle !== ""; text: (fila.artista !== "" ? "  ·  " : "") + fila.detalle; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight; width: Math.min(implicitWidth, Math.max(0, parent.width - enlace.width)) }
             }
         }
         RowLayout {
             visible: fila.estado !== ""
             spacing: 6
             Icono { Layout.preferredWidth: 16; Layout.preferredHeight: 16; nombre: fila.estado === "biblioteca" ? "visto" : "descargar"; color: fila.estado === "biblioteca" ? Tema.exito : Tema.azul }
-            Text { text: fila.estado === "biblioteca" ? "En tu biblioteca" : "Bajando…"; color: Tema.suave; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; text: fila.estado === "biblioteca" ? "En tu biblioteca" : "Bajando…"; color: Tema.suave; font.pixelSize: 12 }
         }
         Boton { visible: fila.estado === "" && fila.puedeBajar; text: "Bajar"; icono: "descargar"; tipo: "secundario"; enabled: !!vp.ajustes.hayYtDlp; onClicked: fila.bajar() }
         BotonIcono { visible: fila.estado === "" && fila.puedeBajar; icono: "playlist"; ayuda: "Bajar y agregar a una playlist"; enabled: !!vp.ajustes.hayYtDlp; onClicked: fila.bajarEnPlaylist() }
-        Text { text: fila.duracion > 0 ? fila.tiempo(fila.duracion) : ""; color: Tema.tenue; font.pixelSize: 12; font.features: { "tnum": 1 }; Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight }
+        Text { textFormat: Text.PlainText; text: fila.duracion > 0 ? fila.tiempo(fila.duracion) : ""; color: Tema.tenue; font.pixelSize: 12; font.features: { "tnum": 1 }; Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight }
     }
 }

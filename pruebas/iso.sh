@@ -158,6 +158,19 @@ for f in sorted(glob.glob(cal + "/modules/shellprocess_vortex-*.conf")):
             if v not in ("ROOT", "USER") and not v.startswith("gs["):
                 mal.append(f"{os.path.basename(f)}: ${{{v}}} no lo sustituye Calamares")
 
+# Al vencerse el «timeout» Calamares da por fallida TODA la instalación (con el disco ya borrado). Un límite
+# largo no cuesta nada; uno corto corta a quien tiene un disco mecánico o una USB lenta.
+for f in sorted(glob.glob(cal + "/modules/shellprocess_vortex-*.conf")):
+    n = os.path.basename(f)
+    c = cargar("modules/" + n)
+    limites = [c.get("timeout", 30)] + [it["timeout"] for it in c["script"] if isinstance(it, dict) and "timeout" in it]
+    if min(limites) < 600:
+        mal.append(f"{n}: un límite de {min(limites)} s puede cortar la instalación en una PC lenta (mínimo 600)")
+# Lo que se anuncia como «si falla, no detiene la instalación» tampoco la detiene si se pasa del límite.
+for n in ("shellprocess_vortex-edicion-paquetes.conf", "shellprocess_vortex-reimagined.conf"):
+    if not all(t for _, t in comandos("modules/" + n)):
+        mal.append(f"{n}: es opcional, su comando lleva «-»")
+
 def correr(cmd, path, **kw):
     env = dict(os.environ, PATH=path)
     return subprocess.run(["/bin/sh", "-c", cmd], capture_output=True, text=True, env=env, **kw)
@@ -328,6 +341,26 @@ elif command -v uv >/dev/null && timeout 90 uv run --no-project --with pyyaml py
   python_yaml=(uv run --no-project --with pyyaml python -I)
 fi
 # sof-firmware (sonido de las laptops Intel con SOF) va en la imagen, como paquete de verdad (no comentado).
+# Cada sistema de archivos que ofrece el instalador tiene en el USB con qué formatearlo (xfs no lo tenía: fallaba
+# con el disco ya particionado).
+fs_sin_programa() {
+  local fs p
+  while read -r fs; do
+    case "${fs,,}" in btrfs) p=btrfs-progs ;; ext4) p=e2fsprogs ;; xfs) p=xfsprogs ;; f2fs) p=f2fs-tools ;; *) p="¿$fs?" ;; esac
+    grep -qx "$p" "$AQUI/iso/paquetes.txt" || echo "$p"
+  done < <(sed -n 's/^availableFileSystemTypes: *\[\(.*\)\]/\1/p' "$AQUI/iso/airootfs/etc/calamares/modules/partition_vortex.conf" | tr -d '" ' | tr ',' '\n')
+}
+probar "el USB trae con qué formatear lo que ofrece el instalador" test -z "$(fs_sin_programa)"
+# El instalador en español de México: los textos que a Calamares le faltan van en la ISO, compilados (.qm).
+idiomas_instalador() {
+  local d="$AQUI/iso/airootfs/usr/share/calamares/lang" f
+  for f in calamares_es_MX calamares_es_PR calamares_pt_PT kb_es kb_pt_BR; do
+    [[ "$(head -c4 "$d/$f.qm" 2>/dev/null | od -An -tx1 | tr -d ' \n')" == 3cb86418 ]] || return 1
+  done
+  # Con uno que se llame «calamares_es» se taparía el español completo que ya trae Calamares.
+  [[ ! -e "$d/calamares_es.qm" ]]
+}
+probar "el instalador trae completo el español de México y los nombres de los teclados" idiomas_instalador
 probar "paquetes.txt: lleva sof-firmware" grep -qx 'sof-firmware' "$AQUI/iso/paquetes.txt"
 # fstrim.timer encendido en el preset que construir.sh deja en la imagen (y no solo en un comentario).
 preset_tiene() { grep -qx "$1" <<<"$(sed -n '/10-vortex\.preset" <</,/^PRESET$/p' "$AQUI/iso/construir.sh")"; }
@@ -520,13 +553,14 @@ import io.calamares.core 1.0
 Window {
     id: v
     width: 860; height: 580; visible: true
-    property var faltan: ["erase", "alongside", "chica", "replace", "manual", ""]
+    property var faltan: ["erase", "alongside", "chica", "otro", "replace", "manual", ""]
     function buscar(o) { if (o.objectName === "titulo") return o; for (const h of o.children) { const r = buscar(h); if (r) return r } return null }
     function sigue() {
         if (!faltan.length) return Qt.quit();
         const e = faltan.shift();
         l.item.efiMb = e === "chica" ? 100 : 500;
-        Global.elegido = e === "chica" ? "alongside" : e; l.item.onActivate();
+        l.item.otroCachyos = e === "otro";
+        Global.elegido = e === "chica" || e === "otro" ? "alongside" : e; l.item.onActivate();
         console.log("DISCO [" + e + "] " + buscar(l.item).text);
         Qt.callLater(() => l.item.grabToImage(r => { r.saveToFile("disco-" + (e || "nada") + ".png"); v.sigue() }));
     }
@@ -540,6 +574,8 @@ EOF
   probar "página Tu disco: borrar disco dice que se borra TODO" dice erase "Se va a borrar TODO ese disco"
   probar "página Tu disco: instalar junto dice que lo tuyo se queda" dice alongside "Lo que ya tienes se queda"
   probar "página Tu disco: junto a Windows con su EFI de 100 MB avisa antes de tocar nada" dice chica "Así no va a caber: elige «Particionado manual»"
+  probar "página Tu disco: con otro CachyOS avisa antes de tocar nada" \
+    grep -qF "DISCO [otro] Ya hay un CachyOS o un Vortexine's" "$T/qml-disco.out"
   probar "página Tu disco: reemplazar dice qué partición se borra" dice replace "Se borra solo la partición que elegiste"
   probar "página Tu disco: a mano no promete nada de más" dice manual "Se hará justo lo que marcaste"
   probar "página Tu disco: si no sabe qué se eligió, no lo adivina" dice "" "Revisa bien qué se va a borrar"
@@ -1014,7 +1050,7 @@ probar "RUSTFLAGS heredado del entorno: también se vuelve genérico" \
   bash -c "! sed -n 3p '$Mk/pk/banderas.txt' | grep -q native && sed -n 3p '$Mk/pk/banderas.txt' | grep -q 'target-cpu=x86-64'"
 banderas "$Mk/sin-rust/makepkg.conf" -u RUSTFLAGS
 probar "sin RUSTFLAGS en ninguna parte: queda target-cpu=x86-64 explícito (para que ~/.cargo/config.toml no lo cambie)" \
-  bash -c "grep -qx -- '-C target-cpu=x86-64' <(sed -n 3p '$Mk/pk/banderas.txt')"
+  bash -c "grep -qx -- '-C target-cpu=x86-64' <(sed -n 3p '$Mk/pk/banderas.txt' | sed -E 's/ +--remap-path-prefix=[^ ]+//g')"
 banderas "$Mk/no-existe.conf"
 probar "sin makepkg.conf que leer: falla con un aviso, no compila" bash -c "grep -q 'No puedo leer' '$T/mk.out' && [[ ! -e '$Mk/pk/banderas.txt' ]]"
 rm -rf "$Mk"

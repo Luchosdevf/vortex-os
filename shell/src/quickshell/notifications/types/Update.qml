@@ -15,6 +15,7 @@ Notification {
     overrideClick: true
 
     onCardClicked: {
+        if (faceRoot.conCandado) return;
         var n = delegateWrapper ? delegateWrapper.realNotif : null;
         if (n && n.actions) {
             for (var i = 0; i < n.actions.length; i++) {
@@ -39,6 +40,7 @@ Notification {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: "󰚰"
                 font.family: ThemeBackend.fontFamily
@@ -50,6 +52,7 @@ Notification {
 
     headerArea: [
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             horizontalAlignment: I18n.textAlignment
             text: model ? (model.displayName || model.appName || "Serpantinum Updater") : "Serpantinum Updater"

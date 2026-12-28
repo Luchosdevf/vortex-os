@@ -29,6 +29,7 @@ Item {
     property real bgOpacity: 1.0
     property color filledTextColor: ThemeBackend.crust
     property int fillDuration: 800
+    property bool mantener: true   // Vortex: false = basta un clic (se llena solo al soltar)
     property int autoResetTimeout: 1200
     property bool action_highlight: false
 
@@ -83,6 +84,7 @@ Item {
             spacing: 12
 
             Text {
+                textFormat: Text.PlainText
                 id: iconText
                 visible: root.buttonIcon !== ""
                 text: root.buttonIcon
@@ -115,6 +117,7 @@ Item {
                 spacing: 2
 
                 Text {
+                    textFormat: Text.PlainText
                     id: rtlMainText
                     visible: I18n.rtl && root.buttonText !== ""
                     text: root.buttonText
@@ -194,6 +197,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: charText
                                 anchors.centerIn: parent
                                 text: charSlot.modelData === " " ? "\u00A0" : charSlot.modelData
@@ -223,6 +227,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: subTextItem
                     visible: root.subText !== ""
                     text: root.subText
@@ -407,7 +412,7 @@ Item {
             }
 
             onReleased: {
-                if (!root.isTriggered && root.fillLevel < 1.0) {
+                if (root.mantener && !root.isTriggered && root.fillLevel < 1.0) {
                     if (root.chargingSoundHandle !== -1 && typeof Sounds !== "undefined") {
                         Sounds.stopSfx(root.chargingSoundHandle);
                         root.chargingSoundHandle = -1;

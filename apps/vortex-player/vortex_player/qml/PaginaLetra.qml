@@ -88,11 +88,12 @@ Rectangle {
                     radius: 14
                     color: raiz.modo === modelData.id ? "white" : (z.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent")
                     Behavior on color { ColorAnimation { duration: 140 } }
-                    Text { id: t; anchors.centerIn: parent; text: modelData.t; font.pixelSize: 13; font.weight: Font.DemiBold; color: raiz.modo === modelData.id ? "#111" : "white" }
+                    Text { textFormat: Text.PlainText; id: t; anchors.centerIn: parent; text: modelData.t; font.pixelSize: 13; font.weight: Font.DemiBold; color: raiz.modo === modelData.id ? "#111" : "white" }
                     MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vp.ponerModoLetra(modelData.id) }
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: raiz.trad.estado === "cargando" && !raiz.hayTrad && !raiz.hayRomaji
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Traduciendo…"
@@ -139,6 +140,7 @@ Rectangle {
                 width: parent.width
                 spacing: 4
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: linea.modelData.texto || (raiz.letra.sincronizada ? "♪" : "")
                     wrapMode: Text.WordWrap
@@ -149,6 +151,7 @@ Rectangle {
                     Behavior on color { ColorAnimation { duration: 350 } }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: linea.sub !== ""
                     width: parent.width
                     text: linea.sub
@@ -177,6 +180,7 @@ Rectangle {
         spacing: 10
         Icono { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 46; Layout.preferredHeight: 46; nombre: "letra"; color: "white"; trazo: 1.5 }
         Text {
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignHCenter
             text: !rep.cancion.ruta ? "Toca una canción para ver su letra"
                 : raiz.letra.buscando ? "Buscando la letra…"

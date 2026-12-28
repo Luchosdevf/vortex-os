@@ -31,6 +31,7 @@ Rectangle {
             smooth: true
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: "Vortexine's\nShop"
             color: Tema.texto
@@ -69,6 +70,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: etiquetaCategorias
         anchors.top: androidItem.bottom
         anchors.topMargin: 18

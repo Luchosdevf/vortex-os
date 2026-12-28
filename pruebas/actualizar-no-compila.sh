@@ -4,7 +4,10 @@
 # con la versión anterior completa (comandos, barra, programas y config que se entienden) y al reintentar se pone al
 # día. También reproduce cómo quedaba a medias con la 5.1.9 y cómo se arregla solo.
 #
-#   pruebas/actualizar-no-compila.sh
+# La parte «cortes» sale desde la 5.2.0 publicada: corte de luz en cada paso, dos actualizaciones a la vez, disco
+# lleno, repositorio o firma caídos y archivos tuyos cambiados.
+#
+#   pruebas/actualizar-no-compila.sh [cortes]   (con «cortes», solo esa parte)
 #
 # Usa bin/vortex, git, cargo, makepkg y pacman de verdad, con paquetes chicos que se llaman como los de Vortexine's,
 # en una raíz de mentira (pacman --root, con fakeroot): no toca tu sistema ni pide contraseña. Lo demás (sudo,
@@ -13,6 +16,8 @@
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VIEJA=b1e4e567   # la 5.1.9 publicada
+PUBLICADA=ffe1c058   # la 5.2.0 publicada
+PARTE=""
 
 falta=""
 for c in pacman makepkg fakeroot git cargo script flock repo-add; do
@@ -24,22 +29,24 @@ if [[ -n "$falta" ]]; then
 fi
 
 # --- De root: se corre como un usuario nuevo ------------------------------------------------------------
+[[ "${1:-}" != cortes ]] || PARTE=cortes
 if ((EUID == 0)) && [[ "${1:-}" != --origen ]]; then
   USUARIO="vxprueba$$"
   O="$(mktemp -d "${TMPDIR:-/tmp}/vortex-nocompila-origen.XXXXXX")"
   trap 'pkill -KILL -u "$USUARIO" 2>/dev/null; userdel "$USUARIO" 2>/dev/null; rm -rf "$O"' EXIT
   cp "$AQUI/bin/vortex" "$O/vortex"
   git -c safe.directory="$AQUI" -C "$AQUI" show "$VIEJA:bin/vortex" >"$O/vortex-5.1.9" 2>/dev/null || rm -f "$O/vortex-5.1.9"
+  git -c safe.directory="$AQUI" -C "$AQUI" show "$PUBLICADA:bin/vortex" >"$O/vortex-5.2.0" 2>/dev/null || rm -f "$O/vortex-5.2.0"
   cp "${BASH_SOURCE[0]}" "$O/prueba.sh"
   useradd -M -d "$O/casa-usuario" "$USUARIO" || { echo "no pude crear el usuario de prueba"; exit 1; }
   chown -R "$USUARIO" "$O"
   chmod 755 "$O"
-  runuser -u "$USUARIO" -- bash "$O/prueba.sh" --origen "$O"
+  runuser -u "$USUARIO" -- bash "$O/prueba.sh" --origen "$O" "$PARTE"
   exit
 fi
 
 if [[ "${1:-}" == --origen ]]; then
-  O="$2"
+  O="$2" PARTE="${3:-}"
   T="$(mktemp -d "$O/t.XXXXXX")"
 else
   T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-nocompila.XXXXXX")"
@@ -47,9 +54,11 @@ else
   mkdir -p "$O"
   cp "$AQUI/bin/vortex" "$O/vortex"
   git -C "$AQUI" show "$VIEJA:bin/vortex" >"$O/vortex-5.1.9" 2>/dev/null || rm -f "$O/vortex-5.1.9"
+  git -C "$AQUI" show "$PUBLICADA:bin/vortex" >"$O/vortex-5.2.0" 2>/dev/null || rm -f "$O/vortex-5.2.0"
 fi
 trap 'chmod -R u+w "$T" 2>/dev/null; [[ -n "${GUARDAR:-}" ]] || rm -rf "$T"' EXIT
 FALLOS=0
+pgrep_() { /usr/bin/pgrep "$@"; }
 probar() { if eval "$2"; then printf '  ok  %s\n' "$1"; else printf '  MAL %s\n' "$1"; FALLOS=$((FALLOS + 1)); fi; }
 
 # --- Programas falsos -------------------------------------------------------------------------------------
@@ -68,20 +77,38 @@ for c in pgrep hyprctl vortex vortex-usb vortex-enlace vortex-shared vortex-pdf 
   vortex-gestor vortex-camara; do
   falso "$c" "echo \"$c \$*\" >>\"$T/falsos.log\"; exit 1"
 done
-falso paru 'exit 0'   # --version, -Qua y -Syu: el sistema está al día
+# --version, -Qua y -Syu: el sistema está al día (o su firma no se puede comprobar).
+falso paru '[[ "${FALLA:-}" == firma && " $* " == *" -Syu "* ]] || exit 0; echo "error: cachyos: la firma de «CachyOS» tiene una clave «ABC» desconocida"; exit 1'
+# Un corte de luz: mueren de golpe todos los de la sesión de la actualización.
+falso corte 'sid="$(ps -o sid= $$ | tr -d " ")"; [[ -n "$sid" && "$sid" != "$(ps -o sid= "$SESION_PRUEBA" | tr -d " ")" ]] || exit 1; : >"$PRUEBA/cortado"; /usr/bin/pkill -KILL -s "$sid"; sleep 5' 
 # De un código de root, la copia donde se construye sale con permiso de escritura (aquí lo de «root» se finge
 # quitando ese permiso, y tar lo copiaría así).
 falso tar '[[ " $* " == *" -cf "* ]] && exec /usr/bin/tar --mode=u+w "$@"; exec /usr/bin/tar "$@"'
 falso notify-send "printf '%s\\n' \"\$*\" >>\"$T/avisos.log\"; [[ \" \$* \" == *' -p '* ]] && echo 7; exit 0"
 # pacman de verdad, contra la raíz de mentira. fakeroot basta para que instale ahí.
-falso pacman "exec fakeroot /usr/bin/pacman --config '$T/pacman.conf' --root '$T/raiz' --dbpath '$T/raiz/var/lib/pacman' \\
-  --cachedir '$T/cache-pacman' --logfile '$T/pacman.log' --hookdir '$T/hooks' \"\$@\""
+falso pacman "p() { fakeroot /usr/bin/pacman --config '$T/pacman.conf' --root '$T/raiz' --dbpath '$T/raiz/var/lib/pacman' \\
+  --cachedir '$T/cache-pacman' --logfile '$T/pacman.log' --hookdir '$T/hooks' \"\$@\"; }
+[[ \" \$* \" == *' -U '* ]] || { p \"\$@\"; exit; }
+case \"\${FALLA:-}:\${CORTA:-}\" in
+  lento-pacman:*) : >\"\$PRUEBA/compilando\"; sleep 60 ;;
+  lleno-pacman:*) echo 'error: Partición / demasiado llena'; echo 'error: no hay suficiente espacio libre en disco'; exit 1 ;;
+  *:pacman-antes) corte ;;
+  *:pacman-despues) p \"\$@\"; corte ;;
+  # A media transacción: queda el candado, el programa vacío y su ficha vacía.
+  *:pacman-a-medias) p \"\$@\"; : >'$T/raiz/usr/lib/vortex/vortex-bench-rs'; for f in '$T'/raiz/var/lib/pacman/local/vortex-rust-*/desc; do : >\"\$f\"; done
+    : >'$T/raiz/var/lib/pacman/db.lck'; corte ;;
+esac
+p \"\$@\""
 # sudo de mentiras: solo deja pasar pacman (el de arriba), git sobre el código y archivos dentro de la prueba. Como
 # en la ISO el código es de root, para git se le da permiso de escribir y se le quita al terminar.
 cat >"$T/bin/sudo" <<FALSO
 #!/usr/bin/env bash
 while [[ "\${1:-}" == -n ]]; do shift; done
 [[ "\${1:-}" == -v || \$# == 0 ]] && exit 0
+case "\${CORTA:-}: \$* " in
+  git:*" merge "*|comandos:*" install -Dm755 "*destino*|version:*" sed -i "*vortex-release*) corte ;;
+esac
+[[ "\${FALLA:-}" == lleno-comandos && " \$* " == *" install -Dm755 "*destino* ]] && { echo "install: no se puede escribir: No queda espacio en el dispositivo" >&2; exit 1; }
 case "\$1" in
   pacman) exec "\$@" ;;
   env)
@@ -120,9 +147,9 @@ arch=('any')
 package() { install -Dm644 /dev/null "$pkgdir/usr/share/dependencia-nueva/marca"; }
 EOF
 limpio() {
-  env -i HOME="$T/casa" PATH="$T/bin:/usr/bin" TERM=dumb LANG=C.UTF-8 TMPDIR="$T/tmp" XDG_RUNTIME_DIR="$T/run" \
+  env -i SHELL=/bin/bash HOME="$T/casa" PATH="$T/bin:/usr/bin" TERM=dumb LANG=C.UTF-8 TMPDIR="$T/tmp" XDG_RUNTIME_DIR="$T/run" \
     GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false \
-    CARGO_NET_RETRY=0 CARGO_HTTP_TIMEOUT=5 FALLA="${FALLA:-}" PRUEBA="$T" \
+    CARGO_NET_RETRY=0 CARGO_HTTP_TIMEOUT=5 FALLA="${FALLA:-}" CORTA="${CORTA:-}" SESION_PRUEBA="$$" DORMIR="${DORMIR:-60}" PRUEBA="$T" \
     VORTEX_URL="$T/publicado.git" VORTEX_RAIZ="$T/raiz" VORTEX_ESPERA=0 VORTEX_RELEASE="$T/vortex-release" \
     VORTEX_BIN_DESTINO="$T/destino" VORTEX_SYS="$T/raiz/sys" VORTEX_INICIO_RAIZ="$T/raiz" VORTEX_NM_CONF="$T/raiz/nm" \
     VORTEX_PACCACHE_CONF="$T/raiz/paccache.conf" VORTEX_LITE_MARCA="$T/raiz/lite" "$@"
@@ -197,7 +224,7 @@ build() {
   case "${FALLA:-}" in
     oom) export RUSTC_WRAPPER="$PRUEBA/rustc-matado" ;;
     disco) head -c 100000 /dev/zero >/dev/full ;;
-    cortar) : >"$PRUEBA/compilando"; sleep 60 ;;
+    cortar) : >"$PRUEBA/compilando"; sleep "${DORMIR:-60}" ;;
   esac
   cargo build --release --frozen --target-dir "${VORTEX_CARGO_TARGET:-$srcdir}/vortex-rust"
 }
@@ -290,6 +317,7 @@ revisar_avisos() {
   [[ -s "$T/avisos.log" ]]
 }
 
+if [[ "$PARTE" != cortes ]]; then
 echo "== Instalar la 1 y actualizar a la 2 cuando todo va bien"
 pc_nueva 1 vortex
 queda "la 1 quedó completa" 1
@@ -298,6 +326,9 @@ actualizar; rc=$?
 probar "sale sin error" "((rc == 0))"
 queda "queda la 2 completa" 2
 probar "pacman trajo la dependencia nueva de la barra" "[[ -n \"\$(pkg dependencia-nueva)\" ]]"
+actualizar; rc=$?
+probar "otra vez seguida: sale sin error y no reconstruye nada" "((rc == 0)) && dice 'No había nada nuevo que instalar' && ! dice 'Finished making'"
+queda "y sigue completa" 2
 
 echo "== La 2 no compila (error en el código)"
 pc_nueva 1 vortex
@@ -396,6 +427,154 @@ if [[ -s "$O/vortex-5.1.9" ]]; then
   queda "vuelve a la 1 completa" 1
 else
   echo "== SE SALTA lo de la 5.1.9: este clon no tiene el commit $VIEJA"
+fi
+fi
+
+if [[ -s "$O/vortex-5.2.0" ]]; then
+  # Una PC con la 5.2.0 publicada, con sus ajustes y su config cambiados, y la versión nueva ya publicada.
+  desde_520() {
+    pc_nueva 1 vortex-5.2.0
+    mkdir -p "$T/casa/.config/serpantinum"
+    echo '{"mio": "no tocar"}' >"$T/casa/.config/serpantinum/settings.json"
+    echo "-- lo mío" >>"$T/casa/.config/hypr/hyprland.lua"
+    publicar 2
+  }
+  marca="$T/casa/.local/state/vortex/actualizando"
+  echo "== Desde la 5.2.0 publicada"
+  desde_520
+  # No «completa 1»: desde_520 ya le puso «lo mío» a hyprland.lua.
+  probar "la 5.2.0 de prueba quedó instalada" "[[ \"\$(comando)\" == 'vortex 1' && \"\$(pkg vortex-rust)\" == 0.1.0-1 ]]"
+  actualizar; rc=$?
+  probar "sale sin error" "((rc == 0))"
+  queda "queda la nueva completa" 2
+  probar "tus ajustes del shell no se tocan" "[[ \"\$(cat '$T/casa/.config/serpantinum/settings.json')\" == '{\"mio\": \"no tocar\"}' ]]"
+  probar "tu hyprland.lua queda respaldado" "grep -rqx -- '-- lo mío' '$T'/casa/.config/vortex/respaldo-*/.config/hypr/hyprland.lua"
+
+  for punto in git pacman-antes pacman-despues comandos version pacman-a-medias; do
+    echo "== Se va la luz: $punto"
+    desde_520
+    rm -f "$T/cortado"
+    CORTA="$punto" actualizar >/dev/null 2>&1
+    probar "se cortó ahí" "[[ -e '$T/cortado' ]]"
+    [[ ! -e "$marca" ]] || echo otro-arranque >"$marca" # al volver es otro arranque
+    actualizar; rc=$?
+    probar "al volver a correr sale bien" "((rc == 0))"
+    ((rc == 0)) || tail -n 30 "$T/salida"
+    queda "y queda la nueva completa" 2
+    probar "sin candado de pacman colgado" "[[ ! -e '$T/raiz/var/lib/pacman/db.lck' ]]"
+  done
+
+  echo "== Otro programa tiene el candado de pacman"
+  desde_520
+  : >"$T/raiz/var/lib/pacman/db.lck"
+  sleep 120 9<"$T/raiz/var/lib/pacman/db.lck" &
+  dueno=$!
+  actualizar; rc=$?
+  probar "no empieza y lo dice" "((rc != 0)) && dice 'Otro programa sigue instalando' && dice 'vuelve a correr'"
+  probar "el candado ajeno se queda" "[[ -e '$T/raiz/var/lib/pacman/db.lck' ]]"
+  probar "comando y programa siguen de acuerdo" "[[ \"\$(comando)\" == 'vortex 1' && \"\$(pkg vortex-rust)\" == 0.1.0-1 ]]"
+  kill "$dueno"; wait "$dueno" 2>/dev/null
+  rm -f "$T/raiz/var/lib/pacman/db.lck"
+  actualizar; rc=$?
+  probar "cuando termina el otro, sale bien" "((rc == 0))"
+  queda "y queda la nueva completa" 2
+
+  # La equis de la ventana: la terminal desaparece y a lo que corre en ella le llega SIGHUP.
+  cat >"$T/cerrar.py" <<'EOF'
+import os, pty, select, sys, time
+vortex, marca = sys.argv[1:]
+pid, fd = pty.fork()
+if pid == 0:
+    os.execv("/usr/bin/bash", ["bash", "-c", f"'{vortex}' actualizar; read -r _"])
+fin = time.time() + 120
+while not os.path.exists(marca) and time.time() < fin:
+    if select.select([fd], [], [], 0.2)[0]:
+        try:
+            os.read(fd, 4096)
+        except OSError:
+            break
+if not os.path.exists(marca):
+    sys.exit("la actualización nunca llegó al punto de cierre")
+time.sleep(1)
+os.close(fd)
+os.waitpid(pid, 0)
+EOF
+  for punto in cortar lento-pacman; do
+    echo "== Se cierra la ventana: $punto"
+    desde_520
+    rm -f "$T/compilando"
+    FALLA="$punto" limpio python3 -I "$T/cerrar.py" "$T/destino/vortex" "$T/compilando"; rc=$?
+    probar "se cerró a medias" "((rc == 0))"
+    # Lo que siga trabajando después de cerrar tiene que acabarse solo.
+    for ((i = 0; i < 150; i++)); do pgrep_ -f "$T/destino/vortex|$T/repo/bin/vortex" >/dev/null || break; sleep 0.2; done
+    probar "no queda nada corriendo a escondidas" "! pgrep_ -f '$T/destino/vortex|$T/repo/bin/vortex' >/dev/null"
+    probar "comando y programa siguen de acuerdo" "[[ \"\$(comando)\" == 'vortex 1' && \"\$(pkg vortex-rust)\" == 0.1.0-1 ]]"
+    probar "el código volvió a la 1" "[[ \"\$(git -C '$T/repo' log -1 --format=%s)\" == 'version 1' ]]"
+    actualizar; rc=$?
+    probar "al volver a abrir sale bien" "((rc == 0))"
+    ((rc == 0)) || tail -n 30 "$T/salida"
+    queda "y queda la nueva completa" 2
+  done
+
+  echo "== Dos actualizaciones a la vez"
+  desde_520
+  rm -f "$T/compilando"
+  FALLA=cortar DORMIR=15 limpio script -qec "$T/destino/vortex actualizar" "$T/primera.log" </dev/null >/dev/null 2>&1 &
+  primera=$!
+  for ((i = 0; i < 300; i++)); do [[ -e "$T/compilando" ]] && break; sleep 0.2; done
+  limpio script -qec "$T/destino/vortex actualizar" "$T/segunda.log" </dev/null >/dev/null 2>&1; rc=$?
+  probar "la segunda no hace nada y lo dice" "((rc != 0)) && grep -q 'Ya se está actualizando' '$T/segunda.log'"
+  wait "$primera"
+  queda "la primera termina bien" 2
+
+  echo "== El repositorio de Vortexine's no responde"
+  desde_520
+  mv "$T/publicado.git" "$T/publicado.no"
+  actualizar; rc=$?
+  mv "$T/publicado.no" "$T/publicado.git"
+  echo "      (salió con $rc)"; tail -n 20 "$T/salida" | sed 's/^/      | /'
+  probar "lo dice y sale con error" "((rc == 1)) && dice 'No pude bajar lo nuevo'"
+  queda "sigue la de antes completa" 1 >/dev/null 2>&1
+  probar "comando y programa siguen de acuerdo" "[[ \"\$(comando)\" == 'vortex 1' ]]"
+  actualizar
+  queda "cuando vuelve, se actualiza" 2
+
+  echo "== La firma de los paquetes del sistema no se puede comprobar"
+  desde_520
+  FALLA=firma actualizar; rc=$?
+  probar "lo dice y sale con error" "((rc == 1)) && dice 'no se pudo comprobar su firma'"
+  queda "lo de Vortexine's sí queda al día" 2
+
+  echo "== Disco lleno al instalar los paquetes"
+  desde_520
+  FALLA=lleno-pacman actualizar; rc=$?
+  probar "sale con error y lo dice" "((rc == 1)) && dice 'no alcanzó el disco'"
+  probar "comando y programa siguen de acuerdo" "[[ \"\$(comando)\" == 'vortex 1' && \"\$(pkg vortex-rust)\" == 0.1.0-1 ]]"
+  actualizar
+  queda "con espacio, se actualiza" 2
+
+  echo "== Disco lleno al copiar los comandos"
+  desde_520
+  FALLA=lleno-comandos actualizar; rc=$?
+  probar "no dice que salió bien" "((rc == 1)) && dice 'Qué hacer:'"
+  actualizar; rc=$?
+  probar "con espacio, sale bien" "((rc == 0))"
+  queda "y queda completa" 2
+
+  echo "== Con un archivo del código cambiado por ti"
+  desde_520
+  chmod -R u+w "$T/repo"
+  echo "# mío" >>"$T/repo/bin/vortex-otaku"
+  chmod -R a-w "$T/repo"
+  # Pregunta antes de guardar lo tuyo y poner lo oficial: se le contesta que sí.
+  printf 's\n' | limpio script -qec "$T/destino/vortex actualizar" "$T/terminal.log" >/dev/null 2>&1; rc=$?
+  sed 's/\r//g' "$T/terminal.log" >"$T/salida"
+  probar "preguntó antes" "dice '¿Los guardo en un respaldo'"
+  probar "sale bien" "((rc == 0))"
+  queda "queda la nueva completa" 2
+  probar "lo tuyo quedó guardado" "grep -rqx '# mío' '$T/casa/.local/share/vortex/cambios-apartados'"
+else
+  echo "== SE SALTA lo de la 5.2.0: este clon no tiene el commit $PUBLICADA"
 fi
 
 echo

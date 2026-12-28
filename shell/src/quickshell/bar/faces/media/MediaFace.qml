@@ -10,6 +10,8 @@ import Quickshell.Services.SystemTray
 import Quickshell.Services.Mpris
 import "../../../reusables"
 import "../../../"
+import "../../../reusables/Imagen.js" as Imagen
+import "../../../reusables/Texto.js" as Texto
 
 Item {
     id: root
@@ -102,7 +104,7 @@ Item {
         if (targetPlayer === MprisController.activePlayer) {
             return MprisController.artUrl;
         }
-        return targetPlayer.trackArtUrl || "";
+        return Imagen.segura(targetPlayer.trackArtUrl); // Vortex: esta no pasa por art_fetch.sh
     }
 
     property string activeArtUrl: {
@@ -213,6 +215,7 @@ Item {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     text: "󰎈"
                                     font.family: ThemeBackend.iconFont
@@ -266,7 +269,7 @@ Item {
 
                                 MarqueeText {
                                     width: parent.width
-                                    text: root.isPreview ? I18n.t("guide.bar.media.preview.title", "Song title") : (isMediaActive ? (player ? player.trackTitle : "") : I18n.t("music.nothing_playing"))
+                                    text: root.isPreview ? I18n.t("guide.bar.media.preview.title", "Song title") : (isMediaActive ? Texto.unaLinea(player ? player.trackTitle : "") : I18n.t("music.nothing_playing"))
                                     color: ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Black
@@ -277,8 +280,9 @@ Item {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: root.infoMode === "author"
-                                        ? (root.isPreview ? I18n.t("guide.bar.media.preview.author", "Song author") : (isMediaActive && player ? (player.trackArtist || "") : ""))
+                                        ? (root.isPreview ? I18n.t("guide.bar.media.preview.author", "Song author") : (isMediaActive && player ? Texto.unaLinea(player.trackArtist) : ""))
                                         : (root.isPreview ? "01:24 / 03:42" : (isMediaActive && player ? (root.formatTime(MprisController.livePosition) + " / " + root.formatTime(player.length)) : ""))
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Black
@@ -397,6 +401,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: "󰎈"
                         font.family: ThemeBackend.fontFamily

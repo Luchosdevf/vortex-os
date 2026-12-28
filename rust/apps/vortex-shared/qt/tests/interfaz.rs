@@ -97,6 +97,73 @@ fn flujo() {
 }
 
 #[test]
+fn cerrar_a_media_bajada_no_deja_restos() {
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let mut cmd = ventana(d);
+    // sendme a medio bajar: ya escribió algo y sigue
+    guion(d, "sendme", "#!/bin/sh\necho medio >parte\nexec sleep 600\n");
+    cmd.env("VORTEX_SHARED_RECORRER", "/no/existe")
+        .env("VORTEX_SHARED_CERRAR_RECIBIENDO", "blobaaaaaaaaaaaaaaaa");
+    let r = cmd.output().unwrap();
+    assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+    let quedan: Vec<_> = std::fs::read_dir(d.join("rec"))
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name())
+        .collect();
+    assert!(quedan.is_empty(), "quedó a medias: {quedan:?}");
+}
+
+#[test]
+fn cerrar_a_media_mandada_no_deja_restos() {
+    use std::io::Read;
+    let t = tempfile::tempdir().unwrap();
+    let d = t.path();
+    let archivo = d.join("canción d'ana 🎵.txt");
+    std::fs::write(&archivo, "hola").unwrap();
+    // la otra compu recibe el aviso y nunca contesta
+    let oyente = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let puerto = oyente.local_addr().unwrap().port().to_string();
+    let otra = std::thread::spawn(move || {
+        let (mut c, _) = oyente.accept().unwrap();
+        let mut todo = String::new();
+        let _ = c.read_to_string(&mut todo);
+        todo
+    });
+    let mut cmd = ventana(d);
+    cmd.env("VORTEX_SHARED_RECORRER", &archivo)
+        .env("VORTEX_SHARED_PUERTO", &puerto)
+        .env("VORTEX_SHARED_CERRAR_MANDANDO", "127.0.0.1");
+    let r = cmd.output().unwrap();
+    assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+    let estado = String::from_utf8_lossy(&r.stdout);
+    // si no llegó a conectar, `accept` se quedaría esperando
+    assert!(estado.contains("Esperando"), "no llegó a mandar: {estado}");
+    assert!(
+        otra.join().unwrap().contains("canción d'ana"),
+        "no llegó el aviso"
+    );
+    fn lotes(d: &Path, hay: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+            if e.file_name().to_string_lossy().starts_with(".vortex-shared-") {
+                hay.push(e.path());
+            } else if e.file_type().is_ok_and(|t| t.is_dir()) {
+                lotes(&e.path(), hay);
+            }
+        }
+    }
+    let mut hay = Vec::new();
+    lotes(d, &mut hay);
+    assert!(hay.is_empty(), "quedó el lote: {hay:?}");
+    let vivo = Command::new("pgrep")
+        .args(["-f", &format!("{}.*sendme", d.display())])
+        .output()
+        .is_ok_and(|o| o.status.success());
+    assert!(!vivo, "quedó un sendme vivo");
+}
+
+#[test]
 fn prueba_humo() {
     let t = tempfile::tempdir().unwrap();
     let r = ventana(t.path()).arg("--prueba-humo").output().unwrap();

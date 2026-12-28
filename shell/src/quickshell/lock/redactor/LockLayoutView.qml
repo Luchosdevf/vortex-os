@@ -13,6 +13,9 @@ Item {
     property real coreRight: 1e9
     readonly property var passwordInput: view.passwordItem ? view.passwordItem.input : null
     readonly property var itemsModel: LockLayoutStore.modelFor(view.scope)
+    // En el bloqueo los widgets solo se miran (abren Ajustes, páginas, notas o apagan sin pedir contraseña);
+    // la música conserva sus controles, como las teclas multimedia.
+    readonly property bool conCandado: !!(view.ctx && view.ctx.esBloqueo === true)
     readonly property bool mediaReady: !view.ctx || view.ctx.backdropSettled !== false
 
     Repeater {
@@ -72,6 +75,8 @@ Item {
                     scale: slot.scaled && slot.refW > 0 ? rotatable.width / slot.refW : 1
                     transformOrigin: Item.TopLeft
                     opacity: slot.sOpacity
+                    enabled: !view.conCandado || !LockElementRegistry.isWidget(slot.sType)
+                        || LockElementRegistry.widgetKey(slot.sType) === "music"
                     source: LockElementRegistry.faceSource(slot.sType, slot.sVariant)
 
                     onLoaded: {

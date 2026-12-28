@@ -10,6 +10,7 @@ Item {
     property bool activa: false
     property bool deUsuario: true
     property string filtro: ""
+    readonly property bool fallo: (deUsuario ? tm.serviciosFalloUsuario : tm.serviciosFalloSistema) === true
     readonly property var todos: deUsuario ? tm.serviciosUsuario : tm.serviciosSistema
     readonly property var lista: {
         var f = filtro.trim().toLowerCase()
@@ -18,6 +19,15 @@ Item {
     readonly property int fallaron: todos.filter(s => s.activo === "failed").length
 
     onActivaChanged: if (activa) tm.cargarServicios()
+    // Cambiar la lista manda la vista arriba: si solo cambió algún servicio (la misma pestaña y búsqueda), se queda
+    // donde estabas leyendo.
+    onListaChanged: {
+        var clave = deUsuario + "|" + filtro, y = lista.contentY - lista.originY, igual = clave === lista.clave
+        lista.clave = clave
+        lista.model = pagina.lista
+        lista.forceLayout()
+        lista.contentY = lista.originY + (igual ? Math.max(0, Math.min(y, lista.contentHeight - lista.height)) : 0)
+    }
     Timer { interval: 5000; repeat: true; running: pagina.activa; onTriggered: tm.cargarServicios() }
     Shortcut { enabled: pagina.activa; sequence: "Ctrl+F"; onActivated: buscador.forceActiveFocus() }
 
@@ -39,7 +49,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: false
             spacing: 12
-            Text { text: "Servicios"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.Bold }
+            Text { textFormat: Text.PlainText; text: "Servicios"; color: Tema.texto; font.pixelSize: 26; font.weight: Font.Bold }
             Rectangle {   // Tuyos / Del sistema
                 Layout.leftMargin: 8
                 implicitWidth: filaTipo.implicitWidth + 8
@@ -59,7 +69,7 @@ Item {
                             height: 32
                             radius: 16
                             color: sel ? Tema.azul : zonaTipo.containsMouse ? Tema.realce : "transparent"
-                            Text { id: textoTipo; anchors.centerIn: parent; text: modelData[0]; color: sel ? Tema.sobreAcento : Tema.suave; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { textFormat: Text.PlainText; id: textoTipo; anchors.centerIn: parent; text: modelData[0]; color: sel ? Tema.sobreAcento : Tema.suave; font.pixelSize: 13; font.weight: Font.DemiBold }
                             MouseArea { id: zonaTipo; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pagina.deUsuario = modelData[1] }
                         }
                     }
@@ -73,7 +83,7 @@ Item {
                 color: Tema.peligroFondo
                 border.width: 1
                 border.color: Tema.peligroBorde
-                Text { id: textoFallo; anchors.centerIn: parent; text: pagina.fallaron + (pagina.fallaron === 1 ? " falló" : " fallaron"); color: Tema.peligro; font.pixelSize: 12; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; id: textoFallo; anchors.centerIn: parent; text: pagina.fallaron + (pagina.fallaron === 1 ? " falló" : " fallaron"); color: Tema.peligro; font.pixelSize: 12; font.weight: Font.DemiBold }
             }
             Item { Layout.fillWidth: true }
             Campo {
@@ -105,9 +115,9 @@ Item {
                     Layout.leftMargin: 16
                     Layout.rightMargin: 16
                     spacing: 12
-                    Text { Layout.fillWidth: true; text: "Nombre"; color: Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold }
-                    Text { Layout.preferredWidth: 110; text: "Estado"; color: Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold }
-                    Text { Layout.preferredWidth: 80; text: "Al iniciar"; color: Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Nombre"; color: Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; Layout.preferredWidth: 110; text: "Estado"; color: Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; Layout.preferredWidth: 80; text: "Al iniciar"; color: Tema.tenue; font.pixelSize: 12; font.weight: Font.DemiBold }
                     Item { Layout.preferredWidth: 76 }
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tema.borde }
@@ -117,14 +127,17 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    model: pagina.lista
+                    property string clave: ""
+                    Component.onCompleted: { clave = pagina.deUsuario + "|" + pagina.filtro; model = pagina.lista }
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar { contentItem: Rectangle { implicitWidth: 6; radius: 3; color: Tema.bordeCampo } }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         visible: lista.count === 0
-                        text: tm.cargandoServicios && pagina.todos.length === 0 ? "Leyendo servicios…"
+                        text: pagina.fallo && pagina.todos.length === 0 ? "No pude leer los servicios: systemctl no contestó. Lo vuelvo a intentar."
+                            : tm.cargandoServicios && pagina.todos.length === 0 ? "Leyendo servicios…"
                             : pagina.filtro ? "Ningún servicio coincide con «" + pagina.filtro + "»" : "No hay servicios"
                         color: Tema.tenue
                         font.pixelSize: 14
@@ -153,28 +166,38 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 1
-                                Text { Layout.fillWidth: true; text: fila.s.nombre; color: fila.s.activo === "failed" ? Tema.peligro : Tema.texto; font.pixelSize: 13; font.weight: Font.Medium; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: fila.s.descripcion || " "; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: fila.s.nombre; color: fila.s.activo === "failed" ? Tema.peligro : Tema.texto; font.pixelSize: 13; font.weight: Font.Medium; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: fila.s.descripcion || " "; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
                             }
                             Row {
                                 Layout.preferredWidth: 110
                                 spacing: 8
                                 Rectangle { width: 8; height: 8; radius: 4; color: fila.e[1]; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: fila.e[0]; color: fila.e[1] === Tema.tenue ? Tema.tenue : Tema.texto; font.pixelSize: 12 }
+                                Text { textFormat: Text.PlainText; text: fila.e[0]; color: fila.e[1] === Tema.tenue ? Tema.tenue : Tema.texto; font.pixelSize: 12 }
                             }
                             Item {
                                 Layout.preferredWidth: 80
                                 Layout.fillHeight: true
                                 Interruptor {
+                                    id: alArranque
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: fila.s.cambiable
                                     checked: fila.s.alInicio === "enabled"
                                     onToggled: tm.servicio(fila.s.unidad, checked ? "enable" : "disable", pagina.deUsuario)
+                                    // Si no se pudo, los datos vuelven iguales y no avisan: al terminar de releer, el interruptor
+                                    // vuelve a decir lo que de verdad hay.
+                                    Connections {
+                                        target: tm
+                                        function onCargandoServiciosChanged() {
+                                            if (!tm.cargandoServicios) alArranque.checked = Qt.binding(() => fila.s.alInicio === "enabled")
+                                        }
+                                    }
                                     ToolTip.visible: hovered
                                     ToolTip.delay: 600
                                     ToolTip.text: checked ? "Arranca solo al prender" : "No arranca solo"
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: !fila.s.cambiable
                                     text: fila.s.alInicio === "static" ? "Lo pide otro" : fila.s.alInicio === "masked" ? "Bloqueado" : "—"

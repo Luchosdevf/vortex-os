@@ -2,6 +2,7 @@
 //! `vortex-video-rs` (carpeta `qt/`, con cxx-qt). Muestra qué carpetas, ajustes y última captura vería la app.
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--version") {
         println!("{} {} (Rust)", vortex_video::NOMBRE, vortex_video::VERSION);

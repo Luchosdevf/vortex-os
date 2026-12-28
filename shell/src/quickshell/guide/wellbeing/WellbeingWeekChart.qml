@@ -71,6 +71,7 @@ Rectangle {
                     Repeater {
                         model: 7
                         delegate: Text {
+                            textFormat: Text.PlainText
                             readonly property bool isTarget: chart.tab.weekData[index] ? !!chart.tab.weekData[index].is_target : false
                             width: dayLabels.width
                             height: (dayLabels.height - chart.gap * 6) / 7
@@ -146,6 +147,7 @@ Rectangle {
                         y: Math.max(0, chart.hoverDay * (gridArea.cellH + chart.gap) - height - chart.gap)
 
                         Text {
+                            textFormat: Text.PlainText
                             id: tipText
                             anchors.centerIn: parent
                             font.family: ThemeBackend.fontFamily
@@ -176,6 +178,7 @@ Rectangle {
                     Repeater {
                         model: [0, 6, 12, 18]
                         delegate: Text {
+                            textFormat: Text.PlainText
                             x: modelData * (gridArea.cellW + chart.gap)
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Medium
@@ -192,6 +195,7 @@ Rectangle {
                 spacing: rootObj.s(4)
 
                 Text {
+                    textFormat: Text.PlainText
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.Medium
                     font.pixelSize: rootObj.s(10)
@@ -210,6 +214,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.Medium
                     font.pixelSize: rootObj.s(10)

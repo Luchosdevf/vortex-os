@@ -83,6 +83,7 @@ Item {
             visible: root.imagePath === "" || srcImage.status !== Image.Ready
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: "󰋩"
                 font.family: ThemeBackend.iconFont

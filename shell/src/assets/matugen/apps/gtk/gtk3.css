@@ -77,3 +77,38 @@
 @define-color insensitive_base_color {{colors.surface_container_low.default.hex}};
 @define-color borders {{colors.outline_variant.default.hex}};
 @define-color unfocused_borders {{colors.outline_variant.default.hex}};
+
+/* El tema de fábrica de GTK 3 trae sus colores fijos: aquí se le dice que use los de arriba. */
+.background { background-color: @theme_bg_color; color: @theme_fg_color; }
+headerbar, .titlebar, menubar, toolbar, .primary-toolbar, statusbar {
+  background-color: @headerbar_bg_color; background-image: none; color: @theme_fg_color; border-color: @borders;
+}
+.view, iconview, textview text, list, .sidebar, .sidebar .view {
+  background-color: @theme_base_color; color: @theme_text_color;
+}
+notebook > header { background-color: @headerbar_bg_color; background-image: none; border-color: @borders; }
+notebook > stack:not(:only-child) { background-color: @theme_bg_color; }
+notebook > header > tabs > tab:checked { box-shadow: none; border-color: @theme_selected_bg_color; }
+menu, .menu, .context-menu, popover.background {
+  background-color: @popover_bg_color; color: @popover_fg_color; border-color: @borders;
+}
+entry, button:not(.flat):not(.titlebutton) {
+  background-color: @card_bg_color; background-image: none; color: @theme_text_color; border-color: @borders;
+  box-shadow: none; text-shadow: none;
+}
+button:not(.flat):not(.titlebutton):hover { background-color: @borders; }
+button:not(.flat):not(.titlebutton):disabled, entry:disabled { color: @insensitive_fg_color; }
+entry:focus { border-color: @theme_selected_bg_color; }
+button.suggested-action:not(:disabled), button:not(.flat):not(.titlebutton):checked,
+check:checked, check:indeterminate, radio:checked, switch:checked, scale highlight, progressbar progress {
+  background-color: @theme_selected_bg_color; background-image: none; color: @theme_selected_fg_color;
+  border-color: @theme_selected_bg_color;
+}
+button.destructive-action:not(:disabled) {
+  background-color: @destructive_bg_color; color: @destructive_fg_color; border-color: @destructive_bg_color;
+}
+.view:selected, iconview:selected, treeview.view:selected, .sidebar .view:selected, row:selected,
+textview text selection, entry selection, menuitem:hover, menubar > menuitem:hover {
+  background-color: @theme_selected_bg_color; background-image: none; color: @theme_selected_fg_color;
+}
+separator { background-color: @borders; background-image: none; }

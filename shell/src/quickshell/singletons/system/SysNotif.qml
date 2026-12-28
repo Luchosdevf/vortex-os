@@ -141,6 +141,9 @@ Item {
         if (charging) {
             if (pct > 20) {
                 root.notifiedLow = false;
+            }
+            // Basta con haber cargado algo para que el crítico vuelva a avisar; un cargador flojo al 4 % no lo repite.
+            if (pct > 8) {
                 root.notifiedCritical = false;
             }
 
@@ -170,7 +173,7 @@ Item {
                         title,
                         body,
                         "battery-kind-critical",
-                        "normal"
+                        "critical" // sale aunque esté «No molestar» o haya una partida
                     );
                 }
             } else if (pct <= 20) {

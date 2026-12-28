@@ -78,6 +78,7 @@ Row {
             spacing: root.tam * 0.35
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.microfono.length > 0
                 text: "󰍬"
@@ -86,6 +87,7 @@ Row {
                 color: ThemeBackend.red
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.camara.length > 0
                 text: "󰄀"
@@ -122,6 +124,7 @@ Row {
             border.color: Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.45)
 
             Text {
+                textFormat: Text.PlainText
                 id: etiqueta
                 anchors.centerIn: parent
                 text: (root.microfono.length ? "󰍬 " + root.microfono.join(", ") : "")

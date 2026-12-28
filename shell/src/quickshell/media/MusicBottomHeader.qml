@@ -205,6 +205,7 @@ RowLayout {
         clip: true
 
         Text {
+            textFormat: Text.PlainText
             id: presetLabelText
             anchors.verticalCenter: parent.verticalCenter
             x: root.s(12) + (root.s(24) * root.presetSlideProgress)

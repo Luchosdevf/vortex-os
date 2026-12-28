@@ -152,6 +152,7 @@ Rectangle {
         spacing: rootObj.s(6)
 
         Text {
+            textFormat: Text.PlainText
             text: modelData.name
             font.family: ThemeBackend.fontFamily
             font.pixelSize: rootObj.s(11)

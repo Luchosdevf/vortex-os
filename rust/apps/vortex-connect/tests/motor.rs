@@ -289,6 +289,19 @@ fn sin_internet_lo_dice_y_no_cifra() {
 }
 
 #[test]
+fn si_no_se_puede_entrar_la_proteccion_que_habia_vuelve() {
+    for (habia, volver) in [(Modo::Cifrado, "cifrado"), (Modo::Dns, "dns")] {
+        let w = WarpFalso::nuevo(true, true, habia, true);
+        let redes = RedesFalsas::con(Actual::default(), vec![], &["Lejos"]);
+        let b = connect(redes, w.clone(), respuestas(&[INTERNET]), true, false);
+        assert!(b.c.conectar("Lejos", &Cancelar::new()).is_err());
+        assert_eq!(w.modo(), habia);
+        assert_eq!(w.llamadas(), ["apagar", volver]);
+        assert_eq!(w.blindajes(), 1);
+    }
+}
+
+#[test]
 fn red_que_bloquea_cae_a_dns() {
     let w = WarpFalso::nuevo(false, true, Modo::Ninguno, true);
     let b = normal(RedesFalsas::vacia(), w.clone());

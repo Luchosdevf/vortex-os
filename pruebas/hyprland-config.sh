@@ -4,6 +4,9 @@
 # es que diga «config ok».
 #   pruebas/hyprland-config.sh
 set -uo pipefail
+# Hyprland se niega a correr como root sin esta bandera (aquí solo analiza la config)
+COMO_ROOT=()
+((EUID == 0)) && COMO_ROOT=(--i-am-really-stupid)
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-hypr-prueba.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
@@ -27,7 +30,7 @@ fallos=0
 for modo in mosaico kde; do
   printf '%s\n' "$modo" >"$T/home/.config/vortex/ventanas"
   salida="$(cd "$T" && HOME="$T/home" XDG_RUNTIME_DIR="$T/run" XDG_CONFIG_HOME="$T/home/.config" \
-    timeout 60 Hyprland --verify-config -c "$T/home/.config/hypr/hyprland.lua" 2>&1)"
+    timeout 60 Hyprland "${COMO_ROOT[@]}" --verify-config -c "$T/home/.config/hypr/hyprland.lua" 2>&1)"
   resultado="$(sed -n '/Config parsing result/,$p' <<<"$salida" | grep -v -e '^=*$' -e 'Config parsing result')"
   if [[ "$resultado" == "config ok" ]]; then
     echo "  ok  Hyprland --verify-config ($modo): config ok"

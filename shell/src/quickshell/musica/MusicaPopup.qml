@@ -259,6 +259,7 @@ Item {
             anchors.centerIn: parent
             spacing: window.s(7)
             Text {
+                textFormat: Text.PlainText
                 visible: boton.icono !== ""
                 text: boton.icono
                 font.family: ThemeBackend.iconFont
@@ -267,6 +268,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
+                textFormat: Text.PlainText
                 visible: boton.texto !== ""
                 text: boton.texto
                 font.family: ThemeBackend.fontFamily
@@ -287,6 +289,7 @@ Item {
     }
 
     component Parrafo: Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
@@ -326,12 +329,14 @@ Item {
                 Layout.fillWidth: true
                 spacing: window.s(12)
                 Text {
+                    textFormat: Text.PlainText
                     text: "󰝚"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: window.s(30)
                     color: ThemeBackend.mauve
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: window.t("title", "Metronome and tuner")
                     font.family: ThemeBackend.titleFont
@@ -411,6 +416,7 @@ Item {
                             onPulsado: window.ponerBpm(window.bpm - 1)
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.minimumWidth: window.s(130)
                             horizontalAlignment: Text.AlignHCenter
                             text: window.bpm
@@ -425,6 +431,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: window.t("bpm", "beats per minute") + " · " + window.nombreTempo(window.bpm)
                         font.family: ThemeBackend.fontFamily
@@ -543,6 +550,7 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: window.s(4)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.hayNota ? window.nombresNotas[((window.lectura.midi % 12) + 12) % 12] : "—"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(84)
@@ -552,6 +560,7 @@ Item {
                              : Math.abs(window.lectura.cents) <= 15 ? ThemeBackend.yellow : ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: window.hayNota
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: window.s(14)
@@ -607,12 +616,14 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Text {
+                        textFormat: Text.PlainText
                         text: "♭ " + window.t("flat", "low")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(12)
                         color: ThemeBackend.subtext0
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: !window.hayNota ? ""
@@ -625,6 +636,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("sharp", "high") + " ♯"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(12)
@@ -633,6 +645,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: window.hayNota ? window.lectura.hz.toFixed(1) + " Hz · " + window.t("la440", "A = 440 Hz") : window.t("la440", "A = 440 Hz")
                     font.family: ThemeBackend.fontFamily
@@ -647,6 +660,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(10)
                     Text {
+                        textFormat: Text.PlainText
                         text: "󰍬"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: window.s(16)

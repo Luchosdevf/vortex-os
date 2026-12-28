@@ -53,6 +53,7 @@ Item {
             spacing: root.marqueeSpacing
 
             Text {
+                textFormat: Text.PlainText
                 id: mainText
                 text: root.text
                 color: root.color
@@ -61,6 +62,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 id: cloneText
                 text: root.text
                 color: root.color

@@ -62,6 +62,7 @@ Rectangle {
             color: raiz.fallo || raiz.estado === "sin_conexion" || raiz.estado === "codigo" ? Tema.peligro : Tema.tenue
         }
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             text: raiz.estado === "sin_ip" ? "Esta cámara no tiene IP: edítala para escribirla."
                 : raiz.estado === "codigo" ? "La cámara no aceptó el código. Revísalo en Editar; si está bien, espera un rato: tras varios intentos fallidos se bloquea."
@@ -93,6 +94,7 @@ Rectangle {
             anchors.bottomMargin: 16
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 text: raiz.info.nombre || ""
                 color: "#ffffff"
                 font.pixelSize: 17
@@ -106,7 +108,7 @@ Rectangle {
                 implicitHeight: 22
                 radius: 11
                 color: "#d9ff4d5e"
-                Text { id: rec; anchors.centerIn: parent; text: "● REC"; color: "#ffffff"; font.pixelSize: 11; font.weight: Font.Bold }
+                Text { textFormat: Text.PlainText; id: rec; anchors.centerIn: parent; text: "● REC"; color: "#ffffff"; font.pixelSize: 11; font.weight: Font.Bold }
             }
             Item { Layout.fillWidth: true }
             BotonIcono { icono: "cerrar"; ayuda: "Volver al mosaico (Esc)"; onClicked: raiz.cerrar() }

@@ -32,6 +32,7 @@ Flickable {
         spacing: popup.s(8)
 
         Text {
+            textFormat: Text.PlainText
             visible: popup.searchActive && popup.searchQuery.trim() === ""
             Layout.fillWidth: true
             Layout.topMargin: popup.s(24)
@@ -43,11 +44,12 @@ Flickable {
         }
 
         Text {
-            visible: popup.searchActive && popup.searchIndexReady && popup.searchQuery.trim() !== "" && popup.filteredSearchResults.length === 0
+            textFormat: Text.PlainText
+            visible: popup.searchActive && popup.searchQuery.trim() !== "" && popup.filteredSearchResults.length === 0
             Layout.fillWidth: true
             Layout.topMargin: popup.s(24)
             horizontalAlignment: Text.AlignHCenter
-            text: I18n.t("guide.search.no_results", "No settings found")
+            text: popup.searchIndexReady ? I18n.t("guide.search.no_results", "No settings found") : I18n.t("guide.about.loading", "Loading...")
             font.family: ThemeBackend.fontFamily
             font.pixelSize: popup.s(12)
             color: ThemeBackend.subtext0
@@ -104,10 +106,11 @@ Flickable {
                             buttonIcon: tabGroup.modelData.icon || "󰒓"
                             iconFontSize: popup.s(16)
                             accentColor: ThemeBackend.surface0
-                            textColor: "#ffffff"
+                            textColor: ThemeBackend.blancoOTexto
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: tabGroup.modelData.title
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Medium
@@ -229,11 +232,12 @@ Flickable {
                                         color: directItemRow.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.alpha(ThemeBackend.mauve, 0.16)) : ThemeBackend.surface0
                                         Behavior on color { ColorAnimation { duration: 150 } }
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             text: directItemRow.modelData.icon || "󰒓"
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: popup.s(14)
-                                            color: directItemRow.isSelected ? ThemeBackend.mauve : "#ffffff"
+                                            color: directItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.blancoOTexto
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                         }
                                     }
@@ -244,6 +248,7 @@ Flickable {
                                         spacing: 0
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             text: popup.searchItemTitle(directItemRow.modelData)
                                             font.family: ThemeBackend.fontFamily
@@ -256,6 +261,7 @@ Flickable {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             text: popup.resolveI18nText(directItemRow.modelData.desc || "")
                                             visible: text !== ""
@@ -322,10 +328,11 @@ Flickable {
                                             buttonIcon: subGroup.modelData.icon || "󰒓"
                                             iconFontSize: popup.s(13)
                                             accentColor: ThemeBackend.surface0
-                                            textColor: "#ffffff"
+                                            textColor: ThemeBackend.blancoOTexto
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: subGroup.modelData.title
                                             font.family: ThemeBackend.fontFamily
                                             font.weight: Font.Medium
@@ -447,11 +454,12 @@ Flickable {
                                         color: subItemRow.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.alpha(ThemeBackend.mauve, 0.16)) : ThemeBackend.surface0
                                         Behavior on color { ColorAnimation { duration: 150 } }
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             text: subItemRow.modelData.icon || "󰒓"
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: popup.s(14)
-                                            color: subItemRow.isSelected ? ThemeBackend.mauve : "#ffffff"
+                                            color: subItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.blancoOTexto
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                         }
                                     }
@@ -462,6 +470,7 @@ Flickable {
                                                         spacing: 0
 
                                                         Text {
+                                                            textFormat: Text.PlainText
                                                             Layout.fillWidth: true
                                                             text: popup.searchItemTitle(subItemRow.modelData)
                                                             font.family: ThemeBackend.fontFamily
@@ -474,6 +483,7 @@ Flickable {
                                                         }
 
                                                         Text {
+                                                            textFormat: Text.PlainText
                                                             Layout.fillWidth: true
                                                             text: popup.resolveI18nText(subItemRow.modelData.desc || "")
                                                             visible: text !== ""

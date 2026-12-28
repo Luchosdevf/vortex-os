@@ -1,6 +1,7 @@
 //! «Convertir» en el clic derecho de Thunar (4.6): imágenes a PNG, JPG o WebP (magick), audio y video a MP3
 //! (ffmpeg) y varios PDF en uno (pdfunite). El original se queda; lo nuevo sale junto, con otro nombre si choca.
 
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -17,6 +18,12 @@ fn ok(c: &mut Command) -> bool {
     c.status().is_ok_and(|s| s.success())
 }
 
+/// magick lee «%d», «%t»… de los nombres como un patrón: «%%» es un «%».
+fn literal(p: &Path) -> OsString {
+    p.to_str()
+        .map_or_else(|| p.into(), |t| t.replace('%', "%%").into())
+}
+
 /// Convierte un archivo; devuelve el nuevo.
 pub fn convertir_uno(formato: &str, origen: &Path) -> Option<PathBuf> {
     let nuevo = destino(origen, formato);
@@ -25,15 +32,18 @@ pub fn convertir_uno(formato: &str, origen: &Path) -> Option<PathBuf> {
         "jpg" => ok(Command::new("magick")
             .arg(origen)
             .args(["-background", "white", "-flatten", "-quality", "90"])
-            .arg(&nuevo)),
+            .arg(literal(&nuevo))),
         "webp" => ok(Command::new("magick")
             .arg(origen)
             .args(["-quality", "85"])
-            .arg(&nuevo)),
+            .arg(literal(&nuevo))),
         // [0]: de un GIF animado o un TIFF de varias páginas, la primera.
-        "png" => ok(Command::new("magick")
-            .arg(format!("{}[0]", origen.display()))
-            .arg(&nuevo)),
+        // Con «[0]» el nombre de entrada también se lee como patrón (sin él, no).
+        "png" => {
+            let mut primera = literal(origen);
+            primera.push("[0]");
+            ok(Command::new("magick").arg(primera).arg(literal(&nuevo)))
+        }
         "mp3" => ok(Command::new("ffmpeg")
             .args(["-nostdin", "-loglevel", "error", "-i"])
             .arg(origen)
@@ -55,7 +65,13 @@ pub fn unir_pdf(archivos: &[PathBuf]) -> Option<PathBuf> {
     lista.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
     let dir = lista.first()?.parent()?;
     let nuevo = sin_choque(dir.join("Unidos.pdf"));
-    ok(Command::new("pdfunite").args(&lista).arg(&nuevo)).then_some(nuevo)
+    if ok(Command::new("pdfunite").args(&lista).arg(&nuevo)) {
+        Some(nuevo)
+    } else {
+        // Con el disco lleno queda uno a medias.
+        let _ = fs::remove_file(&nuevo);
+        None
+    }
 }
 
 pub fn principal(formato: &str, archivos: &[&str]) -> i32 {

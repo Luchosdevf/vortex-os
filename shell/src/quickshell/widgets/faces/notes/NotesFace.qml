@@ -178,6 +178,7 @@ Item {
                     spacing: Scaler.s(8)
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
                         text: I18n.t("quickactions.tabs.notes", "Notes")
@@ -243,6 +244,7 @@ Item {
                     visible: section && section !== ""
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.leftMargin: Scaler.s(4)
                         anchors.verticalCenter: parent.verticalCenter
@@ -318,6 +320,7 @@ Item {
                                     color: Qt.alpha(ThemeBackend.surface2, ThemeBackend.elementOpacity)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         anchors.centerIn: parent
                                         font.family: root.nerdFont
                                         font.pixelSize: Scaler.s(14)
@@ -333,6 +336,7 @@ Item {
                                 spacing: Scaler.s(1)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: modelData.title || I18n.t("quickactions.notes.new_note_title")
                                     color: ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
@@ -343,6 +347,7 @@ Item {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: {
                                         let c = (modelData.content || "").replace(/\n/g, " ").trim();
                                         return c.length > 0 ? c : "...";
@@ -362,6 +367,7 @@ Item {
                                 spacing: Scaler.s(6)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: {
                                         let tick = noteDelegateWrapper.relativeUpdateTracker;
                                         return root.formatRelativeTime(modelData.updatedAt);
@@ -449,6 +455,7 @@ Item {
                     spacing: Scaler.s(10)
 
                     Text {
+                        textFormat: Text.PlainText
                         text: "󰈙"
                         font.family: root.nerdFont
                         font.pixelSize: Scaler.s(36)
@@ -457,6 +464,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: I18n.t("widgets.notes.empty", "No notes yet")
                         color: ThemeBackend.subtext0
                         font.family: ThemeBackend.fontFamily
@@ -524,6 +532,7 @@ Item {
                                 Layout.fillHeight: true
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
@@ -590,6 +599,7 @@ Item {
                         color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
                             anchors.leftMargin: Scaler.s(12)
                             anchors.rightMargin: Scaler.s(12)

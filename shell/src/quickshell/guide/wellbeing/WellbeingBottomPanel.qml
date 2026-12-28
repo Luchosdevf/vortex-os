@@ -28,6 +28,7 @@ Item {
         scale: 0.95 + (0.05 * (1.0 - bottomPanel.tab.appViewFocus))
 
         Text {
+            textFormat: Text.PlainText
             visible: bottomPanel.tab.appListModel.count === 0
             width: appList.width
             topPadding: rootObj.s(24)
@@ -118,6 +119,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             visible: AppMatcher.icono(model.icon) === ""
                             text: model.name ? model.name.charAt(0).toUpperCase() : "?"
@@ -134,6 +136,7 @@ Item {
                         spacing: -rootObj.s(1)
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.DemiBold
@@ -250,6 +253,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.DemiBold
                     font.pixelSize: rootObj.s(13)
@@ -307,15 +311,15 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                Text { font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "00:00" }
+                Text { textFormat: Text.PlainText; font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "00:00" }
                 Item { Layout.fillWidth: true }
-                Text { font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "06:00" }
+                Text { textFormat: Text.PlainText; font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "06:00" }
                 Item { Layout.fillWidth: true }
-                Text { font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "12:00" }
+                Text { textFormat: Text.PlainText; font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "12:00" }
                 Item { Layout.fillWidth: true }
-                Text { font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "18:00" }
+                Text { textFormat: Text.PlainText; font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "18:00" }
                 Item { Layout.fillWidth: true }
-                Text { font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "23:00" }
+                Text { textFormat: Text.PlainText; font.family: ThemeBackend.fontFamily; font.weight: Font.Medium; font.pixelSize: rootObj.s(10); color: bottomPanel.tab.textDim; text: "23:00" }
             }
         }
     }

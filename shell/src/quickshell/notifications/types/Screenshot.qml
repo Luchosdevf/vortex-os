@@ -6,6 +6,7 @@ import Quickshell
 import "../../"
 import "../../reusables"
 import "../"
+import "../../reusables/Imagen.js" as Imagen
 
 Notification {
     id: faceRoot
@@ -27,10 +28,11 @@ Notification {
             p = model.imagePath || model.image || model.iconPath || model.icon || "";
             if (typeof p === "object" && p && p.toString) p = p.toString();
         }
-        return p ? p.toString() : "";
+        return Imagen.segura(p); // Vortex: la ruta o URL la manda quien avisa
     }
 
     onCardClicked: {
+        if (faceRoot.conCandado) return;
         let p = getImagePath();
         if (p !== "" && (p.startsWith("/") || p.startsWith("file://"))) {
             let filePath = p.startsWith("file://") ? p.replace("file://", "") : p;
@@ -68,7 +70,7 @@ Notification {
                 source: {
                     let p = faceRoot.getImagePath();
                     if (!p || p === "") return "";
-                    if (p.startsWith("file://") || p.startsWith("http://") || p.startsWith("https://") || p.startsWith("image://")) return p;
+                    if (p.startsWith("file://") || p.startsWith("image://")) return p;
                     if (p.startsWith("/")) return "file://" + p;
                     return AppMatcher.icono(p);
                 }
@@ -100,6 +102,7 @@ Notification {
 
     iconArea: [
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: "󰄀"
             font.family: ThemeBackend.iconFont
@@ -110,6 +113,7 @@ Notification {
 
     headerArea: [
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             horizontalAlignment: I18n.textAlignment
             text: model ? (model.displayName || model.appName || I18n.t("notifications.types.screenshot.badge")) : I18n.t("notifications.types.screenshot.badge")

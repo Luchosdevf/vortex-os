@@ -40,6 +40,7 @@ fn carpeta_qml() -> Option<PathBuf> {
 }
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     cxx_qt::init_crate!(vortex_player_qt);
     let todos: Vec<String> = std::env::args().skip(1).collect();
     if todos.iter().any(|a| a == "--version") {

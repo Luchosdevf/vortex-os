@@ -79,6 +79,7 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: chip.modelData.nombre
                             color: chip.activa ? Tema.sobreResalte : Tema.texto
                             font.pixelSize: 12
@@ -96,6 +97,7 @@ Rectangle {
             }
         }
         Text {
+            textFormat: Text.PlainText
             text: paleta.busqueda !== "" ? (paleta.visibles.length + paleta.recetasVisibles.length) + " resultados" : paleta.nombreCat(paleta.categoria)
             color: Tema.suave
             font.pixelSize: 12
@@ -190,7 +192,7 @@ Rectangle {
                         visible: zona.containsMouse && mini.def.ayuda !== "" && !paleta.lienzo.fantasma.visible
                         delay: 500
                         text: mini.def.ayuda
-                        contentItem: Text { text: mini.def.ayuda; color: Tema.texto; font.pixelSize: 12; wrapMode: Text.WordWrap }
+                        contentItem: Text { textFormat: Text.PlainText; text: mini.def.ayuda; color: Tema.texto; font.pixelSize: 12; wrapMode: Text.WordWrap }
                         background: Rectangle { color: Tema.tarjeta; border.color: Tema.bordeFuerte; radius: 6 }
                     }
                 }
@@ -210,8 +212,8 @@ Rectangle {
                         y: 10
                         width: parent.width - 24
                         spacing: 3
-                        Text { text: "📜 " + fila.dato.nombre; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
-                        Text { width: parent.width; text: fila.dato.ayuda; color: Tema.suave; font.pixelSize: 12; wrapMode: Text.WordWrap }
+                        Text { textFormat: Text.PlainText; text: "📜 " + fila.dato.nombre; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { textFormat: Text.PlainText; width: parent.width; text: fila.dato.ayuda; color: Tema.suave; font.pixelSize: 12; wrapMode: Text.WordWrap }
                     }
                     MouseArea {
                         id: zonaR

@@ -94,6 +94,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         x: root.inset - width / 2
         anchors.bottom: parent.bottom
         text: root.sunriseText
@@ -104,6 +105,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         x: root.inset + root.arcW - width / 2
         anchors.bottom: parent.bottom
         text: root.sunsetText

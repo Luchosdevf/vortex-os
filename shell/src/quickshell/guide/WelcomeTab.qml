@@ -26,8 +26,7 @@ GuideTab {
 
     property real titleWavePhase: 0.0
     NumberAnimation on titleWavePhase {
-        running: welcomeTabRoot.visible
-        loops: Animation.Infinite
+        running: welcomeTabRoot.visible // Vortex: una vuelta y quieto (antes, sin fin)
         from: 0
         to: Math.PI * 2
         duration: 7000
@@ -44,6 +43,7 @@ GuideTab {
             spacing: rootObj.s(10)
 
             Text {
+                textFormat: Text.PlainText
                 id: iconText
                 text: "󰐊"
                 font.family: ThemeBackend.iconFont
@@ -67,6 +67,7 @@ GuideTab {
                 Repeater {
                     model: Array.from(I18n.t("guide.welcome.start_tutorial"))
                     Text {
+                        textFormat: Text.PlainText
                         id: charText
                         required property string modelData
                         required property int index
@@ -208,6 +209,7 @@ GuideTab {
                 Repeater {
                     model: Array.from(parent.fullText)
                     Text {
+                        textFormat: Text.PlainText
                         required property string modelData
                         required property int index
 
@@ -221,13 +223,14 @@ GuideTab {
                         anchors.bottomMargin: index < titleRow.mainTitle.length ? 0 : rootObj.s(4)
 
                         transform: Translate {
-                            y: Math.sin(welcomeTabRoot.titleWavePhase - index * 0.35) * rootObj.s(2.5)
+                            y: Math.sin(welcomeTabRoot.titleWavePhase - index * 0.35) * Math.sin(welcomeTabRoot.titleWavePhase / 2) * rootObj.s(2.5)
                         }
                     }
                 }
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: I18n.t("guide.welcome.by_author", { author: "ilyamiro" })
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(14)
@@ -255,6 +258,20 @@ GuideTab {
 
                 onTriggered: rootObj.gotoTab("About")
             }
+        }
+
+        // Vortex: lo mínimo para quien llega de Windows: abrir cosas, la terminal, el Wi-Fi y cómo pedir ayuda.
+        Text {
+            textFormat: Text.PlainText
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: welcomeTabRoot.width - rootObj.s(40)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            lineHeight: 1.35
+            text: I18n.t("guide.welcome.ayuda")
+            font.family: ThemeBackend.fontFamily
+            font.pixelSize: rootObj.s(13)
+            color: ThemeBackend.subtext0
         }
     }
 }

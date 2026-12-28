@@ -357,6 +357,21 @@ do
         if b.opciones.ignore_mods and not tecla:find("^%+alt_") then solas[#solas + 1] = b.teclas .. " (ignore_mods)" end
     end
     ok("ninguna tecla suelta (Enter, Esc, flechas…) está atada", #solas == 0, table.concat(solas, ", "))
+    -- Con la pantalla bloqueada solo corren sonido, brillo, reproducción, bloquear, dormir y soltar
+    -- Alt: nada que teclee, borre, capture o abra (cualquiera que pase puede pulsarlos).
+    local permitido = { "^wpctl ", "^playerctl ", "^serpantinum volume ", "^serpantinum brightness ",
+        "^vortex%-utiles salida$", "^serpantinum lock", "^<función>$" }
+    local de_mas = {}
+    for _, b in ipairs(registro.binds) do
+        if b.opciones.locked then
+            local d = describir(b.accion)
+            local comando = d:match("^exec_cmd%((.*)%)$") or d
+            local si = false
+            for _, p in ipairs(permitido) do si = si or comando:find(p) ~= nil end
+            if not si then de_mas[#de_mas + 1] = b.teclas end
+        end
+    end
+    ok("con la pantalla bloqueada, ningún atajo teclea, borra ni abre nada", #de_mas == 0, table.concat(de_mas, ", "))
     local function extras_prendidos()
         local n = 0
         for _, b in ipairs(registro.binds) do

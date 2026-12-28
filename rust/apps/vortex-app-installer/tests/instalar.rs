@@ -296,6 +296,30 @@ fn windows_sin_wine() {
 }
 
 #[test]
+fn windows_con_el_runner_del_sistema() {
+    let mut c = Casa::nueva();
+    c.solo(&["bsdtar", "head", "file"]); // sin wine, y sin haber puesto Runner en tus apps
+    let runner = c.ctx.runner_sistema.clone();
+    std::fs::create_dir_all(runner.parent().unwrap()).unwrap();
+    escribir_script(&runner, "#!/bin/sh\n");
+    let exe = exe_windows(&c, "Setup.exe");
+    let info = c.analizar(&exe);
+    let vista = motor::para_mostrar(&c.ctx, &info);
+    assert_eq!(texto(&vista, "comando"), "", "no debe mandar a pacman");
+    let accion = &vista["acciones"][0];
+    assert!(!accion["confirmar"].to_string().contains("Wine"), "{accion}");
+    assert_eq!(accion["datos"], json!({"opcion": "runner"}));
+    c.ejecutar(&info, "windows", accion["datos"].clone()).unwrap();
+    assert_eq!(
+        c.lanzados()[0],
+        [
+            runner.to_string_lossy().into_owned(),
+            exe.to_string_lossy().into_owned()
+        ]
+    );
+}
+
+#[test]
 fn windows_con_wine() {
     let mut c = Casa::nueva();
     escribir_script(&c.bins.join("wine"), "#!/bin/sh\nexit 0\n");
@@ -374,4 +398,97 @@ fn reemplazar_un_appimage_con_el_mismo_archivo_no_lo_pierde() {
     .unwrap();
     assert!(copia.exists() && es_ejecutable(&copia));
     assert_eq!(c.registro().len(), 1);
+}
+
+#[test]
+fn un_registro_danado_no_se_pisa_sin_copia() {
+    let c = comun::Casa::nueva();
+    let registro_json = c.ctx.rutas.registro();
+    std::fs::create_dir_all(registro_json.parent().unwrap()).unwrap();
+    let antes = "[{\"id\": \"appimage-juego\", \"tipo\": \"appimage\", ";
+    std::fs::write(&registro_json, antes).unwrap();
+
+    let entrada = serde_json::json!({"id": "flatpak-x", "tipo": "flatpak", "nombre": "X"});
+    vortex_app_installer::registro::agregar(&c.ctx, entrada.as_object().unwrap().clone()).unwrap();
+
+    let mut copia = registro_json.into_os_string();
+    copia.push(".danado");
+    assert_eq!(std::fs::read_to_string(copia).unwrap_or_default(), antes);
+}
+
+#[test]
+fn flatpak_dice_si_falta_internet_o_espacio() {
+    let c = Casa::nueva();
+    let ruta = c.descargas.join("x.flatpakref");
+    std::fs::write(&ruta, "[Flatpak Ref]\nName=org.ejemplo.App\n").unwrap();
+    for (dice, clave) in [
+        (
+            "error: While pulling app/x from remote flathub: [6] Couldn't resolve hostname",
+            "sin_internet",
+        ),
+        (
+            "error: While pulling app/x: fallocate: No space left on device",
+            "sin_espacio",
+        ),
+        (
+            "error: Not enough disk space to complete this operation",
+            "sin_espacio",
+        ),
+    ] {
+        comun::escribir_script(
+            &c.bins.join("flatpak"),
+            &format!("#!/bin/sh\ncat >&2 <<'F'\n{dice}\nF\nexit 1\n"),
+        );
+        let e = vortex_app_installer::flatpak::instalar_archivo(
+            &c.ctx,
+            &ruta,
+            "flatpakref",
+            &vortex_app_installer::Control::nulo(),
+        )
+        .unwrap_err()
+        .to_string();
+        assert_eq!(e, c.ctx.tr(clave, &[]), "{dice}");
+    }
+}
+
+#[test]
+fn abrir_otro_mientras_instala_lo_dice() {
+    use vortex_app_installer::sesion::{Evento, Mensaje, Sesion};
+    let c = Casa::nueva();
+    // un Flatpak que tarda: la primera instalación sigue en marcha cuando llega el segundo archivo
+    comun::escribir_script(
+        &c.bins.join("flatpak"),
+        "#!/bin/sh\ncase \"$1\" in install) sleep 3 ;; esac\n",
+    );
+    let uno = c.descargas.join("uno.flatpakref");
+    std::fs::write(&uno, "[Flatpak Ref]\nName=org.ejemplo.Uno\n").unwrap();
+    let dos = c.descargas.join("dos.flatpakref");
+    std::fs::write(&dos, "[Flatpak Ref]\nName=org.ejemplo.Dos\n").unwrap();
+    let (tx, rx) = std::sync::mpsc::channel::<Mensaje>();
+    let tx = std::sync::Mutex::new(tx);
+    let mut s = Sesion::nueva(
+        std::sync::Arc::new(c.ctx.clone()),
+        std::sync::Arc::new(move |m| {
+            let _ = tx.lock().unwrap().send(m);
+        }),
+    );
+    s.abrir(&uno.to_string_lossy());
+    s.procesar(rx.recv().unwrap());
+    s.ejecutar("instalar", &Default::default());
+    assert!(s.ocupado(), "{} {:?}", s.estado(), s.error());
+    s.tomar_eventos();
+    s.abrir(&dos.to_string_lossy());
+    let aviso = s.tomar_eventos().into_iter().find_map(|e| match e {
+        Evento::Aviso(t, _) => Some(t),
+        _ => None,
+    });
+    assert_eq!(
+        aviso,
+        Some(c.ctx.tr("ocupado_otro", &[("nombre", "dos.flatpakref")]))
+    );
+    assert_eq!(
+        s.archivo()["nombre"],
+        "uno.flatpakref",
+        "la que está en marcha no se toca"
+    );
 }

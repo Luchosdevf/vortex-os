@@ -101,7 +101,7 @@ llavero_pam() {
   if ((PRUEBA)); then
     info "$ agregar pam_gnome_keyring a $pam (auth y session)"
   else
-    cp -a "$pam" "$pam.antes-vortex"
+    cp -a "$pam" "$pam.antes-vortex" || { info "no pude guardar una copia de $pam: no lo toco"; return 0; }
     sed -i '/^auth.*include.*system-local-login/a -auth      optional     pam_gnome_keyring.so' "$pam"
     sed -i '/^session.*include.*system-local-login/a -session   optional     pam_gnome_keyring.so auto_start' "$pam"
   fi
@@ -131,15 +131,21 @@ if [[ -f "$g" ]] && command -v grub-mkconfig >/dev/null; then
     if ((PRUEBA)); then
       info "$ editar $g y grub-mkconfig -o /boot/grub/grub.cfg"
     else
-      cp -a "$g" "$g.antes-vortex"
-      sed -i -E "s/^#?GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/; s/^#?GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=hidden/; s/^#?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR=\"Vortexine's OS\"/" "$g"
-      grep -q '^GRUB_TIMEOUT_STYLE=' "$g" || echo 'GRUB_TIMEOUT_STYLE=hidden' >>"$g"
-      # Con el apóstrofo de «Vortexine's OS», el menú de grub-btrfs deja el grub.cfg con un error de sintaxis.
-      gb=/etc/default/grub-btrfs/config
-      if [[ -f "$gb" ]] && ! grep -Eq '^GRUB_BTRFS_SUBMENUNAME=.' "$gb"; then
-        echo 'GRUB_BTRFS_SUBMENUNAME="Vortexine OS snapshots"' >>"$gb"
+      # El de antes de la primera vez no se vuelve a pisar (repetirlo lo cambiaba por el ya modificado). Sin
+      # copia no se edita: no habría cómo volver.
+      if [[ ! -s "$g.antes-vortex" ]] && ! { cp -a "$g" "$g.antes-vortex.tmp" && mv -f "$g.antes-vortex.tmp" "$g.antes-vortex"; }; then
+        rm -f "$g.antes-vortex.tmp"
+        info "no pude guardar una copia de $g (¿disco lleno?): no toqué el arranque. Haz lugar y corre otra vez «vortex limpiar»."
+      else
+        sed -i -E "s/^#?GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/; s/^#?GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=hidden/; s/^#?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR=\"Vortexine's OS\"/" "$g"
+        grep -q '^GRUB_TIMEOUT_STYLE=' "$g" || echo 'GRUB_TIMEOUT_STYLE=hidden' >>"$g"
+        # Con el apóstrofo de «Vortexine's OS», el menú de grub-btrfs deja el grub.cfg con un error de sintaxis.
+        gb=/etc/default/grub-btrfs/config
+        if [[ -f "$gb" ]] && ! grep -Eq '^GRUB_BTRFS_SUBMENUNAME=.' "$gb"; then
+          echo 'GRUB_BTRFS_SUBMENUNAME="Vortexine OS snapshots"' >>"$gb"
+        fi
+        grub-mkconfig -o /boot/grub/grub.cfg
       fi
-      grub-mkconfig -o /boot/grub/grub.cfg
     fi
   fi
 else

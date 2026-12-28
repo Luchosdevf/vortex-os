@@ -4,6 +4,7 @@
 use vortex_connect::{cli, sistema::Sistema};
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     let args: Vec<String> = std::env::args().skip(1).collect();
     match cli::ejecutar(&args, &Sistema::real()) {
         Some(codigo) => std::process::exit(codigo),

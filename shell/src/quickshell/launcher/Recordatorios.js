@@ -23,11 +23,11 @@ var UNIDADES = [
 ];
 
 // «en 20 min», «en una hora y media», «en media hora», «in 2 hours», «dentro de 10 minutos»
-var RELATIVO = /(?:^|\s)(?:en|dentro de|in)\s+(\d+(?:[.,]\d+)?|un|una|uno|a|an|dos|two|tres|three|cinco|five|diez|ten|quince|fifteen|veinte|twenty|treinta|thirty|media|half)\s*(?:an?\s+)?(s|seg|segs|segundos?|secs?|seconds?|m|min|mins|minutos?|minutes?|h|hr|hrs|horas?|hours?|d|dias?|days?)\b(\s+y\s+media|\s+and\s+a\s+half)?/;
+var RELATIVO = /(?:^|\s)(?:en|dentro de|in)\s+(\d+(?:[.,]\d+)?|un|una|uno|a|an|dos|two|tres|three|cinco|five|diez|ten|quince|fifteen|veinte|twenty|treinta|thirty|media|half)\s*(?:an?\s+)?(s|seg|segs|segundos?|secs?|seconds?|m|min|mins|minutos?|minutes?|h|hr|hrs|horas?|hours?|d|dias?|days?)\b(\s+y\s+media|\s+and\s+a\s+half|\s+(?:y|and)\s+\d{1,2}\s*(?:minutos?|mins?|minutes?)\b)?/;
 
-// «a las 6», «a las 18:30», «a la 1 de la tarde», «at 6pm», con «mañana» / «hoy» / «tomorrow» antes o después
+// «a las 6», «a las 6 y media», «a las 18:30», «a la 1 de la tarde», «at 6pm», con «mañana» / «hoy» / «tomorrow» antes o después
 var DIA = "(manana|pasado manana|hoy|tomorrow|today)";
-var HORA = "(?:a las|a la|at)\\s+(\\d{1,2})(?:[:.](\\d{2}))?\\s*(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|de la manana|de la tarde|de la noche|de la madrugada|in the morning|in the afternoon|in the evening|at night)?";
+var HORA = "(?:a las|a la|at)\\s+(\\d{1,2})(?:[:.](\\d{2})|\\s+y\\s+(media|cuarto)\\b)?\\s*(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|de la manana|de la tarde|de la noche|de la madrugada|in the morning|in the afternoon|in the evening|at night)?";
 var ABSOLUTO = new RegExp("(?:^|\\s)(?:" + DIA + "\\s+)?" + HORA + "(?:\\s+" + DIA + ")?(?=\\s|$)");
 var SOLO_DIA = new RegExp("(?:^|\\s)" + DIA + "(?=\\s|$)");
 
@@ -36,10 +36,12 @@ function numero(s) {
     return parseFloat(s.replace(",", "."));
 }
 
-// La hora en 24 h según «pm», «p. m.», «de la tarde»…; -1 si no dice
+// La hora en 24 h según «pm», «p. m.», «de la tarde»…; -1 si no dice. «12 de la noche» es medianoche y
+// «2 de la noche», las 02:00.
 function horaDe(h, sufijo) {
     var s = sufijo.replace(/[\s.]/g, "");
     if (!s) return -1;
+    if (/^(?:delanoche|atnight)/.test(s) && (h === 12 || (h >= 1 && h <= 4))) return h % 12;
     if (/^(?:p|delatarde|delanoche|intheafternoon|intheevening|atnight)/.test(s)) return h % 12 + 12;
     return h % 12; // am, de la mañana, de la madrugada
 }
@@ -57,17 +59,23 @@ function interpretar(frase, ahora) {
         var cantidad = numero(m[1]);
         var unidad = 0;
         for (var k = 0; k < UNIDADES.length; k++) if (UNIDADES[k][0].test(m[2])) unidad = UNIDADES[k][1];
-        if (m[3]) cantidad += 0.5;
+        var extra = 0;
+        if (m[3]) {
+            var mins = m[3].match(/\d+/);
+            if (!mins) cantidad += 0.5;
+            else if (unidad === 3600000) extra = parseInt(mins[0], 10) * 60000;
+            else return null;
+        }
         if (!(cantidad > 0) || unidad === 0) return null;
-        cuando = ahora + Math.round(cantidad * unidad);
+        cuando = ahora + Math.round(cantidad * unidad) + extra;
         quitar = m;
     } else if ((m = r.match(ABSOLUTO))) {
-        var h = parseInt(m[2], 10), min = m[3] ? parseInt(m[3], 10) : 0;
+        var h = parseInt(m[2], 10), min = m[3] ? parseInt(m[3], 10) : m[4] === "media" ? 30 : m[4] === "cuarto" ? 15 : 0;
         if (h > 23 || min > 59) return null;
-        var dia = m[1] || m[5] || "";
+        var dia = m[1] || m[6] || "";
         var base = new Date(ahora);
         base.setSeconds(0, 0);
-        var conSufijo = horaDe(h, m[4] || "");
+        var conSufijo = horaDe(h, m[5] || "");
         var opciones;
         if (conSufijo >= 0) opciones = [conSufijo];
         else if (h >= 13 || h === 0) opciones = [h];

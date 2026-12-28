@@ -47,10 +47,12 @@ Item {
 
     // Vortex (rediseño «Mezcla»): el reloj del bloqueo en la letra de títulos (Unbounded).
     component ShadowText: Text {
+        textFormat: Text.PlainText
         font.family: ThemeBackend.titleFont
         font.weight: ThemeBackend.pesoTitulo(Font.Bold)
 
         Text {
+            textFormat: Text.PlainText
             anchors.fill: parent
             anchors.topMargin: Scaler.s(3)
             anchors.bottomMargin: -Scaler.s(3)

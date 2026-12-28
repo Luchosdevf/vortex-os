@@ -156,6 +156,7 @@ Scope {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             visible: appIcon.status !== Image.Ready
                             text: "󰔛"
@@ -166,6 +167,7 @@ Scope {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: I18n.t("guide.wellbeing.limit_overlay.title", "Daily limit reached")
@@ -176,6 +178,7 @@ Scope {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: overlayScope.displayName + "  ·  " + overlayScope.formatUsed(overlayScope.usedSeconds)

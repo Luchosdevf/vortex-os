@@ -172,6 +172,7 @@ SettingsBlob {
                         Layout.fillWidth: true
                         spacing: section.s(6)
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: tarjeta.modelData.nombre
                             color: ThemeBackend.text
@@ -187,6 +188,7 @@ SettingsBlob {
                             radius: height / 2
                             color: ThemeBackend.text
                             Text {
+                                textFormat: Text.PlainText
                                 id: etiqueta
                                 anchors.centerIn: parent
                                 text: I18n.t("guide.display.desktop.in_use", "En uso")
@@ -199,6 +201,7 @@ SettingsBlob {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: tarjeta.modelData.descripcion
                         color: ThemeBackend.subtext0
@@ -209,6 +212,7 @@ SettingsBlob {
 
                     // Cuánto consume: lo medido recién entrado y, en el que usas, lo de ahora.
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: "󰍛  " + section.textoMb(tarjeta.modelData.mb)
                               + (tarjeta.enUso && section.ahoraMb > 0 ? "  ·  " + I18n.t("guide.display.desktop.now", "ahora") + " " + section.ahoraMb + " MB" : "")
@@ -221,6 +225,7 @@ SettingsBlob {
 
                     // El crédito de cada diseño.
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: tarjeta.modelData.credito
                         color: ThemeBackend.tenue
@@ -238,6 +243,7 @@ SettingsBlob {
                         radius: ThemeBackend.borderRadius
                         color: botonZona.containsMouse ? ThemeBackend.subtext1 : ThemeBackend.text
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: tarjeta.puede
                                   ? I18n.t("guide.display.desktop.switch", "Cambiar a") + " " + tarjeta.modelData.nombre
@@ -257,6 +263,7 @@ SettingsBlob {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         visible: tarjeta.marcada && tarjeta.puede
                         text: I18n.t("guide.display.desktop.confirm_note", "Se cierran tus apps (si algo no está guardado, no se cambia) y vuelven a abrirse en el otro escritorio.")

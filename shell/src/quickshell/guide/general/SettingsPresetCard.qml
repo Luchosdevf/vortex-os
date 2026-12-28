@@ -218,6 +218,7 @@ Rectangle {
                 spacing: 0
 
                 Text {
+                    textFormat: Text.PlainText
                     text: presetCard.modelData.name || presetCard.modelData.id || ""
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(12)
@@ -228,6 +229,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: text !== ""
                     text: presetCard.createdText
                     font.family: ThemeBackend.fontFamily

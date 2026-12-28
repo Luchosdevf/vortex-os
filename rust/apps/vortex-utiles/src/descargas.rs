@@ -47,8 +47,16 @@ const INSTALADORES: &[&str] = &[
     "jar",
 ];
 const COMPRIMIDOS: &[&str] = &["zip", "rar", "7z", "tar", "gz", "tgz", "xz", "zst", "bz2"];
-/// Descargas a medias de los navegadores y de qBittorrent.
-const A_MEDIAS: &[&str] = &["part", "crdownload", "download", "opdownload", "tmp", "!qb"];
+/// Descargas a medias de los navegadores, de qBittorrent y de aria2.
+const A_MEDIAS: &[&str] = &[
+    "part",
+    "crdownload",
+    "download",
+    "opdownload",
+    "tmp",
+    "!qb",
+    "aria2",
+];
 
 /// La carpeta (dentro de Descargas) que le toca a un archivo, o `None` si se queda donde está.
 pub fn categoria(p: &Path) -> Option<&'static str> {

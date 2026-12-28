@@ -186,6 +186,7 @@ Item {
                 spacing: 0
 
                 Text {
+                    textFormat: Text.PlainText
                     text: Weather.currentIcon
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.iconTop
@@ -202,6 +203,7 @@ Item {
                     spacing: 2
 
                     Text {
+                        textFormat: Text.PlainText
                         text: Weather.currentTemp !== "" ? Math.round(parseFloat(Weather.currentTemp)) + "°" : "--°"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.tempHuge
@@ -211,6 +213,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: I18n.t("calendar.weather.feels") + " " + root.getFeelsLike()
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.textFeels
@@ -233,6 +236,7 @@ Item {
                     spacing: 2
 
                     Text {
+                        textFormat: Text.PlainText
                         text: Location.city && Location.city !== "" ? Location.city : (root.weatherData && root.weatherData.city ? root.weatherData.city : I18n.t("guide.about.unknown", "Unknown"))
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.textCity
@@ -244,6 +248,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: root.weatherData && root.weatherData.forecast && root.weatherData.forecast[0] && root.weatherData.forecast[0].desc ? root.weatherData.forecast[0].desc : (Weather.data && Weather.data.desc ? Weather.data.desc : "")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.textDesc
@@ -270,6 +275,7 @@ Item {
                             spacing: 4
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: Math.round(parseFloat(modelData.temp)) + "°"
                                 color: ThemeBackend.subtext0
                                 font.family: ThemeBackend.fontFamily
@@ -281,6 +287,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: modelData.icon
                                 color: modelData.hex && modelData.hex.length === 7 ? modelData.hex : root.accentColor
                                 font.family: ThemeBackend.fontFamily
@@ -291,6 +298,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: root.formatHour(modelData.time)
                                 color: ThemeBackend.subtext0
                                 font.family: ThemeBackend.fontFamily

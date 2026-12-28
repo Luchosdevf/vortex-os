@@ -51,14 +51,14 @@ SettingsBlob {
     border.color: Qt.alpha(ThemeBackend.text, 0.14)
 
     readonly property var ventajas: [
-        { "icono": "󰀘", "texto": "Escritorios Mac y Windows 11 premium" },
-        { "icono": "󰉋", "texto": "Explorador y Configuración propios" },
-        { "icono": "󰊖", "texto": "Modo juego Pro: FPS, temperatura y los últimos 30 s" },
-        { "icono": "󰁯", "texto": "Respaldo automático a una USB o a otro disco" },
-        { "icono": "󰸉", "texto": "Fondos dinámicos que cambian con la hora" },
-        { "icono": "󰍉", "texto": "Buscador universal" },
-        { "icono": "󰹑", "texto": "Capturas Pro" },
-        { "icono": "󱐋", "texto": "Arranque rápido y solo 500 MB de sistema" }
+        { "icono": "󰀘", "texto": I18n.t("guide.reimagined.perk_desktops", "Escritorios Mac y Windows 11 premium") },
+        { "icono": "󰉋", "texto": I18n.t("guide.reimagined.perk_apps", "Explorador y Configuración propios") },
+        { "icono": "󰊖", "texto": I18n.t("guide.reimagined.perk_game", "Modo juego Pro: FPS, temperatura y los últimos 30 s") },
+        { "icono": "󰁯", "texto": I18n.t("guide.reimagined.perk_backup", "Respaldo automático a una USB o a otro disco") },
+        { "icono": "󰸉", "texto": I18n.t("guide.reimagined.perk_wallpapers", "Fondos dinámicos que cambian con la hora") },
+        { "icono": "󰍉", "texto": I18n.t("guide.reimagined.perk_search", "Buscador universal") },
+        { "icono": "󰹑", "texto": I18n.t("guide.reimagined.perk_captures", "Capturas Pro") },
+        { "icono": "󱐋", "texto": I18n.t("guide.reimagined.perk_fast", "Arranque rápido y solo 500 MB de sistema") }
     ]
 
     function refrescar() {
@@ -82,7 +82,7 @@ SettingsBlob {
         const clave = claveInput.text.trim();
         if (clave === "") {
             card.mensajeEsError = true;
-            card.mensaje = "Pega tu clave primero.";
+            card.mensaje = I18n.t("guide.reimagined.paste_first", "Pega tu clave primero.");
             return;
         }
         if (activarProc.running) return;
@@ -99,16 +99,16 @@ SettingsBlob {
     // Texto claro para cada fallo de la activación (nunca se enseña la salida cruda).
     function textoDeError(codigo, salida) {
         const s = (salida || "").toLowerCase();
-        if (codigo === 127) return "Falta actualizar Vortexine para activar licencias: corre «vortex actualizar».";
-        if (codigo === 4) return "Esa clave ya no sirve: fue anulada.";
-        if (codigo === 5) return "Esa clave ya está activada en otra PC. Se puede mover una vez cada 30 días.";
-        if (codigo === 6) return "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.";
-        if (codigo === 7) return "La clave es buena, pero no se pudo instalar. Intenta de nuevo en un rato.";
-        if (codigo === 126) return "Hace falta tu contraseña para instalar Vortex Reimagined.";
-        if (s.indexOf("anulada") >= 0) return "Esa clave ya no sirve: fue anulada.";
-        if (s.indexOf("llave p") >= 0) return "Esta versión de Vortexine todavía no puede activar licencias: actualiza.";
-        if (s.indexOf("no se pudo guardar") >= 0) return "No se pudo guardar la activación. Intenta de nuevo.";
-        return "Esa clave no es válida. Revisa que esté completa y sin espacios de más.";
+        if (codigo === 127) return I18n.t("guide.reimagined.err_outdated", "Falta actualizar Vortexine para activar licencias: corre «vortex actualizar».");
+        if (codigo === 4) return I18n.t("guide.reimagined.err_revoked", "Esa clave ya no sirve: fue anulada.");
+        if (codigo === 5) return I18n.t("guide.reimagined.err_other_pc", "Esa clave ya está activada en otra PC. Se puede mover una vez cada 30 días.");
+        if (codigo === 6) return I18n.t("guide.reimagined.err_network", "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+        if (codigo === 7) return I18n.t("guide.reimagined.err_install", "La clave es buena, pero no se pudo instalar. Intenta de nuevo en un rato.");
+        if (codigo === 126) return I18n.t("guide.reimagined.err_password", "Hace falta tu contraseña para instalar Vortex Reimagined.");
+        if (s.indexOf("anulada") >= 0) return I18n.t("guide.reimagined.err_revoked", "Esa clave ya no sirve: fue anulada.");
+        if (s.indexOf("llave p") >= 0) return I18n.t("guide.reimagined.err_old_version", "Esta versión de Vortexine todavía no puede activar licencias: actualiza.");
+        if (s.indexOf("no se pudo guardar") >= 0) return I18n.t("guide.reimagined.err_save", "No se pudo guardar la activación. Intenta de nuevo.");
+        return I18n.t("guide.reimagined.err_invalid", "Esa clave no es válida. Revisa que esté completa y sin espacios de más.");
     }
 
     Process {
@@ -180,6 +180,7 @@ SettingsBlob {
                 radius: rootObj.s(10)
                 color: ThemeBackend.text
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: card.activada ? "󰄬" : "󰓎"
                     font.family: ThemeBackend.iconFont
@@ -192,7 +193,8 @@ SettingsBlob {
                 Layout.fillWidth: true
                 spacing: rootObj.s(1)
                 Text {
-                    text: card.activada ? "Tienes Vortex Reimagined ✓" : "Vortex Reimagined"
+                    textFormat: Text.PlainText
+                    text: card.activada ? I18n.t("guide.reimagined.owned", "Tienes Vortex Reimagined ✓") : "Vortex Reimagined"
                     font.family: ThemeBackend.titleFont
                     font.weight: Font.Bold
                     font.pixelSize: rootObj.s(17)
@@ -201,10 +203,11 @@ SettingsBlob {
                     elide: Text.ElideRight
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: card.activada
-                        ? (card.instalada ? "Instalado. Reinicia sesión para estrenarlo." : "Gracias por apoyar a Vortexine's.")
-                        : (card.yaLaTuvo ? "Ya la tenías en esta PC: pega tu clave para volver a instalarla."
-                                         : "La edición premium de Vortexine's OS")
+                        ? (card.instalada ? I18n.t("guide.reimagined.installed_restart", "Instalado. Reinicia sesión para estrenarlo.") : I18n.t("guide.reimagined.thanks", "Gracias por apoyar a Vortexine's."))
+                        : (card.yaLaTuvo ? I18n.t("guide.reimagined.had_it", "Ya la tenías en esta PC: pega tu clave para volver a instalarla.")
+                                         : I18n.t("guide.reimagined.tagline", "La edición premium de Vortexine's OS"))
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(12)
                     color: ThemeBackend.subtext0
@@ -217,6 +220,7 @@ SettingsBlob {
                 visible: card.enVenta
                 spacing: 0
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignRight
                     text: "$" + card.precio + " USD"
                     font.family: ThemeBackend.titleFont
@@ -225,8 +229,9 @@ SettingsBlob {
                     color: ThemeBackend.text
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignRight
-                    text: "pago único"
+                    text: I18n.t("guide.reimagined.one_time", "pago único")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(11)
                     color: ThemeBackend.subtext0
@@ -255,6 +260,7 @@ SettingsBlob {
                         anchors.centerIn: parent
                         spacing: rootObj.s(6)
                         Text {
+                            textFormat: Text.PlainText
                             text: modelData.icono
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: rootObj.s(13)
@@ -262,6 +268,7 @@ SettingsBlob {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: modelData.texto
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj.s(11)
@@ -272,7 +279,8 @@ SettingsBlob {
                 }
             }
             Text {
-                text: "y más…"
+                textFormat: Text.PlainText
+                text: I18n.t("guide.reimagined.and_more", "y más…")
                 height: rootObj.s(28)
                 verticalAlignment: Text.AlignVCenter
                 font.family: ThemeBackend.fontFamily
@@ -291,14 +299,14 @@ SettingsBlob {
                 id: claveInput
                 Layout.fillWidth: true
                 Layout.preferredHeight: rootObj.s(34)
-                placeholderText: "Pega tu clave aquí"
+                placeholderText: I18n.t("guide.reimagined.paste_here", "Pega tu clave aquí")
                 baseColor: ThemeBackend.surface0
                 accentColor: ThemeBackend.text
                 onAccepted: card.activar()
             }
             ClickButton {
                 Layout.preferredHeight: rootObj.s(34)
-                buttonText: activarProc.running ? "Instalando…" : "Activar"
+                buttonText: activarProc.running ? I18n.t("guide.reimagined.installing", "Instalando…") : I18n.t("guide.reimagined.activate", "Activar")
                 enabled: !activarProc.running
                 accentColor: ThemeBackend.text
                 textColor: ThemeBackend.crust
@@ -308,6 +316,7 @@ SettingsBlob {
 
         // Mensaje (error o aviso), siempre en texto claro.
         Text {
+            textFormat: Text.PlainText
             visible: card.mensaje !== ""
             Layout.fillWidth: true
             text: card.mensaje
@@ -326,7 +335,7 @@ SettingsBlob {
             ClickButton {
                 visible: card.enVenta
                 Layout.preferredHeight: rootObj.s(34)
-                buttonText: "Comprar"
+                buttonText: I18n.t("guide.reimagined.buy", "Comprar")
                 buttonIcon: "󰏬"
                 accentColor: ThemeBackend.text
                 textColor: ThemeBackend.crust
@@ -335,7 +344,7 @@ SettingsBlob {
             ClickButton {
                 visible: !card.activada
                 Layout.preferredHeight: rootObj.s(34)
-                buttonText: card.editandoClave ? "Cancelar" : "Activar licencia"
+                buttonText: card.editandoClave ? I18n.t("guide.reimagined.cancel", "Cancelar") : I18n.t("guide.reimagined.activate_license", "Activar licencia")
                 buttonIcon: "󰌆"
                 accentColor: ThemeBackend.surface1
                 onClicked: {
@@ -349,8 +358,9 @@ SettingsBlob {
 
             // Cerrar por 30 días (solo a quien nunca la ha tenido).
             Text {
+                textFormat: Text.PlainText
                 visible: card.enVenta
-                text: "Ahora no"
+                text: I18n.t("guide.reimagined.not_now", "Ahora no")
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)
                 color: noMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0

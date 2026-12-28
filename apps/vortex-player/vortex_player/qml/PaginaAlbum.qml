@@ -42,6 +42,7 @@ Flickable {
             detalle: [raiz.al.anio > 0 ? raiz.al.anio : "", raiz.canciones.length > 0 ? raiz.canciones.length + (raiz.canciones.length === 1 ? " canción" : " canciones") : "", raiz.duracionTexto()].filter(x => x).join(" · ")
             extra: [
                 Text {
+                    textFormat: Text.PlainText
                     text: raiz.al.artista || ""
                     color: zonaArt.containsMouse ? "white" : Qt.rgba(1, 1, 1, 0.9)
                     font.pixelSize: 16
@@ -69,7 +70,7 @@ Flickable {
                 visible: !!raiz.al.cargando || !!raiz.al.error
                 spacing: 10
                 BusyIndicator { visible: !!raiz.al.cargando; running: visible; Layout.preferredWidth: 22; Layout.preferredHeight: 22 }
-                Text { text: raiz.al.cargando ? "Cargando el álbum…" : (raiz.al.error || ""); color: raiz.al.cargando ? Tema.tenue : Tema.suave; font.pixelSize: 13 }
+                Text { textFormat: Text.PlainText; text: raiz.al.cargando ? "Cargando el álbum…" : (raiz.al.error || ""); color: raiz.al.cargando ? Tema.tenue : Tema.suave; font.pixelSize: 13 }
             }
             Repeater {
                 model: raiz.canciones

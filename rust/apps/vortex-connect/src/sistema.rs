@@ -124,7 +124,7 @@ impl Sistema {
         self.correr(orden, limite).codigo
     }
 
-    /// Abre una página con el navegador de la persona (`BROWSER`, `xdg-open`; en Windows, `start`).
+    /// Abre una página con el navegador de la persona (`BROWSER`, `xdg-open`; en Windows, `rundll32`).
     pub fn abrir_url(&self, url: &str) {
         if !(url.starts_with("http://") || url.starts_with("https://")) {
             return;
@@ -138,8 +138,9 @@ impl Sistema {
             c.args(partes).arg(url);
             c
         } else if crate::ES_WINDOWS {
-            let mut c = Command::new("cmd");
-            c.args(["/c", "start", "", url]);
+            let [programa, args @ ..] = orden_windows(url);
+            let mut c = Command::new(programa);
+            c.args(args);
             c
         } else if let Some(x) = self.buscar("xdg-open") {
             let mut c = Command::new(x);
@@ -162,6 +163,14 @@ impl Sistema {
     }
 }
 
+/// Cómo abrir una página en Windows. La dirección la pone el portal de una red ajena: no puede pasar
+/// por `cmd`, que trataría un `&` de la dirección como otra orden.
+fn orden_windows(url: &str) -> [String; 3] {
+    // `rundll32` recibe la dirección tal cual y la entrega al navegador, sin intérprete de órdenes.
+    let url = url.replace(' ', "%20").replace('"', "%22");
+    ["rundll32".into(), "url.dll,FileProtocolHandler".into(), url]
+}
+
 #[cfg(windows)]
 fn sin_ventana(cmd: &mut Command) {
     use std::os::windows::process::CommandExt;
@@ -181,4 +190,22 @@ fn es_ejecutable(r: &Path) -> bool {
 #[cfg(not(unix))]
 fn es_ejecutable(r: &Path) -> bool {
     r.is_file()
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::orden_windows;
+
+    #[test]
+    fn en_windows_la_direccion_del_portal_no_pasa_por_cmd() {
+        let orden = orden_windows("http://portal.test/?a=1&calc.exe");
+        assert_eq!(
+            orden,
+            [
+                "rundll32",
+                "url.dll,FileProtocolHandler",
+                "http://portal.test/?a=1&calc.exe"
+            ]
+        );
+    }
 }

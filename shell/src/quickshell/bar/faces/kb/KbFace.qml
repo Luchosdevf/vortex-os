@@ -147,6 +147,7 @@ BarFaceBase {
             height: width
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: "󰌌"
                 font.family: ThemeBackend.iconFont
@@ -159,6 +160,7 @@ BarFaceBase {
         }
 
         Text {
+            textFormat: Text.PlainText
             text: root.kbLayout
             font.family: ThemeBackend.fontFamily
             font.pixelSize: s(root.isCompact ? 11 : 12)

@@ -21,12 +21,14 @@ Window {
         spacing: 16
 
         Text {
+            textFormat: Text.PlainText
             text: "Vortexine en Rust: paso 0"
             color: Tema.texto
             font.pixelSize: 26
             font.bold: true
         }
         Text {
+            textFormat: Text.PlainText
             text: "Los colores salen del fondo de pantalla (o de la paleta de respaldo)."
             color: Tema.suave
             font.pixelSize: 14
@@ -42,14 +44,14 @@ Window {
                         color: Tema[modelData]
                         border.color: Tema.borde
                     }
-                    Text { text: modelData; color: Tema.tenue; font.pixelSize: 10 }
+                    Text { textFormat: Text.PlainText; text: modelData; color: Tema.tenue; font.pixelSize: 10 }
                 }
             }
         }
         Rectangle {
             width: 200; height: 40; radius: 20
             color: Tema.azul
-            Text { anchors.centerIn: parent; text: "Botón de acento"; color: Tema.sobreAcento; font.bold: true }
+            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: "Botón de acento"; color: Tema.sobreAcento; font.bold: true }
         }
     }
 

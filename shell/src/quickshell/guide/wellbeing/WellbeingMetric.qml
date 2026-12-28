@@ -15,6 +15,7 @@ ColumnLayout {
     spacing: rootObj.s(2)
 
     Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         elide: Text.ElideRight
         font.family: ThemeBackend.fontFamily
@@ -40,6 +41,7 @@ ColumnLayout {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             elide: Text.ElideRight
             font.family: ThemeBackend.fontFamily
@@ -51,6 +53,7 @@ ColumnLayout {
     }
 
     Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         visible: metric.detail !== ""
         elide: Text.ElideRight

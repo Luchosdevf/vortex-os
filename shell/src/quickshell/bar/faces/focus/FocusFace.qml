@@ -85,6 +85,7 @@ Item {
                 rotation: root.isVertical ? 90 : 0
 
                 Text {
+                    textFormat: Text.PlainText
                     id: titleTextMain
                     text: root.displayText
                     font.family: root.isVertical ? Qt.application.font.family : ThemeBackend.fontFamily

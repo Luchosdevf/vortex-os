@@ -277,13 +277,13 @@ probar "sin nada guardado, internet arranca apagado" "grep -q 'T net internetOn=
 echo "== Falta vortex-miku (el paquete no está instalado)"
 correr falta
 probar "la descripción dice que falta el asistente" "grep -q 'T tick avatarOn=true available=false busy=false .* desc=guide.general.assistant.missing' '$T/falta/salida.log'"
-probar "un clic avisa con una notificación y el interruptor vuelve a como estaba" \
-  "grep -q 'notify-send: -a Vortex OS Miku errors.missing_miku' '$T/falta/cmd.log' && grep -q 'T fin avatarOn=true available=false busy=false checked=true enabled=true' '$T/falta/salida.log'"
+probar "el interruptor queda sin marcar y no se deja pulsar (no hay nada que encender)" \
+  "grep -q 'T fin avatarOn=true available=false busy=false checked=false enabled=false' '$T/falta/salida.log' && ! grep -q 'errors.missing_miku' '$T/falta/cmd.log'"
 
 echo "== vortex-miku existe pero estado falla"
 correr roto
-probar "no inventa un estado: queda encendido (de fábrica) y dice que no está disponible" \
-  "grep -q 'T fin avatarOn=true available=false busy=false checked=true' '$T/roto/salida.log' && grep -q 'desc=guide.general.assistant.missing' '$T/roto/salida.log'"
+probar "no inventa un estado: el interruptor sale sin marcar y dice que no está disponible" \
+  "grep -q 'T fin avatarOn=true available=false busy=false checked=false' '$T/roto/salida.log' && grep -q 'desc=guide.general.assistant.missing' '$T/roto/salida.log'"
 
 echo
 if ((FALLOS)); then

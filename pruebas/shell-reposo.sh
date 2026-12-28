@@ -43,10 +43,32 @@ grep -q 'tapada: .*isFullscreenActive' "$Q/bar/faces/vis/VisFace.qml" && grep -q
 grep -q 'active:.*root.isPlaying.*isFullscreenActive' "$Q/bar/faces/media/MediaFace.qml" \
   && bien "el título de la canción se queda quieto" || mal "el título sigue deslizándose con la barra tapada"
 
-echo "Título largo"
+echo "Nada en bucle con el panel quieto"
+sin_bucle() { ! grep -q 'Animation.Infinite' "$Q/$1"; }
+for f in calendar/CalendarPopup.qml volume/VolumePopup.qml network/NetworkPopup.qml; do
+  grep -q 'Rato { visto: ' "$Q/$f" && bien "${f##*/}: los adornos se mueven un rato" || mal "${f##*/}: sin adornos que se muevan"
+done
+sin_bucle calendar/CalendarPopup.qml && grep -q 'secondPulse' "$Q/calendar/CalendarPopup.qml" && grep -q 'rangeX \*' "$Q/calendar/CalendarPopup.qml" \
+  && bien "el calendario late y flota, sin animaciones sin fin" || mal "al calendario le faltan adornos, o no paran"
+[[ $(grep -c 'Animation.Infinite' "$Q/guide/WelcomeTab.qml") == 1 ]] && bien "el título de Bienvenida da una vuelta" || mal "el título de Bienvenida ondea sin fin"
+for f in Input PasswordInput Dropdown NumberSelector; do
+  grep -q 'SequentialAnimation on opacity' "$Q/reusables/inputs/$f.qml" && mal "$f: el cursor se desvanece en bucle" || bien "$f: el cursor prende y apaga"
+done
+for f in bar/faces/bat/BatFace.qml widgets/faces/battery/BatteryFace.qml syspanel/SystemPanel.qml; do
+  grep -q 'paused: running && !.*\.running' "$Q/$f" && bien "${f##*/}: la ola de la batería se detiene" || mal "${f##*/}: la ola sigue"
+done
+grep -q 'Animation' "$Q/reusables/display/SystemUsageCard.qml" && mal "SystemUsageCard: la ola usa una animación de Qt" || bien "SystemUsageCard: la ola va con temporizador"
+malos="$(grep -rlE 'SysData\.' "$Q" --include='*.qml' | xargs grep -lE 'Behavior on (cpuUsage|tempC|ramUsage|ramUsedGb|netRx|netTx|diskUsagePercent) ')"
+[[ -z $malos ]] && bien "lo que se mide cada 2 s no despierta a todas las ventanas" || mal "usan Behavior en vez de Suave: $malos"
+for f in widgets/faces/music/MusicFaceRound.qml bar/faces/info/InfoFace.qml notifications/Notification.qml; do
+  sin_bucle "$f" && bien "${f##*/}: gira o late con temporizador" || mal "${f##*/}: una animación sin fin despierta a todas las ventanas"
+done
+
+echo "Suave y título largo"
 QML="$(command -v qml6 || echo /usr/lib/qt6/bin/qml)"
 if [[ -x "$QML" ]]; then
-  mkdir -p "$T/reusables/display"
+  mkdir -p "$T/reusables/display" "$T/reusables/behavior"
+  cp "$Q/reusables/behavior/Suave.qml" "$Q/reusables/behavior/Rato.qml" "$T/reusables/behavior/"
   cp "$Q/reusables/display/MarqueeText.qml" "$T/reusables/display/"
   printf 'singleton ThemeBackend 1.0 ThemeBackend.qml\nsingleton Caching 1.0 Caching.qml\n' >"$T/qmldir"
   printf 'pragma Singleton\nimport QtQuick\nQtObject { property color text: "white"; property string fontFamily: "Sans" }\n' >"$T/ThemeBackend.qml"
@@ -54,9 +76,15 @@ if [[ -x "$QML" ]]; then
   cat >"$T/prueba.qml" <<'EOF'
 import QtQuick
 import "reusables/display"
+import "reusables/behavior"
 Item {
     id: raiz
+    property int pasos: 0
+    property Suave dato: Suave { destino: 0.2 }
+    property Connections oye: Connections { target: raiz.dato; function onValorChanged() { raiz.pasos++; } }
     property int cambios: 0
+    property Rato adorno: Rato { dura: 200; visto: true }
+    property Rato tapado: Rato { dura: 200 }
     function caso(v, t) { console.log("R " + (v ? "ok " : "MAL ") + t); }
     MarqueeText {
         id: m
@@ -65,9 +93,19 @@ Item {
         speed: 30; pauseDuration: 100
         onScrollProgressChanged: raiz.cambios++
     }
+    Timer { interval: 50; running: true; onTriggered: {
+        raiz.caso(dato.valor === 0.2, "Suave empieza en su valor, sin recorrido");
+        pasos = 0; dato.destino = 0.203;
+        raiz.caso(dato.valor === 0.203 && pasos === 1, "lo que no se nota llega de una vez");
+        pasos = 0; dato.destino = 0.9;
+        raiz.caso(dato.valor < 0.9, "lo que sí se nota va suave");
+    } }
     Timer {
         interval: 1100; running: true
         onTriggered: {
+            raiz.caso(raiz.dato.valor === 0.9 && raiz.pasos > 2 && raiz.pasos <= 20, "llega justo, en pocos cuadros (" + raiz.pasos + ")");
+            raiz.dato.activo = false; raiz.dato.destino = 0.1;
+            raiz.caso(raiz.dato.valor === 0.1, "sin estar a la vista no anima");
             raiz.caso(m.isRunning && m.scrollProgress > 0, "un título largo se desliza");
             raiz.caso(raiz.cambios > 15 && raiz.cambios <= 40, "un paso por pixel, unos 30 por segundo (" + raiz.cambios + " en 1 s)");
             m.visible = false;
@@ -76,6 +114,9 @@ Item {
             raiz.caso(m.isRunning && m.scrollProgress === 0, "al volver empieza desde el principio");
             m.active = false;
             raiz.caso(!m.isRunning && m.scrollProgress === 0, "apagado se queda quieto");
+            raiz.caso(raiz.adorno.t >= 200 && raiz.adorno.t <= 240 && !raiz.adorno.despierto, "el adorno corre un rato y para (" + raiz.adorno.t + " ms)");
+            raiz.caso(raiz.tapado.t === 0, "sin verse no se mueve");
+            raiz.adorno.despierta(); raiz.caso(raiz.adorno.despierto && raiz.adorno.t >= 200, "al despertar sigue donde iba, sin saltar");
             Qt.quit();
         }
     }
@@ -86,7 +127,7 @@ EOF
     n=$((n + 1))
     [[ $r == ok ]] && bien "$t" || mal "$t"
   done < <(env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 timeout 30 "$QML" "$T/prueba.qml" 2>&1 | grep -o 'R .*')
-  ((n == 5)) || mal "la prueba de QML no terminó"
+  ((n == 13)) || mal "la prueba de QML no terminó"
 else
   echo "  --  falta qml6: se salta"
 fi

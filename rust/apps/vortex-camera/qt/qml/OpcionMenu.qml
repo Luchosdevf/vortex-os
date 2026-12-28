@@ -30,6 +30,7 @@ MenuItem {
             opacity: nombre === "" ? 0 : 1
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: raiz.text
             color: raiz.tinta
@@ -38,6 +39,7 @@ MenuItem {
             elide: Text.ElideRight
         }
         Text {
+            textFormat: Text.PlainText
             visible: raiz.atajo !== ""
             text: raiz.atajo
             color: Tema.tenue

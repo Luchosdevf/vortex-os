@@ -4,5 +4,6 @@ QtObject {
     property var ajustes: ({})
     signal settingsLoaded()
     function getSetting(k, d) { return ajustes[k] !== undefined ? ajustes[k] : d; }
-    function setSetting(k, v) {}
+    property var escritos: []
+    function setSetting(k, v) { escritos = escritos.concat([k]); }
 }

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "AppMatcherInternal.js" as Internal
+import "../../reusables/Imagen.js" as Imagen
 
 Item {
     id: root
@@ -79,7 +80,7 @@ Item {
     // La imagen de un ícono (el nombre de un tema, un archivo o una dirección), o "" si no existe. Sin revisarlo,
     // Quickshell pinta un tablero morado y negro que cuenta como imagen cargada, y el dibujo de repuesto no salía.
     function icono(nombre) {
-        let ic = String(nombre || "");
+        let ic = Imagen.segura(nombre); // Vortex: ni direcciones de la red ni /dev
         if (ic === "") return "";
         if (ic.startsWith("/")) return "file://" + ic;
         if (ic.startsWith("image://icon/") && ic.indexOf("?") === -1) ic = ic.substring(13);

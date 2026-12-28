@@ -43,6 +43,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: titleText
         z: 1
         anchors.top: parent.top

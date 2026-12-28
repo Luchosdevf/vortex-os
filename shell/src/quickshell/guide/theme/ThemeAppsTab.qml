@@ -91,6 +91,7 @@ GuideTab {
 
                         titleBadge: Component {
                             Text {
+                                textFormat: Text.PlainText
                                 text: "(" + appsTabRoot.themedApps.length + ")"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(11)
@@ -113,7 +114,7 @@ GuideTab {
 
                         ClickButton {
                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                            maxWidth: rootObj.s(160)
+                            maxWidth: rootObj.s(240)
                             implicitHeight: rootObj.s(32)
                             cornerRadius: ThemeBackend.borderRadius
                             buttonText: I18n.t("guide.theme.apps.add.title")
@@ -191,6 +192,7 @@ GuideTab {
                                         spacing: rootObj.s(1)
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: appTile.modelData.name
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: rootObj.s(12)
@@ -201,6 +203,7 @@ GuideTab {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: appsTabRoot.subtitleFor(appTile.modelData)
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: rootObj.s(10)
@@ -267,6 +270,7 @@ GuideTab {
                         visible: appsTabRoot.themedApps.length === 0
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: AppTheming.loaded ? I18n.t("guide.theme.apps.empty") : I18n.t("guide.theme.apps.loading")
                             font.family: ThemeBackend.fontFamily

@@ -20,6 +20,7 @@ Popup {
     contentItem: Column {
         spacing: 14
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: raiz.titulo
             color: Tema.texto
@@ -28,6 +29,7 @@ Popup {
             wrapMode: Text.WordWrap
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             visible: text !== ""
             text: raiz.mensaje

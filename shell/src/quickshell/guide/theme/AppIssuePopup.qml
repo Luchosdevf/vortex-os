@@ -89,6 +89,7 @@ Popup {
             spacing: rootObj ? rootObj.s(10) : 10
 
             Text {
+                textFormat: Text.PlainText
                 text: "󰀦"
                 color: ThemeBackend.red
                 font.family: ThemeBackend.fontFamily
@@ -96,6 +97,7 @@ Popup {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: issuePopup.app ? issuePopup.app.name : ""
                 color: ThemeBackend.text
                 font.family: ThemeBackend.fontFamily

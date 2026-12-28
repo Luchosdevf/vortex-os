@@ -298,8 +298,9 @@ Item {
                 spacing: rootObj.s(1)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: {
-                        if (!wpPreviewContainer.tab.currentWallpaperPath) return "No Wallpaper Selected";
+                        if (!wpPreviewContainer.tab.currentWallpaperPath) return I18n.t("guide.theme.wallpaper.no_wallpaper_selected", "No wallpaper selected");
                         let fn = wpPreviewContainer.tab.currentWallpaperPath.split("/").pop();
                         return fn || wpPreviewContainer.tab.currentWallpaperPath;
                     }
@@ -313,6 +314,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: wpPreviewContainer.tab.currentWallpaperPath ? wpPreviewContainer.tab.currentWallpaperPath.replace(Quickshell.env("HOME"), "~") : ""
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(10)

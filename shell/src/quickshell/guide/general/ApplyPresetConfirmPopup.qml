@@ -70,6 +70,7 @@ Popup {
             Layout.fillWidth: true
 
             Text {
+                textFormat: Text.PlainText
                 text: I18n.t("guide.general.presets.confirm.title", "Apply preset?")
                 color: ThemeBackend.text
                 font.family: ThemeBackend.fontFamily
@@ -88,6 +89,7 @@ Popup {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: I18n.t("guide.general.presets.confirm.desc", "Are you sure you want to apply this preset without saving your own settings first? It will override your existing settings, and you won't be able to recover them.")
             color: ThemeBackend.subtext0

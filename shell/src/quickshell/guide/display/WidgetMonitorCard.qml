@@ -51,6 +51,7 @@ Rectangle {
 
             titleBadge: Component {
                 Text {
+                    textFormat: Text.PlainText
                     text: "(" + monWidgetCard.widgetsList.length + " " + (monWidgetCard.widgetsList.length === 1 ? I18n.t("widgets.redactor.widget_singular", "widget") : I18n.t("widgets.redactor.widgets_plural", "widgets")) + ")"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(11)
@@ -94,7 +95,7 @@ Rectangle {
 
             ClickButton {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                maxWidth: rootObj.s(140)
+                maxWidth: rootObj.s(220)
                 implicitHeight: rootObj.s(32)
                 cornerRadius: ThemeBackend.borderRadius
                 buttonText: I18n.t("guide.display.widgets.open", "Open Redactor")
@@ -167,6 +168,7 @@ Rectangle {
             visible: !monWidgetCard.showPresets && monWidgetCard.widgetsList.length === 0
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: I18n.t("widgets.redactor.no_widgets_active", "No widgets configured for this screen")
                 font.family: ThemeBackend.fontFamily

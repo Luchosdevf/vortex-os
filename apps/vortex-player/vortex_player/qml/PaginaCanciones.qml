@@ -15,6 +15,9 @@ Item {
         return null
     }
     property bool renombrando: false
+    // Cambiaste de playlist a media edición: se deja (si no, la nueva se quedaba con el nombre de la otra).
+    readonly property int idVista: vp.vistaPlaylist
+    onIdVistaChanged: renombrando = false
     // 2.4: el encabezado toma el color de la portada (de la playlist o de la primera canción), como Spotify
     property string colorPortada: ""
     readonly property string rutaColor: raiz.playlist && raiz.playlist.portadas && raiz.playlist.portadas.length
@@ -42,6 +45,10 @@ Item {
 
     // Cada lectura de vp.canciones copia la lista completa de Python a QML: los totales vienen ya hechos en
     // vp.totales. Con 708 canciones, sumarlos aquí subía el Player a 1 GB.
+    // En ventana angosta (la de fábrica, 1240, ya lo es) los tres últimos botones de la playlist van solo con su
+    // ícono: con letras no cabían y «Borrar playlist» salía cortado. En la mínima se quita también la portada.
+    readonly property bool apretada: width < 1050
+
     function duracionTotal() {
         var t = vp.totales.duracion
         var h = Math.floor(t / 3600), m = Math.round((t % 3600) / 60)
@@ -55,6 +62,7 @@ Item {
         // --- encabezado ---
         Rectangle {
             id: encabezado
+            objectName: "encabezadoCanciones"
             Layout.fillWidth: true
             implicitHeight: 210
             readonly property color tono: raiz.colorPortada ? raiz.colorPortada : Qt.rgba(Tema.azul.r, Tema.azul.g, Tema.azul.b, 0.22)
@@ -67,7 +75,7 @@ Item {
                 anchors.margins: 28
                 spacing: 22
                 Mosaico {   // 2.4: la portada de la playlist: sus primeras 4 canciones
-                    visible: !!raiz.playlist
+                    visible: !!raiz.playlist && raiz.width >= 800
                     Layout.preferredWidth: 154
                     Layout.preferredHeight: 154
                     radio: 6
@@ -75,7 +83,7 @@ Item {
                     meGusta: !!raiz.playlist && !!raiz.playlist.meGusta
                 }
                 Rectangle {
-                    visible: !raiz.playlist
+                    visible: !raiz.playlist && raiz.width >= 800
                     Layout.preferredWidth: 154
                     Layout.preferredHeight: 154
                     radius: 14
@@ -96,6 +104,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 6
                     Text {
+                        textFormat: Text.PlainText
                         text: raiz.playlist ? (raiz.playlist.url ? "Playlist importada" : "Playlist") : "Biblioteca"
                         color: Tema.suave
                         font.pixelSize: 12
@@ -104,6 +113,7 @@ Item {
                         font.letterSpacing: 1
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: !raiz.renombrando
                         Layout.fillWidth: true
                         text: raiz.playlist ? raiz.playlist.nombre : "Tus canciones"
@@ -119,6 +129,7 @@ Item {
                     }
                     TextField {
                         id: campoNombre
+                        objectName: "campoNombre"
                         visible: raiz.renombrando
                         Layout.fillWidth: true
                         font.pixelSize: 30
@@ -130,6 +141,7 @@ Item {
                         Keys.onEscapePressed: raiz.renombrando = false
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: vp.totales.cuantas + (vp.totales.cuantas === 1 ? " canción" : " canciones")
                               + (vp.totales.cuantas ? " · " + raiz.duracionTotal() : "")
                               + (vp.totales.hires ? " · " + vp.totales.hires + " en Hi-Res" : "")
@@ -161,7 +173,12 @@ Item {
                             id: botonCompartir
                             visible: !!raiz.playlist
                             enabled: vp.totales.cuantas > 0
-                            text: "Compartir"; icono: "enlace"; tipo: "fantasma"
+                            text: raiz.apretada ? "" : "Compartir"
+                            ToolTip.text: "Compartir"; ToolTip.visible: raiz.apretada && hovered
+                            Accessible.name: "Compartir"
+                            implicitWidth: raiz.apretada ? 42 : Math.max(84, contentItem.implicitWidth + 32)
+                            leftPadding: raiz.apretada ? 8 : 16
+                            icono: "enlace"; tipo: "fantasma"
                             onClicked: menuCompartir.popup(botonCompartir, 0, botonCompartir.height)
                             Menu {
                                 id: menuCompartir
@@ -171,12 +188,23 @@ Item {
                         }
                         Boton {
                             visible: !!raiz.playlist && !raiz.playlist.meGusta
-                            text: "Renombrar"; icono: "editar"; tipo: "fantasma"
+                            text: raiz.apretada ? "" : "Renombrar"
+                            ToolTip.text: "Renombrar"; ToolTip.visible: raiz.apretada && hovered
+                            Accessible.name: "Renombrar"
+                            implicitWidth: raiz.apretada ? 42 : Math.max(84, contentItem.implicitWidth + 32)
+                            leftPadding: raiz.apretada ? 8 : 16
+                            icono: "editar"; tipo: "fantasma"
                             onClicked: { raiz.renombrando = true; campoNombre.text = raiz.playlist.nombre; campoNombre.forceActiveFocus(); campoNombre.selectAll() }
                         }
                         Boton {
                             visible: !!raiz.playlist && !raiz.playlist.meGusta
-                            text: "Borrar playlist"; icono: "papelera"; tipo: "peligro"
+                            objectName: "botonBorrarPlaylist"
+                            text: raiz.apretada ? "" : "Borrar playlist"
+                            ToolTip.text: "Borrar playlist"; ToolTip.visible: raiz.apretada && hovered
+                            Accessible.name: "Borrar playlist"
+                            implicitWidth: raiz.apretada ? 42 : Math.max(84, contentItem.implicitWidth + 32)
+                            leftPadding: raiz.apretada ? 8 : 16
+                            icono: "papelera"; tipo: "peligro"
                             onClicked: confirmarBorrar.open()
                         }
                     }
@@ -215,8 +243,9 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: "Tu semana en música"; color: Tema.texto; font.pixelSize: 15; font.weight: Font.Bold }
+                    Text { textFormat: Text.PlainText; text: "Tu semana en música"; color: Tema.texto; font.pixelSize: 15; font.weight: Font.Bold }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: Tema.minutos(avisoResumen.pasada.minutos) + " escuchando"
                               + (avisoResumen.mejor ? " · la que más sonó: «" + avisoResumen.mejor.titulo + "»"
@@ -253,8 +282,9 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: "Tu mezcla del día"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
+                    Text { textFormat: Text.PlainText; text: "Tu mezcla del día"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.Bold }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: vp.mezcla.cuantas + " canciones · lo que más escuchas"
                               + (vp.mezcla.nuevas ? " y " + vp.mezcla.nuevas + " parecidas que no tienes" : "")
@@ -301,7 +331,7 @@ Item {
                 onClicked: raiz.buscarEnInternet(busqueda.text)
             }
             Item { Layout.fillWidth: true }
-            Text { visible: !raiz.playlist; text: "Ordenar:"; color: Tema.tenue; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; visible: !raiz.playlist; text: "Ordenar:"; color: Tema.tenue; font.pixelSize: 12 }
             Selector {
                 id: orden
                 visible: !raiz.playlist
@@ -320,11 +350,11 @@ Item {
             Layout.rightMargin: 28
             spacing: 14
             visible: vp.totales.cuantas > 0
-            Text { Layout.preferredWidth: 28; text: "#"; color: Tema.tenue; font.pixelSize: 12; horizontalAlignment: Text.AlignRight }
-            Text { Layout.fillWidth: true; Layout.leftMargin: 52; text: "Título"; color: Tema.tenue; font.pixelSize: 12 }
-            Text { Layout.preferredWidth: lista.width * 0.24; text: "Álbum"; color: Tema.tenue; font.pixelSize: 12 }
-            Text { Layout.preferredWidth: 120; text: "Calidad"; color: Tema.tenue; font.pixelSize: 12 }
-            Text { Layout.preferredWidth: 48; text: "Duración"; color: Tema.tenue; font.pixelSize: 12; horizontalAlignment: Text.AlignRight }
+            Text { textFormat: Text.PlainText; Layout.preferredWidth: 28; text: "#"; color: Tema.tenue; font.pixelSize: 12; horizontalAlignment: Text.AlignRight }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.leftMargin: 52; text: "Título"; color: Tema.tenue; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; Layout.preferredWidth: lista.width * 0.24; text: "Álbum"; color: Tema.tenue; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; Layout.preferredWidth: 120; text: "Calidad"; color: Tema.tenue; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; Layout.preferredWidth: 48; text: "Duración"; color: Tema.tenue; font.pixelSize: 12; horizontalAlignment: Text.AlignRight }
         }
         Rectangle { Layout.fillWidth: true; Layout.leftMargin: 28; Layout.rightMargin: 28; Layout.topMargin: 6; height: 1; color: Tema.borde; visible: vp.totales.cuantas > 0 }
 
@@ -361,8 +391,9 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Text { text: "Recomendadas para esta playlist"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.Bold }
+                        Text { textFormat: Text.PlainText; text: "Recomendadas para esta playlist"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.Bold }
                         Text {
+                            textFormat: Text.PlainText
                             text: vp.cargandoRecomendaciones ? "Buscando canciones parecidas en YouTube Music…"
                                 : vp.errorRecomendaciones ? vp.errorRecomendaciones
                                 : "Parecidas a las que tienes aquí, de YouTube Music"
@@ -415,10 +446,11 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 2
-                                Text { Layout.fillWidth: true; text: reco.modelData.titulo; color: botonAvance.mio ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: reco.modelData.artistas; color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: reco.modelData.titulo; color: botonAvance.mio ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: reco.modelData.artistas; color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.preferredWidth: lista.width * 0.24
                                 text: reco.modelData.album
                                 color: Tema.suave
@@ -426,6 +458,7 @@ Item {
                                 elide: Text.ElideRight
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.preferredWidth: 48
                                 text: reco.modelData.duracion ? raiz.tiempo(reco.modelData.duracion) : ""
                                 color: Tema.tenue
@@ -447,6 +480,7 @@ Item {
                                     onClicked: vp.agregarRecomendada(reco.index)
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: reco.modelData.estado !== ""
@@ -489,6 +523,7 @@ Item {
                         Layout.preferredWidth: 28
                         Layout.fillHeight: true
                         Text {
+                            textFormat: Text.PlainText
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !zona.containsMouse && !fila.sonando
@@ -517,6 +552,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 2
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: fila.modelData.titulo
                             color: fila.sonando ? Tema.azul : Tema.texto
@@ -533,12 +569,13 @@ Item {
                                 implicitHeight: 15
                                 radius: 3
                                 color: Tema.realce
-                                Text { id: yt; anchors.centerIn: parent; text: "YT"; color: Tema.tenue; font.pixelSize: 9; font.weight: Font.Bold }
+                                Text { textFormat: Text.PlainText; id: yt; anchors.centerIn: parent; text: "YT"; color: Tema.tenue; font.pixelSize: 9; font.weight: Font.Bold }
                             }
                             Item {   // el artista abre su página
                                 Layout.fillWidth: true
                                 implicitHeight: textoArt.implicitHeight
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: textoArt
                                     width: Math.min(implicitWidth, parent.width)
                                     text: fila.modelData.artista || "Artista desconocido"
@@ -561,6 +598,7 @@ Item {
                         onClicked: vp.alternarMeGusta(fila.modelData.ruta)
                     }
                     Text {   // el álbum abre su página
+                        textFormat: Text.PlainText
                         Layout.preferredWidth: lista.width * 0.24
                         text: fila.modelData.album || ""
                         color: zonaAlb.containsMouse && !!fila.modelData.album ? Tema.texto : Tema.tenue
@@ -579,6 +617,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.preferredWidth: 48
                         text: raiz.tiempo(fila.modelData.duracion)
                         color: Tema.tenue
@@ -597,6 +636,7 @@ Item {
                 width: Math.min(440, parent.width - 40)
                 Icono { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 46; Layout.preferredHeight: 46; nombre: busqueda.text ? "buscar" : "musica"; color: Tema.tenue; trazo: 1.5 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: busqueda.text ? "Nada coincide con «" + busqueda.text + "»"
@@ -607,6 +647,7 @@ Item {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: !busqueda.text
                     horizontalAlignment: Text.AlignHCenter
@@ -657,7 +698,7 @@ Item {
                 model: vp.playlists
                 delegate: MenuItem {
                     required property var modelData
-                    text: modelData.nombre
+                    text: Tema.plano(modelData.nombre)
                     onTriggered: vp.agregarAPlaylist(modelData.id, menu.cancion.ruta)
                 }
                 onObjectAdded: (i, o) => submenu.insertItem(i, o)
@@ -706,6 +747,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Agregar canciones a «" + (raiz.playlist ? raiz.playlist.nombre : "") + "»"
                     color: Tema.texto; font.pixelSize: 20; font.weight: Font.Bold
@@ -758,10 +800,11 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { Layout.fillWidth: true; text: filaAgregar.modelData.titulo || ""; color: Tema.texto; font.pixelSize: 14; elide: Text.ElideRight }
-                            Text { Layout.fillWidth: true; text: filaAgregar.modelData.artista || ""; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: filaAgregar.modelData.titulo || ""; color: Tema.texto; font.pixelSize: 14; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: filaAgregar.modelData.artista || ""; color: Tema.tenue; font.pixelSize: 12; elide: Text.ElideRight }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: filaAgregar.modelData.enPlaylist
                             text: "Ya está"
                             color: Tema.tenue; font.pixelSize: 12
@@ -780,6 +823,7 @@ Item {
                     width: Math.min(400, parent.width - 40)
                     spacing: 10
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
@@ -800,9 +844,9 @@ Item {
         id: confirmarBorrar
         anchors.centerIn: parent
         modal: true
-        title: "¿Borrar «" + (raiz.playlist ? raiz.playlist.nombre : "") + "»?"
+        title: Tema.plano("¿Borrar «" + (raiz.playlist ? raiz.playlist.nombre : "") + "»?")
         standardButtons: Dialog.Yes | Dialog.No
-        Label { text: "Las canciones se quedan en tu biblioteca."; color: Tema.suave }
+        Label { textFormat: Text.PlainText; text: "Las canciones se quedan en tu biblioteca."; color: Tema.suave }
         onAccepted: vp.borrarPlaylist(raiz.playlist.id)
     }
 }

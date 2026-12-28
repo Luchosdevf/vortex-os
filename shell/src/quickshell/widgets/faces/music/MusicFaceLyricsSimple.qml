@@ -107,6 +107,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         visible: !(Lyrics.isMediaActive && Lyrics.hasLyrics) && !root.hideText
         text: {

@@ -89,7 +89,8 @@ Item {
         if (doLoop) {
             script =
                 "trap 'kill $CPID 2>/dev/null; exit' TERM; " +
-                "while :; do pw-play " + sfxProps + volFlag + " '" + cleanPath + "' & CPID=$!; wait $CPID; done";
+                // Si el shell muere sin avisar, el bucle se quedaba sonando para siempre.
+                "while kill -0 $PPID 2>/dev/null; do pw-play " + sfxProps + volFlag + " '" + cleanPath + "' & CPID=$!; wait $CPID || sleep 1; done";
         } else {
             script = "exec pw-play " + sfxProps + volFlag + " '" + cleanPath + "'";
         }

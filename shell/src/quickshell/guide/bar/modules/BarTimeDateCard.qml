@@ -43,6 +43,7 @@ BarModuleCard {
                 spacing: rootObj.s(6)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: "14:28:00"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(13)
@@ -57,6 +58,7 @@ BarModuleCard {
                 spacing: rootObj.s(3)
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: "14"
                     font.family: ThemeBackend.fontFamily
@@ -66,6 +68,7 @@ BarModuleCard {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: "28"
                     font.family: ThemeBackend.fontFamily
@@ -83,6 +86,7 @@ BarModuleCard {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: "18"
                     font.family: ThemeBackend.fontFamily
@@ -92,6 +96,7 @@ BarModuleCard {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignHCenter
                     text: "Sep"
                     font.family: ThemeBackend.fontFamily

@@ -678,6 +678,20 @@ class IntegrationTests(Sandbox):
         self.apply(["gtk"], color_scheme=True)
         self.assertEqual(self.gset("color-scheme"), "'default'")
 
+    def test_gtk3_dark_without_extra_theme(self):
+        ini = self.cfg("gtk-3.0/settings.ini")
+        original = "[Settings]\ngtk-font-name=Sans 11\n"
+        self.write(ini, original)
+        self.set_palette("dark")
+        self.apply(["gtk"])
+        self.assertIn("gtk-application-prefer-dark-theme=1", ini.read_text())
+        self.assertIn("gtk-font-name=Sans 11", ini.read_text())
+        self.set_palette("light")
+        self.apply(["gtk"])
+        self.assertIn("gtk-application-prefer-dark-theme=0", ini.read_text())
+        self.apply([])
+        self.assertEqual(ini.read_text(), original)
+
     def test_kde_values_from_merge(self):
         self.install("dolphin")
         original = "[General]\nfixed=Hack,10\n\n[Icons]\nTheme=breeze-dark\n\n[Colors:View]\nBackgroundNormal=1,2,3\n"

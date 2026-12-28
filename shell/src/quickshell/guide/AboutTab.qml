@@ -106,6 +106,7 @@ GuideTab {
                             spacing: rootObj.s(4)
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: I18n.t("guide.about.title")
                                 font.family: ThemeBackend.titleFont
                                 font.weight: ThemeBackend.pesoTitulo(Font.Bold)
@@ -115,6 +116,7 @@ GuideTab {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: I18n.t("guide.about.version_by", {
                                     version: (Updater.localVersion !== "..." ? Updater.localVersion : (rootObj.dotsVersion !== "Loading..." && rootObj.dotsVersion !== I18n.t("guide.about.loading") ? rootObj.dotsVersion : "2.0.0")),
                                     author: "@ilyamiro"
@@ -146,6 +148,7 @@ GuideTab {
                         spacing: rootObj.s(12)
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.alignment: Qt.AlignLeft
                             Layout.bottomMargin: rootObj.s(4)
                             text: I18n.t("guide.about.update_available", { version: Updater.remoteVersion })
@@ -250,7 +253,7 @@ GuideTab {
                                     buttonIcon: modelData.icon
                                     iconFontSize: rootObj.s(16)
                                     accentColor: ThemeBackend.surface0
-                                    textColor: "#ffffff"
+                                    textColor: ThemeBackend.blancoOTexto
                                 }
 
                                 MarqueeText {
@@ -329,7 +332,7 @@ GuideTab {
                                     buttonIcon: modelData.icon
                                     iconFontSize: rootObj.s(16)
                                     accentColor: ThemeBackend.surface0
-                                    textColor: "#ffffff"
+                                    textColor: ThemeBackend.blancoOTexto
                                 }
 
                                 MarqueeText {

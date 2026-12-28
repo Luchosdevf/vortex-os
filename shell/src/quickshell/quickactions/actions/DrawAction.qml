@@ -112,6 +112,8 @@ Item {
 
     FileView {
         id: palettesFile
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false // Vortex: archivo opcional, que falte no es un error
         path: Caching.getStateDir("quickactions") + "/palettes.json"
         onLoaded: {
@@ -120,7 +122,10 @@ Item {
                 if (parsed && parsed.length > 0) {
                     root.colorPalettes = parsed;
                 }
-            } catch(e) {}
+            } catch(e) {
+                // Un archivo dañado no se pisa sin dejar copia.
+                Quickshell.execDetached(["cp", "-n", "--", String(path), path + ".danado"]);
+            }
         }
     }
 
@@ -176,7 +181,17 @@ Item {
         }
     }
 
+    FotoEntera { id: fotoEntera }
+
     function exportDrawing(targetPath, callback) {
+        saveDrawing(targetPath, function(success) {
+            fotoEntera.revisar(targetPath, function(entera) {
+                if (callback) callback(success && entera);
+            });
+        });
+    }
+
+    function saveDrawing(targetPath, callback) {
         if (typeof drawCanvas.grabToImage === "function") {
             var initiated = drawCanvas.grabToImage(function(result) {
                 var success = false;
@@ -621,6 +636,7 @@ Item {
                             color: zoomResetMouse.containsMouse ? ThemeBackend.surface0 : "transparent"
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent; text: Math.round(zoomContainer.scale * 100) + "%"; font.pixelSize: s(12); color: root.baseTextColor; font.bold: true
                         }
                         MouseArea {
@@ -718,6 +734,7 @@ Item {
                 spacing: s(14)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.currentTool === "eraser" ? "\uF12D" : (root.currentTool === "brush" ? "\uF1FC" : "\uF040")
                     font.family: root.iconFont
                     color: root.baseTextColor
@@ -950,6 +967,7 @@ Item {
                     layoutDirection: I18n.layoutDirection
 
                     Text {
+                        textFormat: Text.PlainText
                         text: {
                             let pName = root.colorPalettes[root.activePaletteIndex] ? root.colorPalettes[root.activePaletteIndex].name : "";
                             if (pName === "Default") return I18n.t("quickactions.draw.palette_default", "Default");
@@ -1009,6 +1027,7 @@ Item {
                     layoutDirection: I18n.layoutDirection
                     
                     Text { 
+                        textFormat: Text.PlainText
                         text: I18n.t("quickactions.draw.hex", "Hex")
                         color: Qt.rgba(root.baseTextColor.r, root.baseTextColor.g, root.baseTextColor.b, 0.6)
                         anchors.verticalCenter: parent.verticalCenter

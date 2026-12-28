@@ -346,6 +346,7 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
         avisar("Falta reiniciar una vez", REINICIA_PARA_GNOME);
         return ExitCode::FAILURE;
     }
+    let antes = estilos::leer_eleccion(&r);
     if let Err(err) = estilos::guardar_eleccion(&r, e) {
         eprintln!("No pude guardar la elección: {err}");
         return ExitCode::FAILURE;
@@ -362,12 +363,6 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
         );
         return ExitCode::SUCCESS;
     };
-    // Tu mouse y tus monitores de aquí, para que el otro escritorio los tenga igual.
-    comunes::capturar(ahora.base_clave(), &r.config);
-    // Y el modo oscuro, los íconos y los colores de Vortex Shell: Plasma y GNOME los cambian por los suyos.
-    if ahora.es_vortex() && !e.es_vortex() {
-        apariencia::al_salir_de_vortex(&r.config);
-    }
     avisar(
         &format!("Cambiando a {}…", e.nombre),
         &format!("{}\nTus apps se guardan y se vuelven a abrir solas.", e.credito),
@@ -375,18 +370,29 @@ fn cambiar(e: &'static Estilo) -> ExitCode {
     let guardadas = if ahora.es_vortex() {
         let g = apps::apps_hyprland(&r);
         if let Err(quedan) = apps::cerrar_hyprland(Duration::from_secs(20)) {
+            // Las que sí se cerraron vuelven a abrirse: el cambio no se hizo.
+            let siguen = apps::apps_hyprland(&r);
+            let cerradas: Vec<_> = g.into_iter().filter(|a| !siguen.contains(a)).collect();
+            apps::abrir_en_hyprland(&cerradas);
             let t = format!(
                 "Estas apps no se cerraron (¿tienen algo sin guardar?): {}. Guárdalo, ciérralas y vuelve a intentar.",
                 quedan.join(", ")
             );
             eprintln!("{t}");
             avisar("No se cambió de escritorio", &t);
+            let _ = estilos::guardar_eleccion(&r, antes);
             return ExitCode::FAILURE;
         }
         g
     } else {
         apps::apps_plasma(&r)
     };
+    // Tu mouse y tus monitores de aquí, para que el otro escritorio los tenga igual.
+    comunes::capturar(ahora.base_clave(), &r.config);
+    // Y el modo oscuro, los íconos y los colores de Vortex Shell: Plasma y GNOME los cambian por los suyos.
+    if ahora.es_vortex() && !e.es_vortex() {
+        apariencia::al_salir_de_vortex(&r.config);
+    }
     let _ = apps::guardar(&r, &guardadas);
     let _ = std::fs::write(r.marca_cambio(), e.clave);
     println!(
@@ -731,6 +737,11 @@ fn quitar(e: &Escritorio) -> ExitCode {
         println!("{} no está instalado.", e.nombre);
         return ExitCode::SUCCESS;
     }
+    let refs: Vec<&str> = quitar.iter().map(String::as_str).collect();
+    if !pacman(&["-Rs"], &refs) {
+        eprintln!("No se quitó {}.", e.nombre);
+        return ExitCode::FAILURE;
+    }
     // Sin Plasma, Mac y KDE ya no se pueden; sin GNOME, Windows 11: se vuelve a Vortex Shell.
     let r = Rutas::del_entorno();
     if estilos::leer_eleccion(&r)
@@ -738,11 +749,6 @@ fn quitar(e: &Escritorio) -> ExitCode {
         .is_some_and(|(c, _)| c == e.clave)
     {
         let _ = estilos::guardar_eleccion(&r, estilos::vortex());
-    }
-    let refs: Vec<&str> = quitar.iter().map(String::as_str).collect();
-    if !pacman(&["-Rs"], &refs) {
-        eprintln!("No se quitó {}.", e.nombre);
-        return ExitCode::FAILURE;
     }
     println!(
         "{} quitado. Si era el que usabas, la próxima vez entras a Vortex Shell.",

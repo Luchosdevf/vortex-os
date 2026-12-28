@@ -7,8 +7,8 @@ UsageFaceCircleBase {
     id: root
 
     property real rawTemp: isNaN(SysData.temp) ? 0.0 : SysData.temp
-    property real tempC: rawTemp
-    Behavior on tempC { enabled: root.visible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
+    property Suave suaveTempC: Suave { destino: root.rawTemp; activo: root.visible; umbral: 0.5 }
+    readonly property real tempC: suaveTempC.valor
 
     SystemUsageCircle {
         anchors.fill: parent
@@ -16,7 +16,7 @@ UsageFaceCircleBase {
         accentColor: ThemeBackend.mauve
         icon: String.fromCodePoint(0xF050F)
         title: I18n.t("quickactions.systemusage.temp")
-        valueText: Math.round(root.tempC) + "°"
+        valueText: SysData.temp > 0 ? Math.round(root.tempC) + "°" : "--"
         useSineWave: root.sineWave
         lineThickness: root.lineThickness
         isLive: root.visible

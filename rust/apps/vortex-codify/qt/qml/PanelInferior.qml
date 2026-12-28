@@ -55,6 +55,7 @@ Rectangle {
                 width: etiqueta.implicitWidth + 22
                 height: 36
                 Text {
+                    textFormat: Text.PlainText
                     id: etiqueta
                     anchors.centerIn: parent
                     text: modelData.texto
@@ -82,6 +83,7 @@ Rectangle {
         y: 4
         spacing: 2
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: raiz.estado
             color: Tema.tenue
@@ -111,7 +113,7 @@ Rectangle {
             anchors.bottomMargin: 6
             x: 10
             spacing: 6
-            Text { text: "›"; color: Tema.texto; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
+            Text { textFormat: Text.PlainText; text: "›"; color: Tema.texto; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter }
             Campo {
                 id: campoEntrada
                 width: raiz.width - 140
@@ -149,13 +151,15 @@ Rectangle {
                 width: parent.width - 52
                 spacing: 2
                 Text {
+                    textFormat: Text.PlainText
                     text: modelData.titulo + "   línea " + modelData.linea + ", columna " + modelData.columna
                     color: Tema.peligro
                     font.pixelSize: 11
                     font.weight: Font.Bold
                 }
-                Text { width: parent.width; text: modelData.mensaje; color: Tema.texto; font.pixelSize: 13; wrapMode: Text.WordWrap }
+                Text { textFormat: Text.PlainText; width: parent.width; text: modelData.mensaje; color: Tema.texto; font.pixelSize: 13; wrapMode: Text.WordWrap }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: modelData.pista !== ""
                     text: "Pista: " + modelData.pista
@@ -167,6 +171,7 @@ Rectangle {
             MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.irAProblema(modelData) }
         }
         Text {
+            textFormat: Text.PlainText
             visible: raiz.problemas.length === 0
             anchors.centerIn: parent
             text: "✓  Sin problemas en este archivo"
@@ -192,7 +197,7 @@ Rectangle {
             anchors.bottomMargin: 6
             x: 10
             spacing: 6
-            Text { text: "$"; color: Tema.texto; font.family: Tema.mono; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+            Text { textFormat: Text.PlainText; text: "$"; color: Tema.texto; font.family: Tema.mono; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
             Campo {
                 id: campoTerminal
                 property var historial: []

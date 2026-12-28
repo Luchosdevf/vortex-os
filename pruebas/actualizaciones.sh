@@ -76,6 +76,24 @@ vortex actualizaciones off
 vortex primer-inicio
 probar "«off» se respeta: no lo enciende al entrar" '[[ "$(encendidas)" == 0 ]]'
 
+echo "== El aviso de los atajos, en el idioma de Ajustes =="
+atajos() { # IDIOMA → el aviso (sale 2 s después, en segundo plano)
+  sleep 3 # que salgan los avisos de los inicios anteriores, que van 2 s después
+  rm -rf "$T/casa" "$T/notify.log"
+  mkdir -p "$T/casa/.config/serpantinum"
+  printf '{"general": {"language": "%s"}}\n' "$1" >"$T/casa/.config/serpantinum/settings.json"
+  vortex primer-inicio
+  local _
+  for _ in $(seq 1 50); do grep -qs "Super + F1" "$T/notify.log" && break; sleep 0.2; done
+  grep "Super + F1" "$T/notify.log" 2>/dev/null
+}
+# shellcheck disable=SC2034  # la usa «probar», con eval
+dice="$(atajos en)"
+probar "en inglés" '[[ "$dice" == *"Keyboard shortcuts"* && "$dice" != *Atajos* ]]'
+# shellcheck disable=SC2034
+dice="$(atajos es)"
+probar "en español" '[[ "$dice" == *"Atajos de teclado"* ]]'
+
 echo "== Unidades de antes de la 1.7.2 (cada 6 h) =="
 unidades="$T/casa/.config/systemd/user"
 viejas() {

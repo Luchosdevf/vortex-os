@@ -849,12 +849,13 @@ pub fn url_de(ruta: &Path) -> String {
 }
 
 pub fn abrir(destino: &str) {
-    let _ = std::process::Command::new("xdg-open")
-        .arg(destino)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
+    let _ = vortex_core::procesos::soltar(
+        std::process::Command::new("xdg-open")
+            .arg(destino)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null()),
+    );
 }
 
 pub fn a_la_papelera(ruta: &str) {
@@ -1407,14 +1408,23 @@ impl qobject::Puente {
         lanzar(
             self.qt_thread(),
             move || {
-                let mut n = 0;
+                let (mut n, mut malas) = (0, Vec::new());
                 for r in Biblioteca::archivos_de(&rutas_) {
                     let b = bib.lock().unwrap_or_else(|e| e.into_inner());
-                    n += usize::from(b.agregar_archivo(&r, "").ok().flatten().is_some());
+                    match b.agregar_archivo(&r, "") {
+                        Ok(Some(_)) => n += 1,
+                        Ok(None) => malas.push(r),
+                        Err(_) => {}
+                    }
                 }
-                n
+                (n, malas)
             },
-            |obj, n| obj.fin_escaneo(n, n + 1),
+            |mut obj, (n, malas): (usize, Vec<PathBuf>)| {
+                obj.as_mut().fin_escaneo(n, n + 1);
+                if let Some(texto) = Biblioteca::aviso_ilegibles(&malas) {
+                    obj.avisar(&texto);
+                }
+            },
         );
     }
 

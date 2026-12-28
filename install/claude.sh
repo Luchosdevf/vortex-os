@@ -68,9 +68,11 @@ claude_instalar_usuario() {
     mkdir -p "$(dirname "$ajustes")"
     [[ -s "$ajustes" ]] || echo '{}' >"$ajustes"
     if jq -e . "$ajustes" >/dev/null 2>&1; then
-      tmp_ajustes="$(mktemp "${TMPDIR:-/tmp}/vortex-claude-ajustes.XXXXXX")" || return 1
-      if jq '.voice //= {"enabled": true, "mode": "tap"} | .language //= "spanish"' "$ajustes" >"$tmp_ajustes"; then
-        cat "$tmp_ajustes" >"$ajustes"   # cat y no mv: conserva permisos y enlaces del archivo
+      # Temporal junto al archivo (su destino, si es un enlace) y mv: con el disco lleno no queda a medias.
+      ajustes="$(readlink -f -- "$ajustes")" && tmp_ajustes="$(mktemp "${ajustes%/*}/.vortex-XXXXXX")" || return 1
+      if chmod --reference="$ajustes" "$tmp_ajustes" &&
+        jq '.voice //= {"enabled": true, "mode": "tap"} | .language //= "spanish"' "$ajustes" >"$tmp_ajustes" &&
+        [[ -s "$tmp_ajustes" ]] && mv -f -- "$tmp_ajustes" "$ajustes"; then
         bien "Voz activada: en Claude, toca Espacio, habla y toca Espacio otra vez para enviar"
       else
         aviso "No pude cambiar $ajustes; activa la voz en Claude con /voice tap"

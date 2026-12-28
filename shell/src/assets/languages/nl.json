@@ -1,5 +1,39 @@
 {
   "guide": {
+    "reimagined": {
+      "perk_desktops": "Premium bureaubladen in Mac- en Windows 11-stijl",
+      "perk_apps": "Eigen bestandsbeheer en Instellingen",
+      "perk_game": "Spelmodus Pro: FPS, temperatuur en de laatste 30 s",
+      "perk_backup": "Automatische back-up naar een USB-stick of andere schijf",
+      "perk_wallpapers": "Dynamische achtergronden die met de tijd veranderen",
+      "perk_search": "Universeel zoeken",
+      "perk_captures": "Schermafbeeldingen Pro",
+      "perk_fast": "Snel opstarten en slechts 500 MB systeem",
+      "paste_first": "Plak eerst je sleutel.",
+      "err_outdated": "Vortexine moet worden bijgewerkt om licenties te activeren: voer «vortex actualizar» uit.",
+      "err_revoked": "Die sleutel werkt niet meer: hij is ingetrokken.",
+      "err_other_pc": "Die sleutel is al actief op een andere pc. Je kunt hem eens per 30 dagen verplaatsen.",
+      "err_network": "Geen verbinding met de server. Controleer je internet en probeer opnieuw.",
+      "err_install": "De sleutel is goed, maar installeren lukte niet. Probeer het straks opnieuw.",
+      "err_password": "Je wachtwoord is nodig om Vortex Reimagined te installeren.",
+      "err_old_version": "Deze versie van Vortexine kan nog geen licenties activeren: werk hem bij.",
+      "err_save": "De activering kon niet worden opgeslagen. Probeer opnieuw.",
+      "err_invalid": "Die sleutel is niet geldig. Controleer of hij volledig is en geen extra spaties heeft.",
+      "owned": "Je hebt Vortex Reimagined ✓",
+      "installed_restart": "Geïnstalleerd. Meld je opnieuw aan om het te proberen.",
+      "thanks": "Bedankt dat je Vortexine's steunt.",
+      "had_it": "Je had het al op deze pc: plak je sleutel om het opnieuw te installeren.",
+      "tagline": "De premiumeditie van Vortexine's OS",
+      "one_time": "eenmalige betaling",
+      "and_more": "en meer…",
+      "paste_here": "Plak hier je sleutel",
+      "installing": "Installeren…",
+      "activate": "Activeren",
+      "buy": "Kopen",
+      "activate_license": "Licentie activeren",
+      "cancel": "Annuleren",
+      "not_now": "Niet nu"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "Laden...",
@@ -213,6 +247,7 @@
       }
     },
     "welcome": {
+      "ayuda": "De Super-toets (met het Windows-logo) opent je apps.\nSuper + T: terminal   ·   Super + F1: alle sneltoetsen\nWifi zit onder het netwerkpictogram in de balk.\nWerkt er iets niet? Typ „vortex reporte” in de terminal en stuur het bestand dat het maakt.",
       "by_author": "door @{author}",
       "about": "Over",
       "hold_for_tutorial": "Ingedrukt houden voor zelfstudie",
@@ -348,6 +383,12 @@
       "gamma": {
         "title": "Blauwlichtfilter",
         "desc": "Warme schermverlichting in-/uitschakelen"
+      },
+      "confirm": {
+        "title": "Deze wijziging behouden?",
+        "desc": "Het scherm komt over {n} s vanzelf terug.",
+        "keep": "Behouden (Enter)",
+        "revert": "Terugzetten (Esc)"
       },
       "enable": {
         "title": "Deze monitor inschakelen",
@@ -1465,6 +1506,8 @@
       "critical_body": "Batterijniveau is {pct}%. Sluit direct uw oplader aan."
     },
     "network": {
+      "portal_title": "Dit netwerk vraagt om aanmelden",
+      "portal_body": "Er is geen internet tot je je op de pagina ervan aanmeldt.",
       "gone_title": "Geen internet",
       "gone_body": "Je bent met het netwerk verbonden, maar internet komt niet door. Ik meld het als het terug is.",
       "back_title": "Internet is terug",
@@ -1680,6 +1723,8 @@
       "blocked": "Vingerafdruk uit"
     },
     "power": {
+      "updating_title": "Systeem wordt bijgewerkt",
+      "updating": "Het systeem wordt bijgewerkt: afsluiten of herstarten kan pas als dat klaar is.",
       "suspend": "Stand-by",
       "reboot": "Herstarten",
       "power_off": "Uitschakelen"
@@ -1800,6 +1845,18 @@
       "bluetooth": "Bluetooth"
     },
     "status": {
+      "bt_no_empareja": "Koppelen met %1 is mislukt. Zet het in koppelmodus, breng het dichterbij en probeer opnieuw.",
+      "bt_no_conecta": "Verbinden met %1 is mislukt. Controleer of het aan staat en dichtbij is.",
+      "bt_no_desconecta": "Verbreken van %1 is mislukt.",
+      "bt_bloqueado": "Bluetooth is geblokkeerd. Controleer de vliegtuigmodus of typ „rfkill unblock bluetooth” in een terminal.",
+      "bt_no_cambia": "Bluetooth kon niet worden in- of uitgeschakeld.",
+      "wifi_corta": "Het wachtwoord heeft minstens 8 tekens.",
+      "wifi_bloqueado": "Wifi is uitgeschakeld met een schakelaar of toets op de computer. Zet het daar aan.",
+      "hidden_name": "Netwerknaam",
+      "hidden_pass": "Wachtwoord (leeg als open)",
+      "wifi_mala_fondo": "Het wachtwoord van %1 klopt niet. Open het netwerkpaneel om het opnieuw te typen.",
+      "wifi_no_conecta": "Verbinden met %1 is mislukt.",
+      "wifi_no_encuentra": "Netwerk %1 niet gevonden. Controleer de naam, met hoofdletters, en of je dichtbij genoeg bent.",
       "wrong_password": "Verkeerd wachtwoord",
       "enterprise": "Dit netwerk vraagt gebruikersnaam en wachtwoord. Stel het eens in met ‘nmtui’ in de terminal en verbind dan hier.",
       "no_ip": "Geen IP",
@@ -1820,6 +1877,7 @@
       "unpair": "Ontkoppelen",
       "share_qr": "Delen (QR)",
       "scan": "Scannen",
+      "hidden": "Verborgen netwerk…",
       "sign_in": "Inloggen",
       "forget": "Vergeten",
       "forget_confirm": "Vergeten?",
@@ -2042,7 +2100,7 @@
     "welcome": "Welkom",
     "tagline": "Een desktopshell gebouwd voor",
     "you": "Jou",
-    "start_preview": "Voorbeeld starten"
+    "start_preview": "Aan de slag"
   },
   "syspanel": {
     "user": {
@@ -2658,11 +2716,14 @@
     "select": "Kiezen..."
   },
   "config": {
+    "unsaved_title": "Opslaan mislukt",
+    "unsaved_body": "Controleer of er ruimte op de schijf is. Je werk staat nog op het scherm, maar kan verloren gaan bij het sluiten.",
     "save_failed_title": "Instellingen niet opgeslagen",
     "save_failed_body": "Controleer of er schijfruimte is. De vorige zijn nog bewaard.",
     "damaged_title": "Je instellingen waren beschadigd",
     "damaged_restored": "Ik heb die van je laatste sessie hersteld.",
-    "damaged_default": "Geen kopie: terug naar de fabrieksinstellingen. Het beschadigde bestand staat in settings.json.danado."
+    "damaged_default": "Geen kopie: terug naar de fabrieksinstellingen. Het beschadigde bestand staat in settings.json.danado.",
+    "system_damaged": "Een systeembestand is beschadigd"
   },
   "errors": {
     "missing_vortex": "De opdracht vortex ontbreekt.",
@@ -3171,5 +3232,81 @@
     "words_on": "op,op de",
     "words_next": "volgende",
     "words_list": "aftellen"
+  },
+  "sistema": {
+    "fps_titulo": "FPS-teller",
+    "fps_flatpak": "Installeer de MangoHud-laag om hem in Flatpak-games te zien: {cmd}",
+    "fps_steam": "Sluit Steam en open het opnieuw zodat hij in je games verschijnt (rechter Shift + F12 verbergt hem).",
+    "fondos_elegir": "Achtergronden toevoegen (video's of afbeeldingen)",
+    "fondos_filtro": "Video's en afbeeldingen",
+    "fondos_todos": "Alle bestanden",
+    "fondo_error": "Kon de achtergrond niet toevoegen",
+    "fondo_error_c": "{nombre}: controleer of er ruimte op de schijf is.",
+    "fondo_ok": "Achtergrond toegevoegd",
+    "fondo_ok_c": "{nombre} is nu je achtergrond en staat in {carpeta}.",
+    "atajos": "Sneltoetsen",
+    "atajos_c": "Super + F1 toont alle sneltoetsen. Alleen Super (tik en laat los) opent je apps.",
+    "juego_on": "Spelmodus aan",
+    "juego_on_c": "Effecten uit terwijl je speelt",
+    "juego_off": "Spelmodus uit",
+    "ia_grafica": "AI-modus: de videokaart is nu voor {programa}",
+    "ia_grafica_c": "Effecten en geanimeerde achtergrond staan uit zolang het werkt; daarna komen ze vanzelf terug.",
+    "ia_on": "AI-modus aan",
+    "ia_on_c": "Effecten en geanimeerde achtergrond gepauzeerd terwijl de AI werkt.",
+    "claude_listo": "Claude is klaar",
+    "claude_listo_c": "Druk op Super+A. Tik op Spatie om via de microfoon met Claude te praten.",
+    "windows_no": "Ik vond Windows niet in de opstartitems van deze pc.",
+    "claude_activando": "Claude wordt ingeschakeld",
+    "claude_activando_c": "Claude wordt voor jouw gebruiker geïnstalleerd (internet nodig)…",
+    "claude_activado": "Claude ingeschakeld",
+    "claude_activado_c": "Super+A opent Claude. De eerste keer meld je je aan met je Claude-account.",
+    "claude_fallo": "Kon Claude niet inschakelen",
+    "claude_fallo_c": "Controleer je internetverbinding en probeer het opnieuw via Instellingen.",
+    "claude_sesion": "Je bent al aangemeld: er hoeft niets meer te gebeuren.",
+    "claude_apagado": "Claude staat uit",
+    "claude_apagado_c": "Zet het aan in Instellingen → Algemeen → Claude. Je hebt een Claude-account nodig.",
+    "claude_entrar": "Aanmelden bij Claude",
+    "cambios": "Je Vortexine's-wijzigingen zijn bewaard",
+    "cambios_c": "Ze weken af van de officiële versie en botsten met de update. Ze staan in {carpeta}",
+    "ligero": "Licht profiel ingesteld",
+    "ligero_c": "Je pc heeft {gb} GB RAM: met minder effecten loopt hij soepeler. Aanpassen in Instellingen → Scherm → Prestaties.",
+    "mosaico": "Getegelde vensters",
+    "mosaico_c": "Elk venster krijgt zijn plek in de tegelindeling.",
+    "kde": "Vensters zoals in KDE",
+    "kde_c": "Zwevend, met titelbalk. Sleep ze aan de balk en ze klikken vast aan de randen.",
+    "dns": "DNS zonder advertenties",
+    "dns_c": "Advertenties en trackers worden nu in het hele systeem geblokkeerd. Laadt een pagina of hotel-wifi niet: «{cmd}».",
+    "act_boton": "Bijwerken",
+    "act_fallo": "De vorige keer konden de systeempakketten niet worden bijgewerkt; «Bijwerken» vertelt waarom.",
+    "act_vortex": "Er is een nieuwe versie van Vortexine's.",
+    "act_paquetes": "Systeempakketten: {n}.",
+    "act_apps": "Apps: {n}.",
+    "act_toca": "Klik op «Bijwerken» of voer uit: {cmd}",
+    "act_titulo": "Updates beschikbaar",
+    "act_ventana": "Vortexine's bijwerken",
+    "reim_invalida": "De sleutel die je bij de installatie plakte is ongeldig. Controleer hem en plak hem hier.",
+    "reim_anulada": "De sleutel die je bij de installatie plakte is ingetrokken.",
+    "reim_otra_pc": "Je sleutel is al op een andere pc geactiveerd. Verplaatsen kan eens per 30 dagen.",
+    "reim_sin_red": "Tijdens de installatie was er geen verbinding met de server. Plak je sleutel hier om te activeren.",
+    "reim_pega": "Plak je sleutel in de kaart Vortex Reimagined om te activeren.",
+    "reim_fallo": "Activeren lukte niet bij de installatie. Plak je sleutel hier om het opnieuw te proberen.",
+    "captura": "Schermafbeelding",
+    "captura_no": "Kon de schermafbeelding niet maken",
+    "captura_ventana": "Schermafbeelding van het venster",
+    "captura_ventana_no": "Er is geen actief venster",
+    "captura_ok": "Schermafbeelding gekopieerd",
+    "captura_ok_c": "Plak met Ctrl+V. Hij staat ook in {carpeta}.",
+    "captura_sin": "Schermafbeelding gekopieerd, maar niet opgeslagen",
+    "captura_sin_c": "Plak met Ctrl+V. Kon niet schrijven in {carpeta}: controleer de vrije schijfruimte.",
+    "terminal": "De terminal kon niet openen",
+    "terminal_disco": "De schijf of usb-stick geeft leesfouten. Test je vanaf de stick, schrijf hem opnieuw of gebruik een andere. ({error})",
+    "terminal_nada": "kitty sloot zonder te zeggen waarom.",
+    "ocr_titulo": "Tekst van het scherm kopiëren",
+    "ocr_falta": "tesseract ontbreekt. Installeer het met: {cmd}",
+    "ocr_corto": "Tekst kopiëren",
+    "ocr_captura": "Kon het gebied niet vastleggen",
+    "ocr_nada": "Geen tekst gevonden in dat gebied. Probeer een groter gebied of duidelijkere letters.",
+    "ocr_ok": "Tekst gekopieerd",
+    "ocr_acentos": "Om accenten en ñ goed te lezen: {cmd}"
   }
 }

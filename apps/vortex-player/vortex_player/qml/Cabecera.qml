@@ -16,12 +16,17 @@ Item {
     property bool cargando: false
     property alias botones: filaBotones.data
     property alias extra: columnaExtra.data
-    readonly property string fuente: url !== "" ? url : (ruta !== "" ? vp.portada(ruta) : "")
+    // A mano y no en un enlace: la portada que trae el archivo adentro llega después, con portadaLista.
+    property string fuente: ""
+    function buscarFuente() { fuente = url !== "" ? url : (ruta !== "" ? vp.portada(ruta) : "") }
+    onUrlChanged: buscarFuente()
+    onRutaChanged: buscarFuente()
+    Component.onCompleted: buscarFuente()
     implicitHeight: 330
 
     Connections {
         target: vp
-        function onPortadaLista(r) { if (r === raiz.ruta) fondoImg.source = raiz.fuente }
+        function onPortadaLista(r) { if (r === raiz.ruta) raiz.buscarFuente() }
     }
 
     // el fondo: la imagen chica desenfocada, que sube de opacidad al cargar
@@ -78,8 +83,9 @@ Item {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignBottom
             spacing: 6
-            Text { text: raiz.tipo.toUpperCase(); color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2 }
+            Text { textFormat: Text.PlainText; text: raiz.tipo.toUpperCase(); color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 2 }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: raiz.titulo
                 color: "white"
@@ -90,7 +96,7 @@ Item {
                 maximumLineCount: 2
                 elide: Text.ElideRight
             }
-            Text { Layout.fillWidth: true; visible: raiz.detalle !== ""; text: raiz.detalle; color: Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 14; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: raiz.detalle !== ""; text: raiz.detalle; color: Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 14; elide: Text.ElideRight }
             ColumnLayout { id: columnaExtra; Layout.fillWidth: true; spacing: 4 }
             Flow { id: filaBotones; Layout.fillWidth: true; Layout.topMargin: 12; spacing: 12 }
         }

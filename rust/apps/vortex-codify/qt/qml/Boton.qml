@@ -34,6 +34,7 @@ Rectangle {
             color: raiz.primario ? Tema.sobreResalte : (raiz.peligro ? Tema.peligro : Tema.texto)
         }
         Text {
+            textFormat: Text.PlainText
             text: raiz.texto
             visible: text !== ""
             anchors.verticalCenter: parent.verticalCenter

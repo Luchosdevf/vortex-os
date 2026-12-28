@@ -129,6 +129,8 @@ Item {
 
     FileView {
         id: layoutWriter
+        onSaveFailed: Config.noSeGuardo(path, text())
+        onSaved: Config.revisarGuardado(path, text())
         printErrors: false
         path: Caching.getStateDir("widgets/" + loaderRoot.safeMonitorName) + "/layout.json"
         watchChanges: true
@@ -221,6 +223,8 @@ Item {
                     loaderRoot.saveNow();
                 }
             } catch (e) {
+                // Un acomodo de widgets dañado no se pisa sin dejar copia.
+                Quickshell.execDetached(["cp", "-n", "--", String(loadProcess.path), loadProcess.path + ".danado"]);
             }
         }
     }

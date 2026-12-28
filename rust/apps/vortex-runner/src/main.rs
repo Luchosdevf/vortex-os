@@ -4,6 +4,7 @@
 use vortex_runner::{Contexto, NOMBRE, VERSION, estado};
 
 fn main() {
+    vortex_core::afinado::soltar(); // antes que nada: lo que se abra no hereda nuestro MALLOC_*
     let args: Vec<String> = std::env::args().skip(1).collect();
     let ctx = Contexto::del_entorno();
     if args.iter().any(|a| a == "--version") {

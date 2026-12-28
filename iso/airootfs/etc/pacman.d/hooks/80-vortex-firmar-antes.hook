@@ -1,0 +1,13 @@
+# Secure Boot: el kernel nuevo se firma donde lo deja el paquete, ANTES de que 90-mkinitcpio-install lo copie a
+# /boot. Firmarlo solo después (99-vortex-firmar) dejaba en /boot un kernel sin firmar mientras se armaba el
+# initramfs: un corte ahí y la PC no arrancaba. Sin llave no hace nada.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Firmando el kernel para Secure Boot...
+When = PostTransaction
+Exec = /usr/local/bin/vortex-firmar antes

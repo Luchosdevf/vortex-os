@@ -4,6 +4,7 @@ import QtQuick.Controls
 import Quickshell.Io
 import "../../"
 import "../"
+import "../Rueda.js" as Rueda
 
 Item {
     id: root
@@ -416,6 +417,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 id: displayLabel
                 anchors.centerIn: parent
                 scale: glass.active ? 1.0 + 0.1 * root.valueDrop : 1.0
@@ -506,6 +508,7 @@ Item {
                         transformOrigin: Item.Center
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: model.char
                             color: root.accentColor
@@ -527,13 +530,13 @@ Item {
 
                     Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutQuad } }
 
-                    SequentialAnimation on opacity {
+                    // Vortex: prende y apaga con un Timer; desvaneciéndolo, la ventana se redibujaba sin parar.
+                    Timer {
+                        interval: 500
+                        repeat: true
                         running: root.isEditing
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0; duration: 100; easing.type: Easing.InQuad }
-                        PauseAnimation { duration: 400 }
-                        NumberAnimation { to: 1; duration: 100; easing.type: Easing.OutQuad }
-                        PauseAnimation { duration: 400 }
+                        onRunningChanged: parent.opacity = 1
+                        onTriggered: parent.opacity = parent.opacity > 0.5 ? 0 : 1
                     }
                 }
 
@@ -612,6 +615,7 @@ Item {
 
                 onWheel: wheel => {
                     if (!root.enabled) return;
+                    if (Rueda.esDeLaPagina(root)) { wheel.accepted = false; return; }
                     wheelAccumulator += wheel.angleDelta.y;
                     const threshold = 120;
                     while (wheelAccumulator >= threshold) {

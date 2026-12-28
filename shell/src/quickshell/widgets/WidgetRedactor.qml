@@ -1220,6 +1220,7 @@ Scope {
                                         : (measure.height - height) / 2
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         id: measureText
                                         anchors.centerIn: parent
                                         text: modelData.value
@@ -2239,6 +2240,7 @@ Scope {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 id: pxReadoutText
                                                 anchors.centerIn: parent
                                                 text: Math.round(model.wWidth) + "x" + Math.round(model.wHeight)
@@ -2265,6 +2267,7 @@ Scope {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 id: arReadoutText
                                                 anchors.centerIn: parent
                                                 text: (model.wWidth / model.wHeight).toFixed(2) + ":1"
@@ -2291,6 +2294,7 @@ Scope {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 id: pctReadoutText
                                                 anchors.centerIn: parent
                                                 text: {
@@ -2523,6 +2527,7 @@ Scope {
                                                 spacing: s(8)
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     id: opReadoutText
                                                     text: Math.round(widgetProxy.wOpacity * 100) + "%"
                                                     font.family: ThemeBackend.fontFamily
@@ -2588,6 +2593,7 @@ Scope {
                             spacing: s(8)
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: I18n.t("widgets.redactor.no_widgets_active")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(20)
@@ -2596,6 +2602,7 @@ Scope {
                                 Layout.alignment: Qt.AlignHCenter
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: I18n.t("widgets.redactor.click_to_add")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(14)

@@ -1,6 +1,7 @@
 //! `vortex-core`: lo que comparten todas las apps de Vortexine. No depende de Qt: el puente con QML
 //! está en `vortex-core-qt`.
 //!
+//! - [`afinado`]: que lo que abre una app no herede su ahorro de memoria.
 //! - [`rutas`]: dónde va cada cosa (XDG en Linux, AppData en Windows).
 //! - [`idioma`]: los textos del escritorio en el idioma que elegiste.
 //! - [`config`]: JSON con valores de fábrica que nunca truena y no pierde claves que no conoce.
@@ -9,6 +10,7 @@
 //! - [`procesos`]: correr otros programas con límite de tiempo y buscarlos en el PATH.
 //! - [`registro`]: un archivo de registro por app, que se recorta solo.
 
+pub mod afinado;
 pub mod config;
 pub mod idioma;
 pub mod json;

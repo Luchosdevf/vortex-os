@@ -113,7 +113,7 @@ t() {
     for arg in "${args[@]}"; do
         k="${arg%%=*}"
         v="${arg#*=}"
-        translated="${translated//\{$k\}/$v}"
+        translated="${translated//\{$k\}/"$v"}"
     done
 
     printf '%s' "$translated"

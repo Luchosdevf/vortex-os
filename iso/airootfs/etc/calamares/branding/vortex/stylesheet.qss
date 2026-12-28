@@ -87,6 +87,10 @@ QLineEdit, QComboBox, QSpinBox, QTextEdit, QPlainTextEdit {
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QTextEdit:focus {
     border-color: #9ec5ff;
 }
+/* 0 = lista normal: como «menú» se le veían esquinas y franjas blancas alrededor. */
+QComboBox {
+    combobox-popup: 0;
+}
 QComboBox::drop-down {
     border: none;
     width: 28px;
@@ -98,6 +102,7 @@ QComboBox QAbstractItemView {
     selection-background-color: #9ec5ff;
     selection-color: #0b0d1a;
     outline: 0;
+    border-radius: 0;
 }
 
 /* Listas: idiomas, zonas, teclados, apps y juegos, particiones */

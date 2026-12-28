@@ -152,6 +152,7 @@ Popup {
             Layout.fillWidth: true
 
             Text {
+                textFormat: Text.PlainText
                 text: themeEditorPopup.editingThemeName === ""
                     ? I18n.t("guide.theme_editor.title", "Create Custom Theme")
                     : I18n.t("guide.theme_editor.edit_title", "Edit custom theme")
@@ -248,6 +249,7 @@ Popup {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: themeEditorPopup.colorLabel(modelData)
                             color: ThemeBackend.text
                             font.family: ThemeBackend.fontFamily

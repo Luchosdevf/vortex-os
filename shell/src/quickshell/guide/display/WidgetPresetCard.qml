@@ -177,6 +177,7 @@ Rectangle {
             spacing: rootObj.s(4)
 
             Text {
+                textFormat: Text.PlainText
                 property int widgetCount: (presetCard.modelData && presetCard.modelData.widgets) ? presetCard.modelData.widgets.length : 0
                 property string rawName: (presetCard.modelData && presetCard.modelData.name) ? presetCard.modelData.name : ((presetCard.modelData && presetCard.modelData.id) ? presetCard.modelData.id : "")
                 text: (rawName ? I18n.t(rawName, rawName) : "") + " (" + widgetCount + ")"

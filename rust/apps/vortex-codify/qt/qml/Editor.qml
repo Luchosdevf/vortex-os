@@ -256,6 +256,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.right: parent.right
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
@@ -466,8 +467,10 @@ FocusScope {
                         visible: sobre.containsMouse
                         delay: 200
                         contentItem: Text {
-                            text: "<b>" + marca.modelData.titulo + "</b><br>" + marca.modelData.mensaje
-                                  + (marca.modelData.pista !== "" ? "<br><i>" + marca.modelData.pista + "</i>" : "")
+                            // El mensaje trae pedazos del archivo: se escapan para que no se lean como etiquetas.
+                            function escapar(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+                            text: "<b>" + escapar(marca.modelData.titulo) + "</b><br>" + escapar(marca.modelData.mensaje)
+                                  + (marca.modelData.pista !== "" ? "<br><i>" + escapar(marca.modelData.pista) + "</i>" : "")
                             color: Tema.texto
                             textFormat: Text.StyledText
                             font.pixelSize: 12
@@ -519,6 +522,7 @@ FocusScope {
                 spacing: 7
                 Icono { nombre: "alerta"; width: 15; height: 15; color: Tema.peligro; anchors.verticalCenter: parent.verticalCenter }
                 Text {
+                    textFormat: Text.PlainText
                     text: editor.problemas.length ? editor.problemas[0].titulo + "  ·  línea " + editor.problemas[0].linea : ""
                     color: Tema.peligro
                     font.pixelSize: 11
@@ -527,6 +531,7 @@ FocusScope {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: editor.problemas.length ? editor.problemas[0].mensaje : ""
                 color: Tema.texto
@@ -534,6 +539,7 @@ FocusScope {
                 wrapMode: Text.WordWrap
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: editor.problemas.length > 0 && editor.problemas[0].pista !== ""
                 text: editor.problemas.length ? "💡 " + editor.problemas[0].pista : ""
@@ -573,6 +579,7 @@ FocusScope {
                 width: listaSug.width
                 height: 30
                 Text {
+                    textFormat: Text.PlainText
                     id: tipoSug
                     x: 8
                     anchors.verticalCenter: parent.verticalCenter
@@ -582,6 +589,7 @@ FocusScope {
                     width: 14
                 }
                 Text {
+                    textFormat: Text.PlainText
                     id: textoSug
                     x: 28
                     anchors.verticalCenter: parent.verticalCenter
@@ -591,6 +599,7 @@ FocusScope {
                     font.pixelSize: 13
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: textoSug.right
                     anchors.leftMargin: 12
                     anchors.right: parent.right
@@ -640,6 +649,7 @@ FocusScope {
                     Keys.onEscapePressed: { barraBuscar.visible = false; editor.enfocar() }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     width: 56
                     text: editor.coincidencias === 0 ? (campoBuscar.text === "" ? "" : "Nada") : editor.coincidencias + (editor.coincidencias === 1 ? " vez" : " veces")

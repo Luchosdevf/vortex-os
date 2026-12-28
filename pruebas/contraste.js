@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const qs = path.join(__dirname, "..", "shell", "src", "quickshell");
 const temas = path.join(qs, "..", "assets", "themes");
-const C = new Function(fs.readFileSync(path.join(qs, "singletons", "theme", "Contraste.js"), "utf8") + "\nreturn { contraste, cuanto };")();
+const C = new Function(fs.readFileSync(path.join(qs, "singletons", "theme", "Contraste.js"), "utf8") + "\nreturn { contraste, cuanto, seLee };")();
 const color = (h) => { const [r, g, b] = h.replace("#", "").slice(-6).match(/../g).map((x) => parseInt(x, 16) / 255); return { r, g, b }; };
 const CLAVES = ["base", "mantle", "crust", "surface0", "surface1", "surface2", "overlay0", "overlay1", "overlay2", "text", "subtext0", "subtext1",
     "blue", "sapphire", "peach", "green", "red", "mauve", "pink", "yellow", "maroon", "teal"];
@@ -46,5 +46,30 @@ const malas = [];
     }
 })(qs);
 ver(malas.length === 0, "las letras usan «tenue» o «medio», no overlay ni surface" + (malas.length ? ": " + malas.join(", ") : ""));
+// El panel de música: el color de la portada (o el de «no suena nada») solo si se lee sobre el fondo del tema
+const invisibles = [];
+for (const f of fs.readdirSync(temas).filter((x) => x.endsWith(".json"))) {
+    const t = JSON.parse(fs.readFileSync(path.join(temas, f), "utf8"));
+    if (t.isMatugen) continue;
+    const base = color(t.colors.base), texto = color(t.colors.text);
+    for (const h of ["#cdd6f4", "#ffffff", "#1e1e2e"]) {
+        const c = C.seLee(color(h), base, texto);
+        if (C.contraste(c, base) < Math.min(3, C.contraste(texto, base))) invisibles.push(`${f}: ${h}`);
+    }
+}
+ver(invisibles.length === 0, "el color de la portada se lee en todos los temas" + (invisibles.length ? ": " + invisibles.slice(0, 5).join(", ") : ""));
+ver(/seLee\(/.test(fs.readFileSync(path.join(qs, "media", "MusicPlayerState.qml"), "utf8")), "el panel de música lo usa");
+// Ni íconos ni letras en blanco fijo (invisibles con un tema claro): blancoOTexto
+const blancas = [];
+(function recorrer(d) {
+    for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+        const r = path.join(d, f.name);
+        if (f.isDirectory()) recorrer(r);
+        else if (f.name.endsWith(".qml")) fs.readFileSync(r, "utf8").split("\n").forEach((l, i) => {
+            if (/textColor: "#ffffff"|mauve : "#ffffff"/.test(l)) blancas.push(`${f.name}:${i + 1}`);
+        });
+    }
+})(qs);
+ver(blancas.length === 0, "sin letras ni íconos en blanco fijo" + (blancas.length ? ": " + blancas.join(", ") : ""));
 console.log(fallos ? "\nHay fallos" : "\nTodo bien");
 process.exit(fallos ? 1 : 0);

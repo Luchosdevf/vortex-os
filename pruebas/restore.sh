@@ -100,5 +100,47 @@ find "$D/objects" -type f -exec chmod u+w {} + -exec truncate -s 0 {} +
 salida="$(r crear "Desde cero" 2>&1)"
 [[ "$(r lista --json | jq length)" == 1 ]] && ls -d "$D".danado-* >/dev/null 2>&1 && bien "si no queda nada sano, lo aparta y empieza de nuevo" || mal "salida: $salida"
 
+echo "== volver con el disco lleno"
+r crear "Antes de llenar" >/dev/null
+echo 'gaps = 1' >"$H/.config/hypr/hyprland.lua"
+printf '#!/bin/sh\ncase " $* " in *" checkout "*) echo "error: No space left on device" >&2; exit 1 ;; esac\nexec %s "$@"\n' "$(command -v git)" >"$T/bin/git"
+chmod +x "$T/bin/git"
+rc=0
+salida="$(r volver 2 hyprland 2>&1)" || rc=$?
+rm "$T/bin/git"
+((rc != 0)) && ! grep -q '^Listo' <<<"$salida" && bien "si no pudo escribir, no dice «Listo»" || mal "dijo que volvió (rc=$rc): $salida"
+
+echo "== desde otra carpeta"
+mkdir -p "$H/Documentos"
+echo 'gaps = 3' >"$H/.config/hypr/hyprland.lua"
+(cd "$H/Documentos" && r crear "Desde Documentos" >/dev/null)
+echo 'gaps = 4' >"$H/.config/hypr/hyprland.lua"
+(cd "$H/Documentos" && r volver 1 hyprland >/dev/null 2>&1)
+[[ "$(cat "$H/.config/hypr/hyprland.lua")" == 'gaps = 3' ]] && bien "crear y volver sirven desde cualquier carpeta" || mal "desde Documentos quedó: $(cat "$H/.config/hypr/hyprland.lua")"
+
+# Disco lleno al guardar lo de ahora: «volver» no puede pisarlo (se perdía y decía «Listo»). En una casa nueva,
+# para que lo único que no quepa sea tu archivo.
+H="$T/casa-llena"; mkdir -p "$H/.config/hypr"
+echo 'gaps = 1' >"$H/.config/hypr/hyprland.lua"
+r crear "antes" >/dev/null
+{ echo '# mi trabajo de hoy'; head -c 3000 /dev/urandom | base64; } >"$H/.config/hypr/hyprland.lua"
+cp "$H/.config/hypr/hyprland.lua" "$T/mio"
+if (trap '' XFSZ; ulimit -f 1; r volver 1 hyprland >"$T/lleno" 2>&1); then mal "con el disco lleno «volver» dijo que sí"; fi
+cmp -s "$H/.config/hypr/hyprland.lua" "$T/mio" && grep -q 'no cambié nada' "$T/lleno" &&
+  bien "con el disco lleno no se pisa lo que no se pudo guardar" || mal "se perdió lo de ahora: $(head -c 200 "$T/lleno")"
+
+# Una carpeta de configuración que es un enlace (stow, dotfiles): git no la sigue y «volver» se negaba del todo.
+echo "== con una carpeta enlazada"
+H="$T/casa-enlace"; mkdir -p "$H/.config/hypr" "$H/mis-dotfiles/gtk"
+echo 'gaps = 1' >"$H/.config/hypr/hyprland.lua"; echo 'mio' >"$H/mis-dotfiles/gtk/settings.ini"
+ln -s "$H/mis-dotfiles/gtk" "$H/.config/gtk-3.0"
+salida="$(r crear "con enlace" 2>&1)"
+grep -q 'no pude' <<<"$salida" && mal "se queja al guardar: $salida" || bien "guarda sin quejarse"
+echo 'gaps = 2' >"$H/.config/hypr/hyprland.lua"
+r volver 1 >"$T/enlace" 2>&1 && [[ "$(cat "$H/.config/hypr/hyprland.lua")" == 'gaps = 1' ]] &&
+  bien "«volver» regresa lo demás" || mal "no volvió: $(cat "$T/enlace")"
+[[ -L "$H/.config/gtk-3.0" && "$(cat "$H/mis-dotfiles/gtk/settings.ini")" == mio ]] &&
+  bien "y lo enlazado queda como estaba" || mal "tocó lo enlazado"
+
 echo
 ((FALLOS == 0)) && echo "Todo bien" || { echo "$FALLOS fallos"; exit 1; }

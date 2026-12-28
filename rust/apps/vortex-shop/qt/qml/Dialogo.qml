@@ -1,5 +1,6 @@
 // Cuadro de confirmación sobre toda la ventana. Se abre con `abierto: true` y avisa con
-// `aceptado()` o `cancelado()`; Esc cancela.
+// `aceptado()` o `cancelado()`; Esc cancela. Al abrir el foco entra en «Cancelar», Tab no sale de sus dos botones
+// y al cerrar el foco vuelve a donde estaba.
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -14,8 +15,19 @@ Item {
     signal aceptado()
     signal cancelado()
 
+    property Item focoAnterior: null
+    onAbiertoChanged: {
+        if (abierto) {
+            focoAnterior = Window.activeFocusItem
+            botonCancelar.forceActiveFocus(Qt.TabFocusReason)
+        } else if (focoAnterior) {
+            focoAnterior.forceActiveFocus(Qt.TabFocusReason)
+            focoAnterior = null
+        }
+    }
+
     anchors.fill: parent
-    visible: opacity > 0
+    visible: abierto || opacity > 0   // visible ya al abrir: si no, el foco no puede entrar
     opacity: abierto ? 1 : 0
     z: 100
     Behavior on opacity { NumberAnimation { duration: 140 } }
@@ -53,6 +65,7 @@ Item {
             width: parent.width - 56
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: raiz.titulo
                 color: Tema.texto
@@ -61,6 +74,7 @@ Item {
                 wrapMode: Text.WordWrap
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: raiz.texto
                 color: Tema.suave
@@ -73,12 +87,18 @@ Item {
                 spacing: 10
                 topPadding: 10
                 Boton {
+                    id: botonCancelar
+                    KeyNavigation.tab: botonAceptar
+                    KeyNavigation.backtab: botonAceptar
                     text: raiz.textoCancelar
                     tipo: "secundario"
                     grande: true
                     onClicked: raiz.cancelado()
                 }
                 Boton {
+                    id: botonAceptar
+                    KeyNavigation.tab: botonCancelar
+                    KeyNavigation.backtab: botonCancelar
                     text: raiz.textoAceptar
                     tipo: raiz.tipoAceptar
                     grande: true

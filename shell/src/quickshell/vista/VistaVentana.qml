@@ -184,6 +184,7 @@ Item {
         border.width: 1
         border.color: ThemeBackend.surface2
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: "󰅖"
             font.family: ThemeBackend.iconFont

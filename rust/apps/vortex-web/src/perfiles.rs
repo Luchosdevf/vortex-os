@@ -1,7 +1,9 @@
 //! Las cuentas («Personal», «Escuela»…): cada una con sus cookies, sesiones, historial y marcadores
 //! aparte, como los perfiles de Firefox y Brave. Se guardan en `perfiles.json` dentro de la carpeta de datos.
 
+use crate::sesion::{apartar, leer_json};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,10 +59,36 @@ pub fn slug(nombre: &str) -> String {
 impl Perfiles {
     /// Lee `perfiles.json` de `base`; si no existe o está roto, una sola cuenta «Personal».
     pub fn cargar(base: &Path) -> Self {
-        let leido = std::fs::read_to_string(base.join("perfiles.json"))
-            .ok()
-            .and_then(|t| serde_json::from_str::<Perfiles>(&t).ok())
-            .filter(|p| !p.perfiles.is_empty());
+        let ruta = base.join("perfiles.json");
+        let leido = leer_json(&ruta).and_then(|v| {
+            let lista = v.get("perfiles").and_then(Value::as_array);
+            // Una cuenta rota no se lleva las demás; sin nombre se muestra su id.
+            let perfiles: Vec<Perfil> = lista
+                .into_iter()
+                .flatten()
+                .filter_map(|p| {
+                    let id = p.get("id")?.as_str().filter(|i| !i.is_empty())?.to_string();
+                    let nombre = p.get("nombre").and_then(Value::as_str);
+                    let nombre = nombre.unwrap_or(&id).to_string();
+                    Some(Perfil { id, nombre })
+                })
+                .collect();
+            let ultimo = v.get("ultimo").and_then(Value::as_str);
+            let entera = ultimo.is_some()
+                && lista.is_some_and(|l| {
+                    l.len() == perfiles.len()
+                        && l.iter().all(|p| p.get("nombre").is_some_and(Value::is_string))
+                });
+            if !entera {
+                apartar(&ruta);
+            }
+            let ultimo = ultimo.unwrap_or_default().to_string();
+            (!perfiles.is_empty()).then(|| Perfiles {
+                perfiles,
+                ultimo,
+                base: PathBuf::new(),
+            })
+        });
         let mut p = leido.unwrap_or_else(|| Perfiles {
             perfiles: vec![Perfil {
                 id: "personal".into(),
@@ -151,6 +179,23 @@ impl Perfiles {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    /// Con un dato malo, las demás cuentas siguen; y queda copia antes de pisarlo.
+    #[test]
+    fn un_dato_malo_no_borra_las_cuentas() {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path().join("perfiles.json");
+        let texto = r#"{"perfiles":[{"id":"personal","nombre":"Personal"},{"id":"escuela"},{"nombre":7}],"ultimo":null}"#;
+        std::fs::write(&r, texto).unwrap();
+        let p = Perfiles::cargar(d.path());
+        assert_eq!(p.perfiles.len(), 2);
+        assert_eq!(p.perfiles[1].nombre, "escuela");
+        assert_eq!(p.ultimo, "personal");
+        assert_eq!(
+            std::fs::read_to_string(d.path().join("perfiles.json.danado")).unwrap(),
+            texto
+        );
+    }
 
     #[test]
     fn cuentas() {

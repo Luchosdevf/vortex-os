@@ -62,6 +62,7 @@ ApplicationWindow {
                     color: b.principal ? Tema.sobreAcento : Tema.suave
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: b.text
                     color: b.principal ? Tema.sobreAcento : Tema.texto
@@ -72,6 +73,7 @@ ApplicationWindow {
         }
     }
     component Enlace: Text {
+        textFormat: Text.PlainText
         signal pulsado()
         color: Tema.azul
         font.pixelSize: 13
@@ -114,6 +116,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 3
                         Text {
+                            textFormat: Text.PlainText
                             objectName: "tituloEstado"
                             Layout.fillWidth: true
                             text: ventana.actual.titulo
@@ -123,6 +126,7 @@ ApplicationWindow {
                             elide: Text.ElideRight
                         }
                         Text {
+                            textFormat: Text.PlainText
                             objectName: "nombreRed"
                             Layout.fillWidth: true
                             visible: vc.tipoRed !== ""
@@ -134,6 +138,7 @@ ApplicationWindow {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: ventana.actual.detalle
@@ -142,6 +147,7 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "mensaje"
                     Layout.fillWidth: true
                     visible: vc.mensaje !== ""
@@ -151,6 +157,7 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "avisoTailscale"
                     Layout.fillWidth: true
                     visible: vc.hayTailscale && (vc.estado === "protegido" || vc.estado === "sin_proteccion" || vc.estado === "confianza")
@@ -160,6 +167,7 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: !vc.warpInstalado
                     text: "Falta el cliente de Cloudflare WARP: sin él no se puede cifrar."
@@ -230,8 +238,9 @@ ApplicationWindow {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Modo viaje"; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; text: "Modo viaje"; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: "Sin internet, entra sola a la red abierta con mejor señal y la cifra. Una red abierta puede ser falsa: déjalo apagado si no lo necesitas."
                         color: Tema.tenue
@@ -281,7 +290,7 @@ ApplicationWindow {
                 spacing: 8
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: "Redes abiertas cerca"; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Redes abiertas cerca"; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold }
                     Boton {
                         objectName: "botonBuscar"
                         text: vc.buscando ? "Buscando…" : "Buscar"
@@ -319,8 +328,8 @@ ApplicationWindow {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 0
-                                Text { Layout.fillWidth: true; text: modelData.ssid; color: Tema.texto; font.pixelSize: 14; elide: Text.ElideRight }
-                                Text { text: modelData.conectada ? "Estás aquí" : "Señal " + modelData.senal + " %"; color: Tema.tenue; font.pixelSize: 11 }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.ssid; color: Tema.texto; font.pixelSize: 14; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; text: modelData.conectada ? "Estás aquí" : "Señal " + modelData.senal + " %"; color: Tema.tenue; font.pixelSize: 11 }
                             }
                             Boton {
                                 visible: !modelData.conectada
@@ -335,6 +344,7 @@ ApplicationWindow {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         width: parent.width - 32
                         visible: lista.count === 0
@@ -365,8 +375,9 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.margins: 22
                 spacing: 10
-                Text { text: "Antes de cifrar"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; text: "Antes de cifrar"; color: Tema.texto; font.pixelSize: 18; font.weight: Font.DemiBold }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Connect cifra con Cloudflare WARP, gratis y sin cuenta. Tu tráfico pasa por los servidores de Cloudflare: la red donde estás ya no lo ve, pero Cloudflare recibe la conexión. No oculta lo que haces como una VPN de pago.\n\nPara usarlo hay que aceptar las condiciones de Cloudflare."
                     color: Tema.suave

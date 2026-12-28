@@ -178,6 +178,7 @@ ApplicationWindow {
         spacing: 12
         Icono { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 56; Layout.preferredHeight: 56; nombre: "sinCamara"; color: "#c9ccd8"; trazo: 1.5 }
         Text {
+            textFormat: Text.PlainText
             objectName: "mensajeSinCamara"
             Layout.alignment: Qt.AlignHCenter
             text: ventana.errorCamara !== "" ? ventana.errorCamara : "No encuentro tu cámara"
@@ -186,23 +187,27 @@ ApplicationWindow {
             font.weight: Font.DemiBold
         }
         Text {
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignHCenter
             text: ventana.errorCamara !== "" ? "Ciérrala o revisa el cable, y reintenta." : "Conéctala y aparece aquí sola."
             color: "#c9ccd8"
             font.pixelSize: 14
         }
         AbstractButton {
+            Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+            Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
             Layout.alignment: Qt.AlignHCenter
             visible: ventana.errorCamara !== ""
             implicitWidth: 130; implicitHeight: 40
             hoverEnabled: true
             onClicked: ventana.errorCamara = ""
             background: Rectangle { radius: 20; color: parent.hovered ? Tema.azulHover : Tema.azul }
-            contentItem: Text { text: "Reintentar"; color: Tema.sobreAcento; font.pixelSize: 14; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+            contentItem: Text { textFormat: Text.PlainText; text: "Reintentar"; color: Tema.sobreAcento; font.pixelSize: 14; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
         }
     }
 
     Text {   // la cuenta del temporizador
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: -48
         visible: ventana.cuenta > 0
@@ -266,6 +271,7 @@ ApplicationWindow {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: vv.duracion(grabadora.duration)
                 color: "#ffffff"
@@ -329,6 +335,8 @@ ApplicationWindow {
 
         // La última captura: al picarle, se abre
         AbstractButton {
+            Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) click() }    // Enter, además de Espacio
+            Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) click() }
             anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 18 }
             visible: vv.ultima !== ""
             implicitWidth: 60; implicitHeight: 60
@@ -372,7 +380,7 @@ ApplicationWindow {
         color: Qt.rgba(0, 0, 0, 0.75)
         opacity: 0
         Behavior on opacity { NumberAnimation { duration: 180 } }
-        Text { id: avisoTexto; anchors.centerIn: parent; color: "#ffffff"; font.pixelSize: 14 }
+        Text { textFormat: Text.PlainText; id: avisoTexto; anchors.centerIn: parent; color: "#ffffff"; font.pixelSize: 14 }
         Timer { id: avisoReloj; interval: 3500; onTriggered: avisoCaja.opacity = 0 }
     }
 
@@ -407,7 +415,8 @@ ApplicationWindow {
         onCambiarCuadricula: (si) => { ventana.cuadricula = si; vv.guardar("cuadricula", si) }
     }
 
-    Shortcut { sequences: ["Space", "Return"]; enabled: !ventana.panelAbierto; onActivated: ventana.disparar() }
+    // Con un error de cámara no hay nada que disparar, y el atajo le quitaba Enter y Espacio a «Reintentar»
+    Shortcut { sequences: ["Space", "Return"]; enabled: !ventana.panelAbierto && ventana.errorCamara === ""; onActivated: ventana.disparar() }
     Shortcut {
         sequence: "Escape"
         onActivated: {

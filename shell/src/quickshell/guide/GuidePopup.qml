@@ -292,7 +292,7 @@ Item {
     }
 
     function scheduleSearchRebuild() {
-        if (searchIndexReady) searchRebuildTimer.restart();
+        if (searchIndexReady || searchActive) searchRebuildTimer.restart();
     }
 
     function rebuildSearchIndex() {
@@ -365,6 +365,7 @@ Item {
             return;
         }
         requestLoad(searchLoadCursor++);
+        if (searchActive) rebuildSearchIndex();
         searchLoadTimer.restart();
     }
 
@@ -372,7 +373,7 @@ Item {
     property string bestSearchKey: ""
 
     readonly property var filteredSearchResults: {
-        if (searchQuery.trim() === "" || !searchIndexReady) return [];
+        if (searchQuery.trim() === "") return [];
         let entries = searchIndex.map(item => ({
             titulo: Busqueda.normalizar(resolveI18nText(item.title)),
             texto: searchHaystack(item)
@@ -530,15 +531,9 @@ Item {
     }
 
     function openSearch() {
-        // Vortex: Ajustes ya no se precarga al arrancar (R2), así que al buscar enseguida
-        // podían faltar pestañas en el índice. Se cargan aquí las que falten, de una vez,
-        // para que la primera búsqueda salga completa.
-        if (searchLoadCursor < totalTabSlots) {
-            searchLoadTimer.stop();
-            while (searchLoadCursor < totalTabSlots) {
-                requestLoad(searchLoadCursor++);
-            }
-        }
+        // Vortex: Ajustes ya no se precarga al arrancar (R2), así que el índice puede estar a medias: se sigue
+        // cargando pestaña por pestaña (más rápido mientras buscas) y los resultados van apareciendo.
+        if (!searchIndexReady && !searchLoadTimer.running) crawlSearchStep();
         searchRebuildTimer.stop();
         rebuildSearchIndex();
         searchClearTimer.stop();
@@ -917,7 +912,7 @@ Item {
 
     Timer {
         id: searchLoadTimer
-        interval: 100
+        interval: root.searchActive ? 1 : 100
         repeat: false
         onTriggered: {
             if (closeSequence.running || root.deferredBuilds > 0) restart();
@@ -1077,6 +1072,11 @@ Item {
             if (root.searchActive) root.navigateSearch(forward ? 1 : -1);
             else if (forward) root.nextTab();
             else root.prevTab();
+            event.accepted = true;
+        } else if (root.searchActive && plain && event.text.length === 1 && event.text >= " " && event.text !== "\x7f" && contentArea.searchInput) {
+            // Lo que se teclea antes de que el cuadro de búsqueda tenga el foco no se pierde.
+            contentArea.searchInput.text += event.text;
+            root.searchQuery = contentArea.searchInput.text;
             event.accepted = true;
         } else if (!root.searchActive && !root.focusInContent()) {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.enterContent();

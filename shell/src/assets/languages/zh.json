@@ -1,5 +1,39 @@
 {
   "guide": {
+    "reimagined": {
+      "perk_desktops": "Mac 和 Windows 11 风格的高级桌面",
+      "perk_apps": "自带文件管理器和设置",
+      "perk_game": "专业游戏模式：FPS、温度和最近 30 秒",
+      "perk_backup": "自动备份到 U 盘或其他磁盘",
+      "perk_wallpapers": "随时间变化的动态壁纸",
+      "perk_search": "全局搜索",
+      "perk_captures": "专业截图",
+      "perk_fast": "启动快速，系统仅占 500 MB",
+      "paste_first": "请先粘贴您的密钥。",
+      "err_outdated": "需要更新 Vortexine 才能激活许可证：请运行「vortex actualizar」。",
+      "err_revoked": "该密钥已失效：已被吊销。",
+      "err_other_pc": "该密钥已在另一台电脑上激活。每 30 天可以转移一次。",
+      "err_network": "无法连接服务器。请检查网络后重试。",
+      "err_install": "密钥正确，但安装失败。请稍后再试。",
+      "err_password": "安装 Vortex Reimagined 需要您的密码。",
+      "err_old_version": "此版本的 Vortexine 还无法激活许可证：请更新。",
+      "err_save": "无法保存激活信息。请重试。",
+      "err_invalid": "密钥无效。请检查是否完整且没有多余空格。",
+      "owned": "您已拥有 Vortex Reimagined ✓",
+      "installed_restart": "已安装。重新登录即可体验。",
+      "thanks": "感谢您支持 Vortexine's。",
+      "had_it": "这台电脑以前用过：粘贴密钥即可重新安装。",
+      "tagline": "Vortexine's OS 的高级版",
+      "one_time": "一次性付费",
+      "and_more": "还有更多…",
+      "paste_here": "在此粘贴密钥",
+      "installing": "正在安装…",
+      "activate": "激活",
+      "buy": "购买",
+      "activate_license": "激活许可证",
+      "cancel": "取消",
+      "not_now": "暂不"
+    },
     "about": {
       "title": "Vortex Shell",
       "loading": "正在加载...",
@@ -213,6 +247,7 @@
       }
     },
     "welcome": {
+      "ayuda": "Super 键（带 Windows 标志的键）打开应用。\nSuper + T：终端   ·   Super + F1：全部快捷键\nWi-Fi 在状态栏的网络图标里。\n出问题了？在终端输入 «vortex reporte»，把生成的文件发给我们。",
       "by_author": "作者 @{author}",
       "about": "关于",
       "hold_for_tutorial": "长按查看教程",
@@ -348,6 +383,12 @@
       "gamma": {
         "title": "防蓝光护眼",
         "desc": "切换暖色屏幕色温"
+      },
+      "confirm": {
+        "title": "保留此更改？",
+        "desc": "显示器将在 {n} 秒后自动恢复。",
+        "keep": "保留 (Enter)",
+        "revert": "恢复 (Esc)"
       },
       "enable": {
         "title": "启用此显示器",
@@ -1465,6 +1506,8 @@
       "critical_body": "当前电量仅剩 {pct}%。请立即连接充电器。"
     },
     "network": {
+      "portal_title": "此网络需要登录",
+      "portal_body": "在其页面登录之前无法上网。",
       "gone_title": "网络断开了",
       "gone_body": "已连接到网络，但上不了互联网。恢复时我会告诉你。",
       "back_title": "网络恢复了",
@@ -1680,6 +1723,8 @@
       "blocked": "指纹已关闭"
     },
     "power": {
+      "updating_title": "正在更新系统",
+      "updating": "正在更新系统：完成之前不会关机或重启。",
       "suspend": "睡眠",
       "reboot": "重启",
       "power_off": "关机"
@@ -1800,6 +1845,18 @@
       "bluetooth": "蓝牙"
     },
     "status": {
+      "bt_no_empareja": "无法与 %1 配对。请让它进入配对模式，靠近后重试。",
+      "bt_no_conecta": "无法连接到 %1。请确认它已开机并在附近。",
+      "bt_no_desconecta": "无法断开 %1。",
+      "bt_bloqueado": "蓝牙已被屏蔽。请检查飞行模式，或在终端运行 “rfkill unblock bluetooth”。",
+      "bt_no_cambia": "无法打开或关闭蓝牙。",
+      "wifi_corta": "密码至少有 8 个字符。",
+      "wifi_bloqueado": "Wi-Fi 已被电脑上的开关或按键关闭，请在那里打开。",
+      "hidden_name": "网络名称",
+      "hidden_pass": "密码（开放网络留空）",
+      "wifi_mala_fondo": "%1 的密码不正确。请打开网络面板重新输入。",
+      "wifi_no_conecta": "无法连接到 %1。",
+      "wifi_no_encuentra": "找不到网络 %1。请检查名称（区分大小写）并靠近一些。",
       "wrong_password": "密码错误",
       "enterprise": "此网络需要用户名和密码。先在终端用“nmtui”配置一次，然后在这里连接。",
       "no_ip": "无 IP",
@@ -1820,6 +1877,7 @@
       "unpair": "取消配对",
       "share_qr": "分享（二维码）",
       "scan": "扫描",
+      "hidden": "隐藏网络…",
       "sign_in": "登录",
       "forget": "忘记",
       "forget_confirm": "忘记？",
@@ -2042,7 +2100,7 @@
     "welcome": "欢迎",
     "tagline": "专为您打造的桌面 Shell",
     "you": "你",
-    "start_preview": "开始预览"
+    "start_preview": "开始使用"
   },
   "syspanel": {
     "user": {
@@ -2658,11 +2716,14 @@
     "select": "选择..."
   },
   "config": {
+    "unsaved_title": "无法保存",
+    "unsaved_body": "请检查磁盘是否还有空间。你做的内容仍在屏幕上，但关闭后可能丢失。",
     "save_failed_title": "设置未保存",
     "save_failed_body": "请检查磁盘是否还有空间。之前的设置仍然保留。",
     "damaged_title": "你的设置已损坏",
     "damaged_restored": "已恢复上次登录时的设置。",
-    "damaged_default": "没有备份：已恢复出厂设置。损坏的文件在 settings.json.danado。"
+    "damaged_default": "没有备份：已恢复出厂设置。损坏的文件在 settings.json.danado。",
+    "system_damaged": "系统文件已损坏"
   },
   "errors": {
     "missing_vortex": "缺少 vortex 命令。",
@@ -3171,5 +3232,81 @@
     "words_on": "",
     "words_next": "下",
     "words_list": "倒计时"
+  },
+  "sistema": {
+    "fps_titulo": "FPS 计数器",
+    "fps_flatpak": "要在 Flatpak 游戏中显示，请安装 MangoHud 层：{cmd}",
+    "fps_steam": "关闭并重新打开 Steam，它就会出现在游戏中（右 Shift + F12 可隐藏）。",
+    "fondos_elegir": "添加壁纸（视频或图片）",
+    "fondos_filtro": "视频和图片",
+    "fondos_todos": "所有文件",
+    "fondo_error": "无法添加壁纸",
+    "fondo_error_c": "{nombre}：请检查磁盘是否还有空间。",
+    "fondo_ok": "已添加壁纸",
+    "fondo_ok_c": "{nombre} 已设为壁纸，保存在 {carpeta}。",
+    "atajos": "键盘快捷键",
+    "atajos_c": "Super + F1 显示全部快捷键。单独按一下 Super 打开应用。",
+    "juego_on": "游戏模式已开启",
+    "juego_on_c": "游戏时关闭特效",
+    "juego_off": "游戏模式已关闭",
+    "ia_grafica": "AI 模式：显卡已交给 {programa}",
+    "ia_grafica_c": "它工作时已关闭特效和动态壁纸，结束后会自动恢复。",
+    "ia_on": "AI 模式已开启",
+    "ia_on_c": "AI 工作时暂停特效和动态壁纸。",
+    "claude_listo": "Claude 已就绪",
+    "claude_listo_c": "按 Super+A。轻按空格键即可用麦克风和它对话。",
+    "windows_no": "在这台电脑的启动项中没有找到 Windows。",
+    "claude_activando": "正在启用 Claude",
+    "claude_activando_c": "正在为你的用户安装（需要网络）…",
+    "claude_activado": "Claude 已启用",
+    "claude_activado_c": "按 Super+A 打开。第一次需要登录你的 Claude 账户。",
+    "claude_fallo": "无法启用 Claude",
+    "claude_fallo_c": "请检查网络连接，然后在设置中重试。",
+    "claude_sesion": "你已经登录，无需其他操作。",
+    "claude_apagado": "Claude 已关闭",
+    "claude_apagado_c": "请在 设置 → 常规 → Claude 中开启。需要 Claude 账户。",
+    "claude_entrar": "登录 Claude",
+    "cambios": "已保存你对 Vortexine's 的修改",
+    "cambios_c": "它们与官方版本不同并与更新冲突。位置：{carpeta}",
+    "ligero": "已启用轻量配置",
+    "ligero_c": "你的电脑有 {gb} GB 内存：减少特效会更流畅。可在 设置 → 屏幕 → 性能 中更改。",
+    "mosaico": "平铺窗口",
+    "mosaico_c": "每个窗口在平铺布局中占据自己的位置。",
+    "kde": "KDE 风格窗口",
+    "kde_c": "带标题栏的浮动窗口。拖动标题栏即可吸附到边缘。",
+    "dns": "无广告 DNS",
+    "dns_c": "现在整个系统都会拦截广告和跟踪器。如果网页或酒店 Wi-Fi 打不开：「{cmd}」。",
+    "act_boton": "更新",
+    "act_fallo": "上次无法更新系统软件包；点「更新」可查看原因。",
+    "act_vortex": "Vortexine's 有新版本。",
+    "act_paquetes": "系统软件包：{n} 个。",
+    "act_apps": "应用：{n} 个。",
+    "act_toca": "点「更新」或运行：{cmd}",
+    "act_titulo": "有可用更新",
+    "act_ventana": "更新 Vortexine's",
+    "reim_invalida": "安装时粘贴的密钥无效。请检查后粘贴到这里。",
+    "reim_anulada": "安装时粘贴的密钥已被吊销。",
+    "reim_otra_pc": "你的密钥已在另一台电脑上激活。每 30 天可转移一次。",
+    "reim_sin_red": "安装时无法连接服务器。请在此粘贴密钥以激活。",
+    "reim_pega": "请在 Vortex Reimagined 卡片中粘贴密钥以激活。",
+    "reim_fallo": "安装时未能激活。请在此粘贴密钥重试。",
+    "captura": "截图",
+    "captura_no": "无法截图",
+    "captura_ventana": "窗口截图",
+    "captura_ventana_no": "没有活动窗口",
+    "captura_ok": "截图已复制",
+    "captura_ok_c": "按 Ctrl+V 粘贴。同时保存在 {carpeta}。",
+    "captura_sin": "截图已复制，但未保存",
+    "captura_sin_c": "按 Ctrl+V 粘贴。无法写入 {carpeta}：请检查磁盘空间。",
+    "terminal": "终端无法打开",
+    "terminal_disco": "磁盘或 U 盘读取出错。如果是从 U 盘试用，请重新写入或换一个。（{error}）",
+    "terminal_nada": "kitty 未说明原因就关闭了。",
+    "ocr_titulo": "复制屏幕上的文字",
+    "ocr_falta": "缺少 tesseract。安装命令：{cmd}",
+    "ocr_corto": "复制文字",
+    "ocr_captura": "无法截取区域",
+    "ocr_nada": "该区域没有找到文字。请试试更大的区域或更清晰的字体。",
+    "ocr_ok": "文字已复制",
+    "ocr_acentos": "要正确识别重音符号和 ñ：{cmd}"
   }
 }

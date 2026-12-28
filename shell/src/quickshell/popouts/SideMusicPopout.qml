@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import "../reusables"
 import "../"
+import "../reusables/Texto.js" as Texto
 
 PanelWindow {
     id: sideMusicPopout
@@ -377,7 +378,7 @@ PanelWindow {
                         MarqueeText {
                             Layout.fillWidth: true
                             Layout.preferredHeight: sideMusicPopout.s(18)
-                            text: isMediaActive ? (targetPlayer ? targetPlayer.trackTitle : "") : I18n.t("music.nothing_playing")
+                            text: isMediaActive ? Texto.unaLinea(targetPlayer ? targetPlayer.trackTitle : "") : I18n.t("music.nothing_playing")
                             color: ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Black
@@ -389,8 +390,9 @@ PanelWindow {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
-                            text: targetPlayer && targetPlayer.trackArtist ? targetPlayer.trackArtist : (targetPlayer ? targetPlayer.identity : "")
+                            text: Texto.unaLinea(targetPlayer && targetPlayer.trackArtist ? targetPlayer.trackArtist : (targetPlayer ? targetPlayer.identity : ""))
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: sideMusicPopout.s(11)
@@ -433,7 +435,7 @@ PanelWindow {
                         Layout.preferredHeight: sideMusicPopout.s(20)
                         cornerRadius: ThemeBackend.borderRadius
                         horizontalPadding: sideMusicPopout.s(8)
-                        buttonText: I18n.t("music.via_source", { "source": sideMusicPopout.targetPlayer ? (sideMusicPopout.targetPlayer.identity || sideMusicPopout.targetPlayer.desktopEntry || "Media") : I18n.t("music.offline") })
+                        buttonText: I18n.t("music.via_source", { "source": sideMusicPopout.targetPlayer ? Texto.unaLinea(sideMusicPopout.targetPlayer.identity || sideMusicPopout.targetPlayer.desktopEntry || "Media") : I18n.t("music.offline") })
                         textFontSize: sideMusicPopout.s(10)
                         accentColor: ThemeBackend.surface0
                         textColor: ThemeBackend.medio
@@ -486,6 +488,7 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Text {
+                        textFormat: Text.PlainText
                         text: sideMusicPopout.formatTime(sideMusicPopout.currentLivePosition)
                         color: ThemeBackend.subtext1
                         font.family: ThemeBackend.fontFamily
@@ -496,6 +499,7 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: sideMusicPopout.formatTime(targetPlayer ? targetPlayer.length : 0)
                         color: ThemeBackend.subtext1
                         font.family: ThemeBackend.fontFamily

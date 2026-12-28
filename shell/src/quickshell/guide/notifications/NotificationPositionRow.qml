@@ -56,6 +56,7 @@ SettingsRow {
         Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
         Text {
+            textFormat: Text.PlainText
             id: notifCustomPosText
             anchors.centerIn: parent
             text: I18n.t("guide.position.custom", "Custom") + " (" + row.tab.horizontalPosition + "%, " + row.tab.verticalPosition + "%)"
@@ -173,7 +174,7 @@ SettingsRow {
                             horizontalPadding: rootObj.s(6)
                             textFontSize: rootObj.s(11)
                             accentColor: ThemeBackend.surface1
-                            textColor: "#ffffff"
+                            textColor: ThemeBackend.blancoOTexto
                             buttonText: "X: " + row.tab.horizontalPosition + "%  Y: " + row.tab.verticalPosition + "%"
                         }
 
@@ -210,6 +211,7 @@ SettingsRow {
                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: I18n.t("guide.common.show_bar", "Show bar")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(11)
@@ -300,6 +302,7 @@ SettingsRow {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         anchors.centerIn: parent
                                         text: "󰂚"
                                         font.family: ThemeBackend.iconFont

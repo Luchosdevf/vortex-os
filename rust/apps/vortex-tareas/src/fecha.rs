@@ -63,7 +63,10 @@ fn digitos(s: &str) -> Option<i64> {
 /// `date.fromisoformat`: AAAA-MM-DD o AAAAMMDD.
 pub fn de_iso(s: &str) -> Option<Fecha> {
     let b = s.as_bytes();
-    if s.len() == 10 && b[4] == b'-' && b[7] == b'-' {
+    // Solo ASCII: «abcé123» mide 8 bytes y el corte caía dentro de la «é».
+    if !s.is_ascii() {
+        None
+    } else if s.len() == 10 && b[4] == b'-' && b[7] == b'-' {
         Fecha::nueva(digitos(&s[..4])?, digitos(&s[5..7])?, digitos(&s[8..])?)
     } else if s.len() == 8 {
         Fecha::nueva(digitos(&s[..4])?, digitos(&s[4..6])?, digitos(&s[6..])?)
@@ -112,6 +115,11 @@ pub fn momento_de_iso(s: &str) -> Option<Momento> {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn fecha_con_letras_raras_no_truena() {
+        assert!(de_iso("abcé123").is_none());
+    }
 
     #[test]
     fn valida_como_python() {

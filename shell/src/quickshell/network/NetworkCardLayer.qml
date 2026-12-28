@@ -186,11 +186,11 @@ Item {
 
             property string itemId: typeof model !== "undefined" && model !== null && model.id !== undefined ? model.id : (typeof id !== "undefined" && id !== null ? id : "")
             property bool isFailed: window.failedId === itemId
-            property bool isMyBusy: window.connectingId === itemId || !!window.busyTasks[itemId]
+            property bool isMyBusy: window.connectingId === itemId || !!window.busyTasks[itemId] || (itemId === "action_hidden" && RedAvisos.ocultaEnCurso)
 
             property bool isPairedBT: window.activeMode === "bt" && (typeof action !== "undefined" && action === "Connect")
             property bool isTargetWifi: window.activeMode === "wifi" && !window.isWifiConn && itemId === window.targetWifiSsid
-            property bool isSpecialAction: itemId === "action_scan" || itemId === "action_settings" || itemId === "ip_0" || itemId === "action_portal" || itemId.indexOf("forget_") === 0 || itemId.indexOf("qr_") === 0
+            property bool isSpecialAction: itemId === "action_scan" || itemId === "action_settings" || itemId === "ip_0" || itemId === "action_portal" || itemId === "action_hidden" || itemId.indexOf("forget_") === 0 || itemId.indexOf("qr_") === 0
             property bool isHighlighted: isPairedBT || isTargetWifi || isSpecialAction
 
             property bool isCurrentlyConnected: {
@@ -245,7 +245,12 @@ Item {
                 let currentMac = typeof mac !== "undefined" ? mac : "";
                 let currentIsInfoNode = typeof isInfoNode !== "undefined" ? isInfoNode : false;
 
-                if (porOlvidar || currentCmd.indexOf("WIFI_FORGET_") === 0) {
+                if (itemId === "action_hidden") {
+                    if (RedAvisos.ocultaEnCurso) return;
+                    window.wifiPassFailed = false;
+                    window.pendingWifiSsid = "";
+                    window.pendingWifiId = itemId;
+                } else if (porOlvidar || currentCmd.indexOf("WIFI_FORGET_") === 0) {
                     window.pedirOlvidar(redOlvidable);
                 } else if (currentCmd === "TOGGLE_VIEW") {
                     floatCardDelegateContainer.isCardHovered = false;
@@ -374,6 +379,7 @@ Item {
                         height: parent.height
 
                         Text {
+                            textFormat: Text.PlainText
                             id: overlayIcon
                             visible: myButtonIcon !== ""
                             text: myButtonIcon
@@ -427,6 +433,7 @@ Item {
                                 height: parent.height
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: myButtonIcon !== ""
                                     text: myButtonIcon
                                     font.family: ThemeBackend.iconFont
@@ -450,6 +457,7 @@ Item {
                                             spacing: marqueeClip.marqueeSpacing
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: myButtonText
                                                 font.family: ThemeBackend.fontFamily
                                                 font.weight: Font.Bold
@@ -458,6 +466,7 @@ Item {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: myButtonText
                                                 font.family: ThemeBackend.fontFamily
                                                 font.weight: Font.Bold
@@ -484,6 +493,7 @@ Item {
                 color: papeleraMa.containsMouse || floatCardDelegateContainer.porOlvidar ? ThemeBackend.red : ThemeBackend.surface1
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: "󰆴"
                     font.family: ThemeBackend.iconFont

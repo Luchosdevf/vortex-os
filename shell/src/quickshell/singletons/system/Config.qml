@@ -22,6 +22,7 @@ Item {
     property bool leido: false
     property var antesDeLeer: null
     property bool avisoDeFallo: false
+    property bool sinGuardar: false   // lo último no llegó al disco (lleno o sin permiso)
     readonly property string respaldoPath: settingsJsonPath + ".respaldo"
 
     readonly property string writerScript:
@@ -131,15 +132,37 @@ Item {
                 next[key] = clonedVal;
             }
         }
-        if (areEqual(rawSettings, next)) return;
+        if (areEqual(rawSettings, next) && !sinGuardar) return;
         rawSettings = next;
         dispatchWrite(next);
+    }
+
+    // Un valor sin sentido en la barra (editado a mano) la dejaba sin dibujarse: se quita (queda el de fábrica)
+    // y se dice cuál.
+    function sanear(v) {
+        const b = v.bar;
+        if (!b || typeof b !== "object") return v;
+        const malos = [];
+        if (b.position !== undefined && ["top", "bottom", "left", "right"].indexOf(b.position) < 0) malos.push("position");
+        if (b.modules !== undefined && (!b.modules || typeof b.modules !== "object" || Array.isArray(b.modules))) malos.push("modules");
+        if (!malos.length) return v;
+        for (const k of malos) delete b[k];
+        claveMala = malos.map(k => "bar." + k).join(", ");
+        avisoClave.restart();
+        return v;
+    }
+
+    property string claveMala: ""
+    property Timer avisoClave: Timer {
+        interval: 2500   // el idioma sale de estos mismos ajustes
+        onTriggered: Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS",
+            I18n.t("config.damaged_title", "Your settings were damaged"), config.claveMala])
     }
 
     function interpretar(texto) {
         try {
             let v = JSON.parse(String(texto || "").trim());
-            return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+            return v && typeof v === "object" && !Array.isArray(v) ? sanear(v) : null;
         } catch (e) {
             return null;
         }
@@ -168,6 +191,97 @@ Item {
         dispatchWrite(next);
     }
 
+    // Disco lleno o sin permiso: lo que otra parte del shell guardó no quedó en el disco. Un aviso por racha (se
+    // acaba tras un minuto sin fallos) y se vuelve a intentar solo mientras el archivo siga como estaba.
+    property double ultimoFalloGuardar: 0
+    property var sinEscribir: ({})   // ruta -> { texto, antes }
+    property bool hayPendientes: false
+    // Mientras haya algo solo en memoria se deja una señal (en /run, que no se llena con el disco): «vortex»
+    // no reinicia el shell por su cuenta, porque se perdería.
+    readonly property bool algoSinGuardar: hayPendientes || sinGuardar
+    function senalar() {
+        Quickshell.execDetached(["sh", "-c", 'f="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/serpantinum/sin-guardar"; '
+            + 'if [ "$1" = true ]; then mkdir -p "${f%/*}" && : >"$f"; else rm -f "$f"; fi', "_", String(algoSinGuardar)]);
+    }
+    onAlgoSinGuardarChanged: senalar()
+    function noSeGuardo(ruta, texto) {
+        if (ruta !== undefined) {
+            sinEscribir[String(ruta)] = { "texto": texto, "antes": leerDisco(ruta) };
+            hayPendientes = true;
+        }
+        const ahora = Date.now();
+        const enRacha = ahora - ultimoFalloGuardar < 60000;
+        ultimoFalloGuardar = ahora;
+        if (enRacha) return;
+        Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Vortexine's OS", I18n.t("config.unsaved_title", "Couldn't save"),
+            I18n.t("config.unsaved_body", "Check that there is space on the disk. What you did is still on screen, but it may be lost when closing.")]);
+    }
+
+    // Quickshell, con el disco lleno, avisa «saved» aunque el cambio de archivo falle («Atomic commit failed»): por
+    // eso cada guardado se lee del disco y se compara. estaEnDisco() es para quien necesita saberlo ya.
+    property FileView lectorDeRevision: FileView { preload: false; blockLoading: true; printErrors: false }
+    function leerDisco(ruta) {
+        lectorDeRevision.path = "";
+        lectorDeRevision.path = ruta;
+        lectorDeRevision.reload();
+        lectorDeRevision.waitForJob();
+        return lectorDeRevision.text();
+    }
+    function estaEnDisco(ruta, texto) { return leerDisco(ruta) === texto; }
+
+    // Si no cuadra puede ser que venga otro guardado detrás: se mira otra vez al ratito antes de darlo por fallado.
+    property var porRevisar: ({})
+    property var dudosos: ({})
+    property Timer revisorDeGuardados: Timer {
+        interval: 500
+        onTriggered: {
+            const lista = config.porRevisar;
+            config.porRevisar = ({});
+            for (const ruta in lista)
+                if (!config.estaEnDisco(ruta, lista[ruta])) config.dudosos[ruta] = lista[ruta];
+            if (Object.keys(config.dudosos).length) config.segundaMirada.restart();
+        }
+    }
+    property Timer segundaMirada: Timer {
+        interval: 400
+        onTriggered: {
+            const lista = config.dudosos;
+            config.dudosos = ({});
+            for (const ruta in lista)
+                if (!config.estaEnDisco(ruta, lista[ruta])) config.noSeGuardo(ruta, lista[ruta]);
+        }
+    }
+    function revisarGuardado(ruta, texto) {
+        const r = String(ruta);
+        delete sinEscribir[r];
+        delete dudosos[r];
+        porRevisar[r] = texto;
+        revisorDeGuardados.restart();
+    }
+
+    // El mismo texto un FileView no lo vuelve a escribir, ni después de fallar: se reintenta desde uno aparte.
+    property FileView escritorPendiente: FileView { preload: false; blockLoading: true; blockWrites: true; printErrors: false }
+    property Timer reintento: Timer {
+        interval: 20000
+        repeat: true
+        running: config.hayPendientes
+        onTriggered: {
+            for (const ruta in config.sinEscribir) {
+                const p = config.sinEscribir[ruta];
+                // Ya está, o alguien más cambió el archivo entretanto: no se pisa.
+                if (config.leerDisco(ruta) !== p.antes) { delete config.sinEscribir[ruta]; continue; }
+                config.escritorPendiente.path = "";
+                config.escritorPendiente.path = ruta;
+                config.escritorPendiente.reload();
+                config.escritorPendiente.waitForJob();
+                config.escritorPendiente.setText(p.texto);
+                config.escritorPendiente.waitForJob();
+                if (config.estaEnDisco(ruta, p.texto)) delete config.sinEscribir[ruta];
+            }
+            config.hayPendientes = Object.keys(config.sinEscribir).length > 0;
+        }
+    }
+
     function dispatchWrite(settingsObj) {
         if (isWriting) {
             pendingPayload = JSON.parse(JSON.stringify(settingsObj));
@@ -185,6 +299,7 @@ Item {
         command: []
         onExited: function(exitCode, exitStatus) {
             config.isWriting = false;
+            config.sinGuardar = exitCode !== 0;
             if (exitCode === 0) {
                 config.avisoDeFallo = false;
             } else if (!config.avisoDeFallo) {
@@ -202,6 +317,14 @@ Item {
         }
     }
 
+    // Lo que no se pudo guardar se vuelve a intentar solo, sin otro aviso.
+    Timer {
+        interval: 20000
+        repeat: true
+        running: config.sinGuardar && !config.isWriting
+        onTriggered: config.dispatchWrite(config.rawSettings)
+    }
+
     FileView {
         id: settingsWatcher
         path: config.settingsJsonPath
@@ -215,7 +338,9 @@ Item {
                 if (guardado) {
                     config.empezarCon(guardado, false);
                     // La última configuración sana, por si un apagón o un disco lleno daña el archivo
-                    Quickshell.execDetached(["cp", "-f", "--", config.settingsJsonPath, config.respaldoPath]);
+                    // (a un lado y mv: con el disco lleno o un corte, la copia de antes no queda a medias)
+                    Quickshell.execDetached(["sh", "-c", 'cp -f -- "$1" "$2.nuevo" && mv -f -- "$2.nuevo" "$2" || rm -f -- "$2.nuevo"',
+                        "_", config.settingsJsonPath, config.respaldoPath]);
                 } else if (!reintento.running) {
                     reintento.restart();     // puede que otro programa lo esté escribiendo ahora mismo
                 }
@@ -269,14 +394,22 @@ Item {
         property var sana: null
         command: ["cp", "-f", "--", config.settingsJsonPath, config.settingsJsonPath + ".danado"]
         onExited: {
-            Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", I18n.t("config.damaged_title", "Your settings were damaged"),
-                sana ? I18n.t("config.damaged_restored", "I recovered the ones from the last time you signed in.")
-                     : I18n.t("config.damaged_default", "There was no copy: the factory settings are back. The damaged file is in settings.json.danado.")]);
             config.empezarCon(sana || {}, true);
+            avisoDanado.start();
         }
     }
 
+    // El idioma sale de los ajustes: el aviso espera a que se lean los recuperados.
+    Timer {
+        id: avisoDanado
+        interval: 2500
+        onTriggered: Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", I18n.t("config.damaged_title", "Your settings were damaged"),
+            apartar.sana ? I18n.t("config.damaged_restored", "I recovered the ones from the last time you signed in.")
+                         : I18n.t("config.damaged_default", "There was no copy: the factory settings are back. The damaged file is in settings.json.danado.")])
+    }
+
     Component.onCompleted: {
+        senalar();   // la de un shell anterior ya no vale
         if (settingsWatcher.path) {
             settingsWatcher.reload();
         }
@@ -284,7 +417,7 @@ Item {
 
     Component.onDestruction: {
         // Solo si quedó algo a medio guardar
-        if (!isWriting && pendingPayload === null) return;
+        if (!isWriting && pendingPayload === null && !sinGuardar) return;
         let targetObj = pendingPayload !== null ? pendingPayload : rawSettings;
         let str = JSON.stringify(targetObj, null, 2);
         lastWrittenContent = str;

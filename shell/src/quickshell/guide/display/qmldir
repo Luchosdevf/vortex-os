@@ -15,3 +15,4 @@ DisplayLaptopSection 1.0 DisplayLaptopSection.qml
 DisplayPerformanceSection 1.0 DisplayPerformanceSection.qml
 DisplayDaltonismoSection 1.0 DisplayDaltonismoSection.qml
 singleton DisplayCache 1.0 DisplayCache.qml
+DisplayConfirm 1.0 DisplayConfirm.qml

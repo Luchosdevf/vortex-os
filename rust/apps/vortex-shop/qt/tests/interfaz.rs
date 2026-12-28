@@ -71,6 +71,10 @@ fn correr(instaladas: &[&str], actualizaciones: &[&str], con_red: bool) -> serde
         .lines()
         .filter(|l| {
             !l.trim().is_empty() && !l.contains("propagateSizeHints") && !l.contains("QStandardPaths")
+                // Los íconos de las fichas guardadas apuntan a dl.flathub.org: sin internet (o detrás de un
+                // proxy) no bajan, y eso no es un error de la tienda.
+                && !l.contains("QML QQuickImage: Host ")
+                && !l.contains("QML QQuickImage: SSL handshake failed")
         })
         .collect();
     assert!(ruidos.is_empty(), "La QML o Qt se quejaron: {ruidos:?}");

@@ -55,10 +55,19 @@ source "$SCRIPT_DIR/config.sh"
 qs_ensure_cache "screenshot"
 qs_ensure_cache "recording"
 
+# Las variables XDG_*_DIR casi nunca están puestas: en un sistema en español la carpeta es
+# «Imágenes» o «Vídeos» y eso solo lo sabe xdg-user-dir (si no la tiene, contesta $HOME).
+carpeta_usuario() {
+    local dir="$1"
+    [ -n "$dir" ] || dir="$(xdg-user-dir "$2" 2>/dev/null)"
+    [ -n "$dir" ] && [ "${dir%/}" != "${HOME%/}" ] || dir="$HOME/$3"
+    printf '%s' "$dir"
+}
+
 CACHE_DIR="$QS_CACHE_RECORDING"
 SAVE_DIR="$(get_setting "screenshotDir" "")"
-[ -z "$SAVE_DIR" ] && SAVE_DIR="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
-RECORD_DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
+[ -z "$SAVE_DIR" ] && SAVE_DIR="$(carpeta_usuario "${XDG_PICTURES_DIR:-}" PICTURES Pictures)/Screenshots"
+RECORD_DIR="$(carpeta_usuario "${XDG_VIDEOS_DIR:-}" VIDEOS Videos)/Recordings"
 mkdir -p "$SAVE_DIR" "$RECORD_DIR"
 
 REQUIRED_CMDS=("grim" "wl-copy" "quickshell")
@@ -95,12 +104,15 @@ if [ -f "$CACHE_DIR/rec_pid" ]; then
     REC_PID=$(cat "$CACHE_DIR/rec_pid" 2>/dev/null)
     FINAL_FILE=$(cat "$CACHE_DIR/final_file" 2>/dev/null)
     
-    if [ -n "$REC_PID" ] && kill -0 "$REC_PID" 2>/dev/null; then
+    # Tras un apagón queda anotado un pid que ya puede ser de otro programa: solo se le manda la señal
+    # si de verdad es un grabador.
+    if [ -n "$REC_PID" ] && grep -qaE 'gpu-screen-recorder|wf-recorder' "/proc/$REC_PID/cmdline" 2>/dev/null; then
         [ -f "$CACHE_DIR/processing.lock" ] && exit 0
         touch "$CACHE_DIR/processing.lock"
         
         kill -SIGINT "$REC_PID" 2>/dev/null
-        timeout=30
+        # Cerrar el video puede tardar (disco lento, grabación larga): cortarlo antes lo deja ilegible.
+        timeout=300
         while kill -0 "$REC_PID" 2>/dev/null && [ $timeout -gt 0 ]; do
             sleep 0.1
             timeout=$((timeout - 1))
@@ -617,6 +629,15 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
             gpu-screen-recorder "${GSR_ARGS[@]}" -o "$VID_FILENAME" > /dev/null 2>&1 &
             REC_PID=$!
         fi
+        # Un grabador que no puede con la tarjeta o el audio se muere al instante: sin esto salía
+        # «Grabación iniciada» y al final no había ningún video.
+        sleep 0.7
+        if ! kill -0 "$REC_PID" 2>/dev/null; then
+            for mod_id in "${REC_MODS[@]}"; do pactl unload-module "$mod_id" 2>/dev/null; done
+            rm -f "$CACHE_DIR/rec_modules" "$VID_FILENAME"
+            serpantinum-core notify --urgency critical --app "$(t "screenshot.notifications.recorder_app_name")" -- "$(t "screenshot.notifications.recording_error_title")" "$(t "screenshot.notifications.recording_error_body")"
+            exit 1
+        fi
         date +%s > "$CACHE_DIR/rec_start_epoch"
         echo "$VID_FILENAME" > "$CACHE_DIR/final_file"
         echo "$REC_PID" > "$CACHE_DIR/rec_pid"
@@ -627,13 +648,20 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
         exit 0
     fi
 
-    TMP_SCREENSHOT="/tmp/instant_snap_$$.png"
+    TMP_SCREENSHOT="$QS_RUN_SCREENSHOT/instant_snap_$$.png"
     if [ -n "$GEOMETRY" ]; then
         capture_region "$TMP_SCREENSHOT"
     elif [ -n "$TARGET_MON" ]; then
         grim -o "$TARGET_MON" -l 0 "$TMP_SCREENSHOT" 2>/dev/null || grim -l 0 "$TMP_SCREENSHOT"
     else
         grim -l 0 "$TMP_SCREENSHOT"
+    fi
+    # Si grim falló no hay nada que copiar ni guardar: que no salga «Captura copiada».
+    if [ ! -s "$TMP_SCREENSHOT" ]; then
+        rm -f "$TMP_SCREENSHOT"
+        [ -n "$SOURCE_IMG" ] && rm -f "$SOURCE_IMG"
+        notify-send -u critical -a "Vortexine's OS" "$(t "sistema.captura")" "$(t "sistema.captura_no")"
+        exit 1
     fi
 
     if [ "$EDIT_MODE" = true ]; then
@@ -643,7 +671,7 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
         if ! cp "$TMP_SCREENSHOT" "$FILENAME" 2>/dev/null; then
             rm -f "$FILENAME" 2>/dev/null
             wl-copy --type image/png < "$TMP_SCREENSHOT"
-            notify-send -u critical -a "Vortexine's OS" "Captura copiada, pero no se guardó" "Pégala con Ctrl+V. Revisa que haya espacio en el disco."
+            notify-send -u critical -a "Vortexine's OS" "$(t "sistema.captura_sin")" "$(t "sistema.captura_sin_c" "carpeta=$SAVE_DIR")"
         fi
     fi
     rm -f "$TMP_SCREENSHOT"

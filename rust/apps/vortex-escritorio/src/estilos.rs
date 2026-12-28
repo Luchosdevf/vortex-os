@@ -263,7 +263,8 @@ pub fn carpeta_lnf(r: &Rutas, id: &str) -> Option<PathBuf> {
 pub fn preparar_plasma(r: &Rutas, e: &Estilo) -> io::Result<()> {
     let Some(id) = e.lnf() else { return Ok(()) };
     cambiar_panel(r, e.clave)?;
-    atajo_miku_plasma(r)?;
+    // Sin su atajo se puede vivir: que no deje el escritorio sin preparar.
+    let _ = atajo_miku_plasma(r);
     let mut cambios = Vec::new();
     if let Some(dir) = carpeta_lnf(r, id) {
         let defaults = fs::read_to_string(dir.join("contents/defaults")).unwrap_or_default();
@@ -285,13 +286,14 @@ pub const LANZADOR_MIKU: &str = "vortex-miku.desktop";
 
 pub fn atajo_miku_plasma(r: &Rutas) -> io::Result<()> {
     let f = r.config.join("kglobalshortcutsrc");
-    let texto = fs::read_to_string(&f).unwrap_or_default();
+    // Si no se puede leer, no se toca: escribirlo de cero borraría todos tus atajos.
+    let texto = vortex_core::config::leer_para_editar(&f)?;
     let grupo = format!("[services][{LANZADOR_MIKU}]");
     if ini::leer(&texto, &grupo, "_launch").is_some() {
         return Ok(());
     }
     fs::create_dir_all(&r.config)?;
-    fs::write(f, ini::poner(&texto, &grupo, "_launch", "Meta+O"))
+    vortex_core::config::escribir_seguro(&f, ini::poner(&texto, &grupo, "_launch", "Meta+O"))
 }
 
 /// Miku en GNOME: un atajo propio (Super+O, `vortex-miku`). GNOME trae Super+O para bloquear el giro de la
@@ -498,6 +500,18 @@ mod pruebas {
             fs::read_to_string(r.config.join(ARCHIVOS_PANEL[0])).unwrap(),
             "windows"
         );
+    }
+
+    #[test]
+    fn no_pisa_unos_atajos_que_no_puede_leer() {
+        let d = tempfile::tempdir().unwrap();
+        let r = rutas(d.path());
+        fs::create_dir_all(&r.config).unwrap();
+        // Un nombre en latin-1: no es UTF-8.
+        let antes = b"[kwin]\nName=Pantalla \xf1\n";
+        fs::write(r.config.join("kglobalshortcutsrc"), antes).unwrap();
+        let _ = atajo_miku_plasma(&r);
+        assert_eq!(fs::read(r.config.join("kglobalshortcutsrc")).unwrap(), antes);
     }
 
     #[test]

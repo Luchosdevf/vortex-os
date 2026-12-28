@@ -44,6 +44,7 @@ Cristal {
 
     // «Controlado desde <cel>»: chiquito, arriba al centro, mientras un cel manda
     Text {
+        textFormat: Text.PlainText
         objectName: "controladoDesde"
         visible: !!vp.remoto.controlador
         anchors.horizontalCenter: parent.horizontalCenter
@@ -88,6 +89,7 @@ Cristal {
                 Layout.fillWidth: true
                 spacing: 3
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: rep.cancion.titulo || "Nada sonando"
                     color: Tema.texto
@@ -99,6 +101,7 @@ Cristal {
                     Layout.fillWidth: true
                     implicitHeight: textoArtista.implicitHeight
                     Text {
+                        textFormat: Text.PlainText
                         id: textoArtista
                         objectName: "artistaBarra"
                         width: Math.min(implicitWidth, parent.width)
@@ -127,7 +130,7 @@ Cristal {
                         visible: !!rep.cancion.recomendada
                         spacing: 4
                         Icono { width: 13; height: 13; nombre: "chispa"; color: Tema.azul; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Sugerida para ti"; color: Tema.azul; font.pixelSize: 11; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                        Text { textFormat: Text.PlainText; text: "Sugerida para ti"; color: Tema.azul; font.pixelSize: 11; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
             }
@@ -200,6 +203,7 @@ Cristal {
                     ayuda: rep.repetir === "una" ? "Repetir esta canción" : rep.repetir === "todo" ? "Repetir todo" : "Repetir"
                     onClicked: rep.alternarRepetir()
                     Text {
+                        textFormat: Text.PlainText
                         visible: rep.repetir === "una"
                         text: "1"
                         color: Tema.azul
@@ -216,7 +220,7 @@ Cristal {
                 Layout.maximumWidth: 640
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 10
-                Text { text: raiz.tiempo(tiempoBarra.pressed ? tiempoBarra.value : rep.posicion); color: Tema.tenue; font.pixelSize: 11; font.features: { "tnum": 1 } }
+                Text { textFormat: Text.PlainText; text: raiz.tiempo(tiempoBarra.pressed ? tiempoBarra.value : rep.posicion); color: Tema.tenue; font.pixelSize: 11; font.features: { "tnum": 1 } }
                 Slider {
                     id: tiempoBarra
                     Layout.fillWidth: true
@@ -258,14 +262,17 @@ Cristal {
                         visible: tiempoBarra.hovered || tiempoBarra.pressed
                     }
                 }
-                Text { text: raiz.tiempo(rep.duracion); color: Tema.tenue; font.pixelSize: 11; font.features: { "tnum": 1 } }
+                Text { textFormat: Text.PlainText; text: raiz.tiempo(rep.duracion); color: Tema.tenue; font.pixelSize: 11; font.features: { "tnum": 1 } }
             }
         }
 
         // --- salida y volumen ---
         RowLayout {
-            Layout.preferredWidth: parent.width * 0.3
-            Layout.maximumWidth: parent.width * 0.3
+            // En ventanas angostas el 30 % no alcanza: el volumen se salía de la pantalla
+            readonly property real ancho: Math.max(parent.width * 0.3, chip.visible ? 374 : 330)
+            Layout.minimumWidth: ancho
+            Layout.preferredWidth: ancho
+            Layout.maximumWidth: ancho
             spacing: 8
             Item { Layout.fillWidth: true }
             BotonIcono { icono: "letra"; tam: 32; activo: raiz.letraAbierta; ayuda: "Letra (Ctrl+Y)"; enabled: !!rep.cancion.ruta; onClicked: raiz.alternarLetra() }
@@ -287,6 +294,7 @@ Cristal {
                           : rep.abA >= 0 ? " · inicio en " + raiz.tiempo(rep.abA) : "")
                 onClicked: menuPracticar.popup(botonPracticar, 0, -menuPracticar.implicitHeight - 6)
                 Text {
+                    textFormat: Text.PlainText
                     visible: rep.velocidad !== 1
                     text: Math.round(rep.velocidad * 100)
                     color: Tema.azul
@@ -322,6 +330,7 @@ Cristal {
                 ayuda: rep.dormirActivo ? "Se pausa en " + rep.dormirTexto : "Temporizador para dormir"
                 onClicked: menuDormir.popup(botonDormir, 0, -menuDormir.implicitHeight - 6)
                 Text {
+                    textFormat: Text.PlainText
                     visible: rep.dormirActivo && rep.dormirTexto.indexOf(":") > 0
                     text: rep.dormirTexto.split(":")[0]
                     color: Tema.azul
@@ -345,7 +354,11 @@ Cristal {
             Rectangle {
                 id: chip
                 visible: raiz.textoSalida() !== ""
-                Layout.maximumWidth: 260
+                Layout.fillWidth: true
+                Layout.minimumWidth: 35    // apretado queda solo el ícono
+                Layout.preferredWidth: Math.min(260, implicitWidth)
+                Layout.maximumWidth: Math.min(260, implicitWidth)
+                clip: true
                 implicitHeight: 28
                 implicitWidth: filaChip.implicitWidth + 20
                 radius: 14
@@ -364,6 +377,7 @@ Cristal {
                         color: vp.salida.codec === "ldac" ? "#f2c86b" : Tema.suave
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: raiz.textoSalida()
                         color: vp.salida.codec === "ldac" ? "#f2c86b" : Tema.suave
@@ -397,7 +411,11 @@ Cristal {
             }
             Slider {
                 id: volumen
+                objectName: "volumen"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 40
                 Layout.preferredWidth: 110
+                Layout.maximumWidth: 110
                 from: 0; to: 100; stepSize: 1
                 hoverEnabled: true
                 value: rep.volumen

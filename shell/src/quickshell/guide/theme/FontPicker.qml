@@ -14,7 +14,7 @@ FilePicker {
 
     places: [
         { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.home") : "Home", icon: "󰋜", path: "file://" + (Quickshell.env("HOME") || "") },
-        { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.downloads") : "Downloads", icon: "󰇚", path: "file://" + (Quickshell.env("HOME") || "") + "/Downloads" },
+        { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.downloads") : "Downloads", icon: "󰇚", path: carpetaUsuario("DOWNLOAD", "Downloads") },
         { name: typeof I18n !== "undefined" ? I18n.t("guide.font_picker.places.user_fonts") : "User Fonts", icon: "󰆉", path: "file://" + (Quickshell.env("HOME") || "") + "/.local/share/fonts" },
     ]
 

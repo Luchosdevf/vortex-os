@@ -68,6 +68,7 @@ RowLayout {
     }
 
     Text {
+        textFormat: Text.PlainText
         visible: header.inApp || header.tab.isSettingsView
         Layout.alignment: Qt.AlignVCenter
         Layout.maximumWidth: header.width * 0.4
@@ -101,6 +102,7 @@ RowLayout {
         Layout.maximumHeight: rootObj.s(30)
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             width: Math.max(0, parent.width - 2 * (todayButton.width + rootObj.s(8)))
             elide: Text.ElideRight

@@ -36,7 +36,7 @@ Flickable {
         width: Math.min(raiz.width - 56, 860)
         spacing: 18
 
-        Text { text: "Buscar"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold }
+        Text { textFormat: Text.PlainText; text: "Buscar"; color: Tema.texto; font.pixelSize: 32; font.weight: Font.Bold }
 
         // --- buscar (2.1) ---
         Rectangle {
@@ -49,8 +49,9 @@ Flickable {
                 anchors.fill: parent
                 anchors.margins: 20
                 spacing: 12
-                Text { text: "Buscar canciones"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; text: "Buscar canciones"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Escribe una canción o un artista. Lo que bajes queda en tu biblioteca para armar tus playlists."
                     color: Tema.suave
@@ -88,6 +89,7 @@ Flickable {
                     Boton { text: "Buscar"; icono: "buscar"; grande: true; enabled: campoBuscar.text.trim() !== "" && !vp.buscandoEnLinea; onClicked: raiz.buscar() }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: vp.buscandoEnLinea || vp.errorEnLinea !== ""
                     text: vp.buscandoEnLinea ? "Buscando…" : vp.errorEnLinea
@@ -125,6 +127,7 @@ Flickable {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: resultado.modelData.titulo
                                     color: avanceResultado.mio ? Tema.azul : Tema.texto
@@ -133,6 +136,7 @@ Flickable {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: [resultado.modelData.artistas, resultado.modelData.album].filter(x => x).join(" · ")
                                     color: Tema.suave
@@ -141,6 +145,7 @@ Flickable {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: raiz.tiempo(resultado.modelData.duracion)
                                 color: Tema.tenue
                                 font.pixelSize: 12
@@ -156,6 +161,7 @@ Flickable {
                                     color: resultado.modelData.estado === "biblioteca" ? Tema.exito : Tema.azul
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: resultado.modelData.estado === "biblioteca" ? "En tu biblioteca" : "Bajando…"
                                     color: Tema.suave
                                     font.pixelSize: 12
@@ -188,7 +194,7 @@ Flickable {
                     Layout.bottomMargin: 10
                     visible: paraTi.visible && vp.novedades.length > 0
                     spacing: 8
-                    Text { text: "Lo nuevo de tus artistas"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.Bold }
+                    Text { textFormat: Text.PlainText; text: "Lo nuevo de tus artistas"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.Bold }
                     Flickable {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 222
@@ -229,8 +235,9 @@ Flickable {
                                                 onClicked: vp.lanzamiento(lanz.modelData.id, "bajar")
                                             }
                                         }
-                                        Text { width: parent.width; text: lanz.modelData.titulo; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                        Text { textFormat: Text.PlainText; width: parent.width; text: lanz.modelData.titulo; color: Tema.texto; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                         Text {
+                                            textFormat: Text.PlainText
                                             width: parent.width
                                             text: [lanz.modelData.tipo, lanz.modelData.anio || "", lanz.modelData.artista].filter(x => x).join(" · ")
                                             color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight
@@ -256,8 +263,9 @@ Flickable {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { text: "Para ti"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.Bold }
+                            Text { textFormat: Text.PlainText; text: "Para ti"; color: Tema.texto; font.pixelSize: 20; font.weight: Font.Bold }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: vp.cargandoParaTi ? "Buscando canciones parecidas a lo último que escuchaste…"
                                     : vp.errorParaTi ? vp.errorParaTi
@@ -294,11 +302,12 @@ Flickable {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 2
-                                    Text { Layout.fillWidth: true; text: sugerida.modelData.titulo; color: avanceSug.mio ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: [sugerida.modelData.artistas, sugerida.modelData.album].filter(x => x).join(" · "); color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: sugerida.modelData.titulo; color: avanceSug.mio ? Tema.azul : Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: [sugerida.modelData.artistas, sugerida.modelData.album].filter(x => x).join(" · "); color: Tema.suave; font.pixelSize: 12; elide: Text.ElideRight }
                                 }
-                                Text { text: raiz.tiempo(sugerida.modelData.duracion); color: Tema.tenue; font.pixelSize: 12; font.features: { "tnum": 1 } }
+                                Text { textFormat: Text.PlainText; text: raiz.tiempo(sugerida.modelData.duracion); color: Tema.tenue; font.pixelSize: 12; font.features: { "tnum": 1 } }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: sugerida.modelData.estado !== ""
                                     text: sugerida.modelData.estado === "biblioteca" ? "✓ En tu biblioteca" : "Bajando…"
                                     color: sugerida.modelData.estado === "biblioteca" ? Tema.exito : Tema.suave
@@ -328,8 +337,9 @@ Flickable {
                 anchors.fill: parent
                 anchors.margins: 20
                 spacing: 12
-                Text { text: "Desde YouTube Music, YouTube o Spotify"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; text: "Desde YouTube Music, YouTube o Spotify"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "Pega el enlace de una canción, un álbum o una playlist. Se baja a tu biblioteca y queda para siempre, sin anuncios y sin internet. "
                         + "De Spotify se leen los nombres y cada canción se baja de YouTube Music. Las playlists llegan con su nombre."
@@ -364,9 +374,10 @@ Flickable {
                     visible: !vp.ajustes.hayYtDlp
                     spacing: 8
                     Icono { Layout.preferredWidth: 17; Layout.preferredHeight: 17; nombre: "alerta"; color: Tema.peligro }
-                    Text { text: "Falta yt-dlp para bajar. Instálalo con:  sudo pacman -S yt-dlp"; color: Tema.peligro; font.pixelSize: 13 }
+                    Text { textFormat: Text.PlainText; text: "Falta yt-dlp para bajar. Instálalo con:  sudo pacman -S yt-dlp"; color: Tema.peligro; font.pixelSize: 13 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: vp.ajustes.navegador_premium
                         ? "Con tu YouTube Music Premium (sesión de " + vp.ajustes.navegador_premium + "): AAC a 256 kbps."
@@ -382,7 +393,7 @@ Flickable {
         RowLayout {
             Layout.fillWidth: true
             visible: vp.descargasLista.length > 0
-            Text { text: "Bajando"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold; Layout.fillWidth: true }
+            Text { textFormat: Text.PlainText; text: "Bajando"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold; Layout.fillWidth: true }
             Boton { text: "Parar"; tipo: "fantasma"; onClicked: vp.pararDescargas() }
             Boton { text: "Limpiar"; tipo: "fantasma"; onClicked: vp.limpiarDescargas() }
         }
@@ -408,6 +419,7 @@ Flickable {
                             radius: 5
                             color: modelData.servicio === "spotify" ? "#1db95433" : "#ff000026"
                             Text {
+                                textFormat: Text.PlainText
                                 id: servicio
                                 anchors.centerIn: parent
                                 text: modelData.servicio === "spotify" ? "Spotify" : "YouTube"
@@ -416,8 +428,9 @@ Flickable {
                                 font.weight: Font.Bold
                             }
                         }
-                        Text { Layout.fillWidth: true; text: modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideMiddle }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.nombre; color: Tema.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideMiddle }
                         Text {
+                            textFormat: Text.PlainText
                             text: modelData.total > 1 ? modelData.hechas + " de " + modelData.total : ""
                             color: Tema.tenue
                             font.pixelSize: 12
@@ -429,6 +442,7 @@ Flickable {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: modelData.actual
                         color: modelData.estado === "error" ? Tema.peligro : Tema.suave
@@ -454,6 +468,7 @@ Flickable {
                     Repeater {
                         model: modelData.avisos
                         delegate: Text {
+                            textFormat: Text.PlainText
                             required property string modelData
                             Layout.fillWidth: true
                             text: "• " + modelData
@@ -479,10 +494,11 @@ Flickable {
                 spacing: 12
                 RowLayout {
                     spacing: 10
-                    Text { text: "Tus archivos sin pérdida"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; text: "Tus archivos sin pérdida"; color: Tema.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
                     Etiqueta { texto: "Hi-Res"; nivel: "hires" }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "FLAC, WAV, ALAC, AIFF, WavPack o DSD: suenan a su frecuencia y sus bits originales (sin pasar todo a 48 kHz). "
                         + "Con tus audífonos LDAC llegan hasta 24 bits / 96 kHz. Se agregan donde están, sin copiarlos. "
@@ -495,7 +511,7 @@ Flickable {
                     spacing: 10
                     Boton { text: "Agregar archivos"; icono: "archivo"; tipo: "secundario"; onClicked: dialogoArchivos.open() }
                     Boton { text: "Agregar una carpeta"; icono: "carpeta"; tipo: "secundario"; onClicked: dialogoCarpeta.open() }
-                    Text { text: "o arrástralos a la ventana"; color: Tema.tenue; font.pixelSize: 12; Layout.leftMargin: 6 }
+                    Text { textFormat: Text.PlainText; text: "o arrástralos a la ventana"; color: Tema.tenue; font.pixelSize: 12; Layout.leftMargin: 6 }
                 }
             }
         }
@@ -509,7 +525,7 @@ Flickable {
             model: vp.playlists
             delegate: MenuItem {
                 required property var modelData
-                text: modelData.nombre
+                text: Tema.plano(modelData.nombre)
                 onTriggered: vp.bajarResultado(menuPlaylist.indice, modelData.id)
             }
             onObjectAdded: (i, o) => menuPlaylist.insertItem(i, o)

@@ -19,6 +19,7 @@ Item {
     }
 
     property var secciones: []
+    property bool cortada: false   // assets/atajos.json no se entiende
     property string filtro: ""
     function texto(obj) {
         return obj ? I18n.t("atajos." + obj.id, obj.id) : "";
@@ -61,7 +62,7 @@ Item {
             try {
                 let data = JSON.parse(text());
                 if (Array.isArray(data)) window.secciones = data;
-            } catch (e) {}
+            } catch (e) { window.cortada = true; I18n.archivoDanado(path); }
         }
     }
 
@@ -159,6 +160,7 @@ Item {
                 spacing: window.s(14)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: "󰌌"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: window.s(34)
@@ -168,6 +170,7 @@ Item {
                 ColumnLayout {
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: I18n.t("atajos.titulo", "Keyboard shortcuts")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(22)
@@ -175,6 +178,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: I18n.t("atajos.subtitulo", "Super is the Windows key. Open this sheet with Super + F1.")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(13)
@@ -193,6 +197,7 @@ Item {
                     border.color: ThemeBackend.blue
 
                     Text {
+                        textFormat: Text.PlainText
                         id: lupa
                         anchors.left: parent.left
                         anchors.leftMargin: window.s(14)
@@ -220,6 +225,7 @@ Item {
                             }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
                             visible: busqueda.text === ""
                             text: I18n.t("atajos.buscar", "Search: screenshot, window, Wi-Fi…")
@@ -275,12 +281,14 @@ Item {
                                         Row {
                                             spacing: window.s(8)
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: tarjeta.modelData.icono || ""
                                                 font.family: ThemeBackend.iconFont
                                                 font.pixelSize: window.s(18)
                                                 color: ThemeBackend.mauve
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: window.texto(tarjeta.modelData)
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: window.s(15)
@@ -315,6 +323,7 @@ Item {
                                                             border.color: Qt.alpha(ThemeBackend.overlay0, 0.6)
 
                                                             Text {
+                                                                textFormat: Text.PlainText
                                                                 id: tecla
                                                                 anchors.centerIn: parent
                                                                 text: parent.modelData
@@ -328,6 +337,7 @@ Item {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     Layout.fillWidth: true
                                                     Layout.alignment: Qt.AlignVCenter
                                                     text: window.texto(fila.modelData)
@@ -347,10 +357,24 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: window.secciones.length > 0 && window.secciones.every(sec => window.cuantos(sec) === 0)
                 horizontalAlignment: Text.AlignHCenter
                 text: I18n.t("atajos.ninguno", { q: window.filtro })
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: window.s(14)
+                color: ThemeBackend.subtext0
+            }
+
+            // Sin la lista, la hoja quedaba vacía sin decir nada: qué pasó y cómo se arregla.
+            Text {
+                textFormat: Text.PlainText
+                Layout.fillWidth: true
+                visible: window.cortada
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: I18n.t("config.system_damaged", "A system file is damaged") + ": atajos.json\nsudo pacman -S vortex-shell"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: window.s(14)
                 color: ThemeBackend.subtext0

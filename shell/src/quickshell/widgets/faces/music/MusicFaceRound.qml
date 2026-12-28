@@ -187,14 +187,8 @@ Item {
                 border.color: (root.isMediaActive && MprisController.isPlaying) ? (ThemeBackend.mauve || "#cba6f7") : (ThemeBackend.overlay0 || "#6c7086")
                 Behavior on border.color { ColorAnimation { duration: 500 } }
 
-                NumberAnimation on rotation {
-                    from: 0
-                    to: 360
-                    duration: 24000
-                    loops: Animation.Infinite
-                    running: true
-                    paused: !(root.isMediaActive && MprisController.isPlaying)
-                }
+                property Vuelta vuelta: Vuelta { ms: 24000; activo: root.visible && (root.isMediaActive && MprisController.isPlaying) }
+                rotation: vuelta.fase * 360
 
                 Item {
                     anchors.fill: parent
@@ -240,6 +234,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: "󰝚"
                             font.pixelSize: parent.width * 0.26

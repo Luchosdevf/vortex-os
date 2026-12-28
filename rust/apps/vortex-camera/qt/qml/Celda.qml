@@ -33,6 +33,7 @@ Rectangle {
     border.color: Tema.bordeHover
 
     function reproducir() {
+        reintento.stop()    // un reintento pendiente no debe cortar el video que acaba de arrancar
         player.stop()
         fallo = false
         if (url !== "") {
@@ -77,6 +78,7 @@ Rectangle {
             color: raiz.fallo || raiz.estado === "sin_conexion" || raiz.estado === "codigo" ? Tema.peligro : Tema.tenue
         }
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             visible: raiz.height > 90
             text: raiz.camId === "" ? (cam.camaras.length ? "Poner una cámara" : "")
@@ -103,6 +105,7 @@ Rectangle {
             GradientStop { position: 1; color: "#b0000000" }
         }
         Text {
+            textFormat: Text.PlainText
             anchors.left: parent.left
             anchors.leftMargin: 10
             anchors.right: parent.right
@@ -136,7 +139,7 @@ Rectangle {
                 NumberAnimation { to: 1; duration: 700 }
             }
         }
-        Text { text: "REC"; color: "#ffffff"; font.pixelSize: 11; font.weight: Font.Bold; style: Text.Outline; styleColor: "#80000000" }
+        Text { textFormat: Text.PlainText; text: "REC"; color: "#ffffff"; font.pixelSize: 11; font.weight: Font.Bold; style: Text.Outline; styleColor: "#80000000" }
     }
 
     MouseArea {

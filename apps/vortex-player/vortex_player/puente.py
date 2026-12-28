@@ -439,6 +439,8 @@ class Puente(PuenteExtra):
             self.sincronizar()
         if r.get("nuevas") and r.get("total", 0) > r["nuevas"]:
             self.aviso.emit(f"{r['nuevas']} canciones nuevas en tu biblioteca")
+        if r.get("aviso"):
+            self.aviso.emit(r["aviso"])
         QTimer.singleShot(3000, self.bajarLetras)
 
     @Slot(str)
@@ -467,11 +469,14 @@ class Puente(PuenteExtra):
         rutas_ = [Path(u.toLocalFile() if isinstance(u, QUrl) else ruta_de(str(u))) for u in urls]
 
         def trabajo() -> None:
-            n = 0
+            n, malas = 0, []
             for r in Biblioteca.archivos_de(rutas_):
                 with self.candado:
-                    n += self.bib.agregar_archivo(r) is not None
-            self._escaneado.emit({"nuevas": n, "total": n + 1})
+                    if self.bib.agregar_archivo(r) is None:
+                        malas.append(r)
+                    else:
+                        n += 1
+            self._escaneado.emit({"nuevas": n, "total": n + 1, "aviso": Biblioteca.aviso_ilegibles(malas)})
         threading.Thread(target=trabajo, daemon=True).start()
 
     # --- portadas ------------------------------------------------------------------------------------

@@ -55,6 +55,7 @@ Item {
             width: parent.width - 56
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: raiz.titulo
                 color: Tema.texto
@@ -63,6 +64,7 @@ Item {
                 wrapMode: Text.WordWrap
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: raiz.texto
                 color: Tema.suave

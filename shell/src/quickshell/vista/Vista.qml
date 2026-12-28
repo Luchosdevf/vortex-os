@@ -427,6 +427,7 @@ PanelWindow {
             opacity: vista.pTexto
             visible: opacity > 0 && datos.listo && vista.visibles.length === 0
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "󰖯"
                 font.family: ThemeBackend.iconFont
@@ -434,6 +435,7 @@ PanelWindow {
                 color: ThemeBackend.overlay0
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: vista.lista.length === 0 ? I18n.t("vista.empty") : I18n.t("vista.no_match")
                 font.family: ThemeBackend.fontFamily
@@ -464,6 +466,7 @@ PanelWindow {
                 onClicked: campo.forceActiveFocus()
             }
             Text {
+                textFormat: Text.PlainText
                 id: lupa
                 anchors.left: parent.left
                 anchors.leftMargin: vista.s(14)
@@ -474,6 +477,7 @@ PanelWindow {
                 color: vista.texto === "" ? ThemeBackend.subtext0 : ThemeBackend.text
             }
             Text {
+                textFormat: Text.PlainText
                 id: cuenta
                 anchors.right: parent.right
                 anchors.rightMargin: vista.s(16)
@@ -512,6 +516,7 @@ PanelWindow {
                     e.accepted = true;
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter

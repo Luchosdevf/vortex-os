@@ -14,7 +14,7 @@ Popup {
     x: Math.round(((parent ? parent.width : 800) - width) / 2)
     y: 70
     width: 620
-    height: Math.min(460, 70 + lista.contentHeight)
+    height: Math.min(460, 70 + Math.max(38, lista.contentHeight))
     modal: true
     focus: true
     padding: 0
@@ -86,6 +86,18 @@ Popup {
             Keys.onReturnPressed: raiz.hacer(raiz.elegido)
             Keys.onEscapePressed: raiz.close()
         }
+        Text {
+            textFormat: Text.PlainText
+            visible: raiz.resultados.length === 0
+            anchors.top: campo.bottom
+            anchors.topMargin: 16
+            x: 20
+            width: parent.width - 40
+            elide: Text.ElideRight
+            text: "Nada coincide con «" + campo.text.trim() + "»"
+            color: Tema.tenue
+            font.pixelSize: 12
+        }
         ListView {
             id: lista
             anchors.top: campo.bottom
@@ -117,8 +129,9 @@ Popup {
                         Icono { visible: fila.modelData.tipo === "comando"; anchors.fill: parent; nombre: fila.modelData.icono || "comando"; color: Tema.suave }
                         PuntoLenguaje { visible: fila.modelData.tipo === "archivo"; anchors.centerIn: parent; nombre: fila.modelData.texto }
                     }
-                    Text { text: fila.modelData.texto; color: Tema.texto; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                    Text { textFormat: Text.PlainText; text: fila.modelData.texto; color: Tema.texto; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                     Text {
+                        textFormat: Text.PlainText
                         visible: fila.modelData.tipo === "archivo"
                         text: fila.modelData.detalle
                         color: Tema.tenue
@@ -129,6 +142,7 @@ Popup {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: fila.modelData.tipo === "comando" && fila.modelData.detalle !== ""
                     anchors.right: parent.right
                     anchors.rightMargin: 12

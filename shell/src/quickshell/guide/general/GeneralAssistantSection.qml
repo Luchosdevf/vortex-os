@@ -155,7 +155,7 @@ SettingsBlob {
         // Sin respuesta se deja lo que había (de fábrica, encendido): no se inventa un cambio.
         if (rc === 0 && (avatar === "on" || avatar === "off"))
             section.avatarOn = (avatar === "on");
-        avatarToggle.checked = section.avatarOn;
+        avatarToggle.checked = section.available && section.avatarOn;
         if (rc === 0 && (internet === "on" || internet === "off"))
             section.internetOn = (internet === "on");
         internetToggle.checked = section.internetOn;
@@ -225,8 +225,9 @@ SettingsBlob {
         Toggle {
             id: avatarToggle
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-            enabled: !section.busy
-            checked: section.avatarOn
+            // Sin el paquete no hay nada que encender: salía encendido y al pulsarlo solo daba un aviso.
+            enabled: section.available && !section.busy
+            checked: section.available && section.avatarOn
             accentColor: ThemeBackend.mauve
             baseColor: ThemeBackend.surface1
             handleColor: ThemeBackend.crust

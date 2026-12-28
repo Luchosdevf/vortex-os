@@ -448,6 +448,10 @@ probar "UEFI: se quitan calamares, ckbcomp, os-prober y mkinitcpio-archiso" test
 hacer_boot bios
 probar "BIOS: os-prober se queda (GRUB lo usa para poner Windows en el menú)" test "$(sobran)" = "calamares ckbcomp mkinitcpio-archiso"
 probar "los paquetes que no están instalados no se piden quitar" test -z "$(sobran 1)"
+printf '%s\n' '# lista' smartmontools fuse2 >"$T/lista-red"
+limpia; VORTEX_LISTA_RED="$T/lista-red" en_shim bash -c "source '$POST'; lista_red_elegida"
+probar "lo que baja el instalador queda como elegido (smartmontools se iba junto con calamares)" contiene "$T/llamadas" "pacman -D --asexplicit smartmontools fuse2"
+probar "y se anota antes de quitar a calamares" bash -c 'a=$(grep -n "^  lista_red_elegida$" "$1" | cut -d: -f1); b=$(grep -n "pacman -Rns --noconfirm \"\${sobran" "$1" | cut -d: -f1); ((a && a < b))' _ "$POST"
 
 # ---------------------------------------------------------------------------------------------
 echo "== vortex-post-instalacion gpu: chwd sin red deja la marca"
@@ -494,6 +498,17 @@ gpu_servicio FAKE_CHWD_FALLA=1
 rc=$?
 probar "chwd falla: termina mal para que el servicio reintente" test "$rc" -ne 0
 probar "chwd falla: la marca se queda y no avisa de nada" bash -c "[[ -e '$T/marca' ]] && ! grep -q '^notify' '$T/llamadas'"
+LCK="$T/candado/var/lib/pacman/db.lck"
+mkdir -p "${LCK%/*}" "$T/sin-pgrep" && : >"$LCK"
+printf '#!/bin/sh\nexit 1\n' >"$T/sin-pgrep/pgrep" && chmod +x "$T/sin-pgrep/pgrep"
+con_candado() { touch "$T/marca"; gpu_servicio PATH="$T/sin-pgrep:$T/shim:/usr/bin:/bin" VORTEX_RAIZ="$T/candado"; }
+exec 9<"$LCK"
+con_candado
+probar "db.lck que alguien tiene abierto: no se quita" test -e "$LCK"
+exec 9<&-
+con_candado
+probar "db.lck de un apagón (sin ningún pacman): se quita" test ! -e "$LCK"
+rm -f "$T/marca"
 rm -f "$T/marca"
 
 echo "== vortex-gpu comprobar: una NVIDIA nunca se queda sin driver de video"
@@ -546,6 +561,13 @@ if [[ -d /sys/firmware/efi ]]; then
   }
   firmar
   probar "firma todo y pone shim al frente" bash -c '[[ "$(cat "$1/BOOTX64.EFI")" == shim && "$(head -1 "$1/grubx64.efi")" == firmado ]]' _ "$SB/raiz/boot/EFI/BOOT"
+  # Corte entre MOK.crt y MOK.cer, y corte a media llave: volver a correr lo repara.
+  firmar
+  repetir() { env PATH="$SB/bin:/usr/bin:/bin" VORTEX_RAIZ="$SB/raiz" VORTEX_SB_LLAVE_DIR="$SB/raiz/llave" bash "$AQUI/bin/vortex-firmar" preparar >"$T/firmar.out" 2>&1; }
+  rm -f "$SB/raiz/llave/MOK.cer"; repetir
+  probar "sin MOK.cer (corte), al volver a correr se crea" test -s "$SB/raiz/boot/EFI/vortex-os/llave-de-esta-pc.cer"
+  : >"$SB/raiz/llave/MOK.crt"; repetir
+  probar "con la llave a medias (corte), se hace otra" openssl x509 -in "$SB/raiz/llave/MOK.crt" -noout
   firmar FAKE_FIRMA_FALLA=1
   probar "si la firma falla, no deja un shim sin nada que abrir" bash -c '[[ "$(cat "$1/BOOTX64.EFI")" == sdboot && "$(cat "$1/../../vmlinuz-linux-cachyos")" == kernel ]]' _ "$SB/raiz/boot/EFI/BOOT"
 else
@@ -562,6 +584,29 @@ probar "pide aceptar la llave y le quita la cuenta de 10 segundos" bash -c 'grep
 inscribir FAKE_IMPORT_FALLA=1
 probar "si no se pudo pedir, no deja nada a medias" bash -c '! grep -q -- "--timeout" "$1" && [[ ! -e "$2" ]]' _ "$T/llamadas" "$SI/llave/pendiente"
 
+# Reinstalar en la misma PC: la llave vieja, ya aceptada, se llama igual (mismo equipo) pero es otra.
+if command -v openssl >/dev/null; then
+  for k in nueva vieja; do
+    openssl req -newkey rsa:2048 -nodes -keyout "$SI/$k.key" -new -x509 -days 2 -subj "/CN=Vortexine's OS (pc)/" -out "$SI/$k.crt" >/dev/null 2>&1
+  done
+  cp "$SI/nueva.crt" "$SI/llave/MOK.crt"
+  # Un corte entre MOK.crt y MOK.cer: inscribir lo vuelve a sacar antes de pedirlo.
+  printf '#!/bin/sh\necho "mokutil $*" >>"$T/llamadas"\ncase "$1" in --test-key|--list-enrolled) exit 1;; --hash-file) [ -s "$4" ];; esac\n' >"$SI/bin/mokutil"
+  rm -f "$SI/llave/MOK.cer"
+  inscribir
+  probar "sin MOK.cer (corte), lo crea y pide aceptarlo" test -s "$SI/llave/MOK.cer" -a -e "$SI/llave/pendiente"
+  # Como mokutil --list-enrolled: la huella SHA1 y el certificado en texto.
+  lista() { printf '[key 1]\nSHA1 Fingerprint: %s\n' "$(openssl x509 -in "$1" -noout -fingerprint -sha1 | sed 's/.*=//' | tr 'A-F' 'a-f')"; openssl x509 -in "$1" -noout -text; }
+  lista "$SI/vieja.crt" >"$SI/enrolada-vieja"; lista "$SI/nueva.crt" >"$SI/enrolada-nueva"
+  printf '#!/bin/sh\necho "mokutil $*" >>"$T/llamadas"\ncase "$1" in --test-key) exit 1;; --list-enrolled) cat "$FAKE_LISTA";; esac\n' >"$SI/bin/mokutil"
+  inscribir FAKE_LISTA="$SI/enrolada-vieja"
+  probar "otra llave con el mismo nombre no cuenta como aceptada: la pide" grep -q -- "--import" "$T/llamadas"
+  inscribir FAKE_LISTA="$SI/enrolada-nueva"
+  probar "la llave de esta PC ya en la lista no se vuelve a pedir" bash -c '! grep -q -- "--import" "$1"' _ "$T/llamadas"
+else
+  salto "sin openssl: no se compara la huella de la llave"
+fi
+
 echo "== vortex-post-instalacion actualizar: el Wi-Fi se cae a media descarga"
 W="$T/wifi"; mkdir -p "$W/bin"
 printf '#!/bin/sh\n[ -e "%s/red" ]\n' "$W" >"$W/bin/curl"
@@ -571,6 +616,12 @@ printf '#!/bin/sh\n: >"%s/red"\n' "$W" >"$W/bin/sleep"   # la espera es lo que �
 chmod +x "$W/bin/"*; : >"$W/red"; echo firefox >"$W/lista"; limpia
 PATH="$W/bin:/usr/bin:/bin" VORTEX_LISTA_RED="$W/lista" bash "$POST" actualizar >"$T/wifi.out" 2>&1; rc=$?
 probar "espera y sigue donde se quedó" test "$rc" -eq 0 -a "$(grep -c -- '-Sw' "$T/llamadas")" -eq 2
+# Partición del sistema llena: que no le eche la culpa a la red (la persona reintentaría para nada).
+printf '#!/bin/sh\nexit 1\n' >"$W/bin/pacman"; : >"$W/red"
+printf '#!/bin/sh\necho "Filesystem 1M-blocks Used Available Capacity Mounted"\necho "x 9000 8900 100 99%% /"\n' >"$W/bin/df"; chmod +x "$W/bin/df" "$W/bin/pacman"
+PATH="$W/bin:/usr/bin:/bin" VORTEX_PAUSA=0 VORTEX_LISTA_RED="$W/lista" bash "$POST" actualizar >"$T/wifi.out" 2>&1; rc=$?
+probar "sin espacio: falla y dice que falta espacio, no que es la red" bash -c '[ "$2" != 0 ] && grep -q "Se llenó" "$1" && ! grep -q "espejo caído" "$1"' _ "$T/wifi.out" "$rc"
+rm "$W/bin/df"
 mkdir -p "$W/sys/bus/pci/devices/a" "$W/sys/bus/pci/devices/b" "$W/raiz"
 echo 0x14c3 >"$W/sys/bus/pci/devices/a/vendor"; echo 0x010802 >"$W/sys/bus/pci/devices/a/class"; echo 0x8086 >"$W/sys/bus/pci/devices/b/vendor"
 wifi() { VORTEX_RAIZ="$W/raiz" VORTEX_SYS="$W/sys" VORTEX_DIR="$AQUI" bash "$POST" wifi >/dev/null 2>&1; }

@@ -194,6 +194,7 @@ Item {
                 anchors.bottomMargin: root.s(9)
 
                 Text {
+                    textFormat: Text.PlainText
                     text: "L  " + Math.round((balanceSlider.value > 0 ? 1 - balanceSlider.value : 1) * 100) + "%"
                     color: ThemeBackend.subtext0 || "#a6adc8"
                     font.family: ThemeBackend.fontFamily
@@ -204,6 +205,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: Math.abs(balanceSlider.value) >= 0.995
                         ? (balanceSlider.value < 0
                             ? (typeof I18n !== "undefined" ? I18n.t("music.audio.left_only", "Left only") : "Left only")
@@ -226,6 +228,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: Math.round((balanceSlider.value < 0 ? 1 + balanceSlider.value : 1) * 100) + "%  R"
                     color: ThemeBackend.subtext0 || "#a6adc8"
                     font.family: ThemeBackend.fontFamily

@@ -328,8 +328,9 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             Icono { nombre: "bloques"; width: 20; height: 20; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "Bloques"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+            Text { textFormat: Text.PlainText; text: "Bloques"; color: Tema.texto; font.pixelSize: 16; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: lienzo.total === 0 ? "" : lienzo.total + (lienzo.total === 1 ? " bloque" : " bloques")
                 color: Tema.tenue
@@ -402,12 +403,14 @@ Rectangle {
         spacing: 12
         Icono { nombre: "bloques"; width: 46; height: 46; color: "#3a3a3a"; anchors.horizontalCenter: parent.horizontalCenter; trazo: 1.4 }
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Arrastra bloques aquí o haz clic en uno de la izquierda"
             color: Tema.suave
             font.pixelSize: 15
         }
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             text: "¿No sabes por dónde empezar? Abre una receta 📜 y cámbiala."
             color: Tema.tenue
@@ -428,8 +431,9 @@ Rectangle {
             x: 16
             y: 12
             spacing: 8
-            Text { text: "CÓDIGO DE VEX"; color: Tema.suave; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8 }
+            Text { textFormat: Text.PlainText; text: "CÓDIGO DE VEX"; color: Tema.suave; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.8 }
             Text {
+                textFormat: Text.PlainText
                 visible: lienzo.total > 0
                 text: lienzo.problemas.length ? "⊗ tiene un error" : "✓ sin errores"
                 color: lienzo.problemas.length ? Tema.peligro : Tema.exito
@@ -467,12 +471,14 @@ Rectangle {
                 width: parent.width - 24
                 spacing: 4
                 Text {
+                    textFormat: Text.PlainText
                     text: lienzo.problemas.length ? lienzo.problemas[0].titulo : ""
                     color: Tema.peligro
                     font.pixelSize: 11
                     font.weight: Font.Bold
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: lienzo.problemas.length ? lienzo.problemas[0].mensaje : ""
                     color: Tema.texto
@@ -480,6 +486,7 @@ Rectangle {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: lienzo.problemas.length > 0 && lienzo.problemas[0].pista !== ""
                     text: lienzo.problemas.length ? "💡 " + lienzo.problemas[0].pista : ""

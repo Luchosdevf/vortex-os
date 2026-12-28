@@ -7,6 +7,8 @@
 #   llamadas.log               cada invocación (todos los argumentos)
 #   abierta-ID                 la deja «flatpak run ID»
 # FAKE_FLATPAK_FALLA = red | espacio | noexiste | sistema : hace fallar install/update/remote-add.
+#   yaruntime: install dice «already installed» por un runtime y la app no queda.
+#   renombrada: Flathub cambió el id (end-of-life-rebase): con -y queda instalada «ID.Nuevo» y no «ID».
 # Dibuja el progreso como el de verdad (con \r y una barra) solo si la salida es una terminal.
 set -u
 D="${FAKE_FLATPAK_DIR:?falta FAKE_FLATPAK_DIR}"
@@ -72,7 +74,20 @@ case "$cmd" in
     id="${posicionales[1]:-}"
     fallar "$id"
     if [[ "${FAKE_FLATPAK_FALLA:-}" == sistema ]]; then echo "error: Permission denied" >&2; exit 1; fi
+    if [[ "${FAKE_FLATPAK_FALLA:-}" == yaruntime ]]; then
+      echo "error: runtime/org.freedesktop.Platform/x86_64/24.08 already installed" >&2
+      exit 1
+    fi
     echo "Looking for matches…"
+    if [[ "${FAKE_FLATPAK_FALLA:-}" == renombrada ]]; then
+      echo "Info: app/$id/x86_64/stable is end-of-life, in favor of app/$id.Nuevo/x86_64/stable"
+      echo "Updating to rebased version"
+      if grep -qx "$id.Nuevo" "$D/usuario.txt"; then
+        echo "error: app/$id.Nuevo/x86_64/stable is already installed" >&2
+        exit 1
+      fi
+      id="$id.Nuevo"
+    fi
     barra Installing 1 2
     barra Installing 2 2
     echo "$id" >>"$D/usuario.txt"

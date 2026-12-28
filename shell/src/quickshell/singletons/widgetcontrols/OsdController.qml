@@ -46,7 +46,7 @@ Item {
     onSinkReadyChanged: Qt.callLater(recordarSalida)
     onSourceReadyChanged: Qt.callLater(recordarMicro)
 
-    readonly property bool wifiRadioEnabled: Networking.wifiEnabled
+    readonly property bool wifiRadioEnabled: Networking.wifiEnabled && Networking.wifiHardwareEnabled
     readonly property bool btRadioEnabled: Boolean(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
     readonly property bool sysAirplane: !wifiRadioEnabled && !btRadioEnabled
 

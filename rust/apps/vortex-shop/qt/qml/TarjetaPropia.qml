@@ -36,6 +36,7 @@ Rectangle {
             RowLayout {
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     text: raiz.app.nombre || ""
                     color: Tema.texto
                     font.pixelSize: 18
@@ -46,10 +47,11 @@ Rectangle {
                     implicitHeight: 20
                     radius: 10
                     color: Tema.realceFuerte
-                    Text { id: sello; anchors.centerIn: parent; text: "De Vortexine's"; color: Tema.violeta; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { textFormat: Text.PlainText; id: sello; anchors.centerIn: parent; text: "De Vortexine's"; color: Tema.violeta; font.pixelSize: 11; font.weight: Font.DemiBold }
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: raiz.app.resumen || ""
                 color: Tema.suave
@@ -59,6 +61,7 @@ Rectangle {
                 elide: Text.ElideRight
             }
             Text {
+                textFormat: Text.PlainText
                 visible: raiz.ocupada
                 text: raiz.fase === "instalando" ? "Instalando…" : "Quitando…"
                 color: Tema.azul

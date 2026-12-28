@@ -35,17 +35,35 @@ pub fn texto_qr(red: &str, seguridad: &str, clave: &str) -> String {
 fn activa() -> Option<(String, String)> {
     let t = salida(
         "nmcli",
-        &["-t", "-f", "NAME,TYPE", "connection", "show", "--active"],
+        &[
+            "-t",
+            "--escape",
+            "no",
+            "-f",
+            "NAME,TYPE",
+            "connection",
+            "show",
+            "--active",
+        ],
     )?;
     let nombre = t.lines().find_map(|l| {
         let (n, tipo) = l.rsplit_once(':')?;
-        (tipo == "802-11-wireless").then(|| n.replace("\\:", ":"))
+        (tipo == "802-11-wireless").then(|| n.to_string())
     })?;
     let red = salida(
         "nmcli",
-        &["-g", "802-11-wireless.ssid", "connection", "show", &nombre],
+        // Sin «--escape no», nmcli pone «\» delante de cada «:» y «\», y el QR sale mal.
+        &[
+            "--escape",
+            "no",
+            "-g",
+            "802-11-wireless.ssid",
+            "connection",
+            "show",
+            &nombre,
+        ],
     )?;
-    Some((nombre, red.trim().to_string()))
+    Some((nombre, red.trim_end_matches('\n').to_string()))
 }
 
 pub fn principal() -> i32 {
@@ -78,7 +96,17 @@ pub fn principal() -> i32 {
         } else {
             "802-11-wireless-security.psk"
         };
-        match salida("nmcli", &["-s", "-g", campo, "connection", "show", &conexion]) {
+        let args = [
+            "--escape",
+            "no",
+            "-s",
+            "-g",
+            campo,
+            "connection",
+            "show",
+            &conexion,
+        ];
+        match salida("nmcli", &args) {
             Some(c) if !c.trim().is_empty() => c.trim_end_matches('\n').to_string(),
             _ => {
                 avisar(

@@ -29,7 +29,7 @@ conf="\$2"
 case "\$3 \$4" in
   "config create")
     [[ -e "$T/login-falla" ]] && exit 1
-    printf '[onedrive]\ntype = onedrive\ntoken = {"access_token":"x"}\ndrive_id = abc\ndrive_type = personal\n' >"\$conf" ;;
+    printf '[onedrive]\ntype = onedrive\ntoken = {"access_token":"x"}\ndrive_id = %s\ndrive_type = personal\n' "\$(cat "$T/drive" 2>/dev/null || echo abc)" >"\$conf" ;;
   "about onedrive:") [[ -e "$T/caido" ]] && exit 1
     echo '{"total": 1099511627776, "used": 53687091200, "free": 1045824536576}' ;;
 esac
@@ -147,6 +147,61 @@ touch "$T/caido"
 od desconectar
 [[ "$(cat "$H/OneDrive/nuevo.txt")" == "guardado sin montar" ]] && mio && bien "desconectar deja tus archivos y lo que falta por subir" || mal "desconectar borró algo"
 rm -f "$T/caido"
+
+echo "== cambiar de cuenta: lo pendiente de una no se sube a la otra"
+rm -rf "$H/OneDrive"
+echo 'b!otra' >"$T/drive"; : >"$T/registro"
+od conectar 2>/dev/null
+[[ "$(campo .montado)" == true && ! -e "$CACHE/vfs/onedrive/tarea.docx" ]] && bien "la cuenta nueva arranca sin lo pendiente de la anterior" || mal "la cuenta nueva heredó la caché"
+[[ "$(cat "$CACHE-cuenta-abc/vfs/onedrive/tarea.docx" 2>/dev/null)" == "sin subir" ]] && bien "lo pendiente queda apartado, no se pierde" || mal "se perdió lo pendiente"
+grep -q "notify-send .*apartado" "$T/registro" && bien "y lo avisa" || mal "no avisó: $(grep notify "$T/registro")"
+od desconectar; rm "$T/drive"
+od conectar 2>/dev/null
+mio && [[ ! -e "$CACHE-cuenta-abc" ]] && bien "al volver a la primera cuenta, lo pendiente regresa para subirse" || mal "no regresó lo pendiente"
+od desconectar
+
+echo "== lo pendiente que quedó de la 5.2.0, sin saber de qué cuenta es"
+# La 5.2.0 no anotaba la cuenta: desconectar dejaba la caché tal cual. El rclone de verdad sube al montar lo que
+# encuentra en ella; el systemctl falso lo apunta en $T/subiria.
+registro systemctl 'case "$*" in *"restart vortex-onedrive.service"*) find "'"$CACHE"'/vfs" -type f >>"'"$T"'/subiria" 2>/dev/null; touch "'"$T"'/montado" ;; *"disable --now"*) rm -f "'"$T"'/montado" ;; esac; exit 0'
+de_520() { # con «sin subir» (Dirty) y uno ya subido, como los deja rclone
+  rm -rf "$CACHE" "$CACHE"-* "$H/OneDrive" "$H/OneDrive sin subir"*
+  mkdir -p "$CACHE/vfs/onedrive/Cartas" "$CACHE/vfsMeta/onedrive/Cartas"
+  echo "de la cuenta vieja" >"$CACHE/vfs/onedrive/Cartas/privado.txt"
+  echo '{"Size": 19, "Dirty": true}' >"$CACHE/vfsMeta/onedrive/Cartas/privado.txt"
+  echo "ya estaba arriba" >"$CACHE/vfs/onedrive/leido.txt"
+  echo '{"Size": 17, "Dirty": false}' >"$CACHE/vfsMeta/onedrive/leido.txt"
+}
+de_520; echo 'b!nueva' >"$T/drive"; : >"$T/registro"; : >"$T/subiria"
+od conectar 2>/dev/null
+[[ "$(campo .montado)" == true && ! -s "$T/subiria" ]] && bien "otra cuenta: no se le sube nada de lo que quedó" || mal "subiría a la cuenta nueva: $(cat "$T/subiria") $(od estado)"
+[[ "$(cat "$H/OneDrive sin subir/Cartas/privado.txt" 2>/dev/null)" == "de la cuenta vieja" ]] && bien "lo que faltaba subir queda en una carpeta a la vista" || mal "no está a la vista: $(find "$H" -name privado.txt)"
+[[ "$(cat "$CACHE"-sin-cuenta*/vfs/onedrive/leido.txt 2>/dev/null)" == "ya estaba arriba" && ! -e "$H/OneDrive sin subir/leido.txt" ]] &&
+  bien "nada se borra: el resto queda apartado" || mal "resto: $(find "$H/.cache" "$H/OneDrive sin subir" -type f)"
+grep -q "notify-send .*OneDrive sin subir" "$T/registro" && bien "y lo avisa" || mal "no avisó: $(grep notify "$T/registro")"
+od desconectar; rm "$T/drive"
+
+# Quien seguía conectado al actualizar: la caché es de su cuenta y se sigue subiendo.
+od conectar 2>/dev/null; de_520; rm -f "$T/montado"
+od poner-al-dia 2>/dev/null; : >"$T/subiria"
+od conectar 2>/dev/null
+grep -q privado.txt "$T/subiria" && [[ ! -e "$H/OneDrive sin subir" ]] && bien "conectado desde la 5.2.0: tras actualizar, lo pendiente se sube a su cuenta" || mal "apartó lo suyo: $(find "$H" -name privado.txt)"
+de_520; rm -f "$T/montado"; : >"$T/subiria"
+od conectar 2>/dev/null
+grep -q privado.txt "$T/subiria" && [[ ! -e "$H/OneDrive sin subir" ]] && bien "y sin «vortex actualizar», «conectar» de nuevo tampoco se lo quita" || mal "apartó lo suyo: $(find "$H" -name privado.txt)"
+od desconectar
+
+# La carpeta ocupada corta «conectar» después de iniciar sesión; «desconectar» no puede ponerle la cuenta nueva a lo viejo.
+od conectar 2>/dev/null
+mkdir -p "$CACHE/vfs/onedrive"; echo "de abc" >"$CACHE/vfs/onedrive/diario.txt"
+od desconectar
+mkdir -p "$H/OneDrive" && echo hola >"$H/OneDrive/mio.txt"
+echo 'b!nueva' >"$T/drive"
+od conectar 2>/dev/null; od desconectar; rm -rf "$H/OneDrive"; : >"$T/subiria"
+od conectar 2>/dev/null
+[[ "$(campo .montado)" == true && ! -s "$T/subiria" && "$(cat "$CACHE-cuenta-abc/vfs/onedrive/diario.txt" 2>/dev/null)" == "de abc" ]] &&
+  bien "ni cancelando a medias (carpeta ocupada y «desconectar») pasa a la otra cuenta" || mal "se subiría: $(cat "$T/subiria")"
+od desconectar; rm "$T/drive"
 
 echo "== una marca de «conectando» vieja"
 /usr/bin/sleep 30 & otro=$!                                                       # otro programa con ese número

@@ -352,6 +352,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: monthLabel
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: widget ? widget.monthStr : (typeof DateTime !== "undefined" ? DateTime.monthShort : "Sep")

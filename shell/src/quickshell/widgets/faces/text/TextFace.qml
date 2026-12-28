@@ -21,6 +21,7 @@ Item {
     readonly property bool isEmpty: root.textContent.trim() === ""
 
     Text {
+        textFormat: Text.PlainText
         anchors.fill: parent
         anchors.margins: Math.min(parent.width, parent.height) * 0.05
         text: root.isEmpty ? I18n.t("widgets.text.placeholder", "Enter text") : root.textContent

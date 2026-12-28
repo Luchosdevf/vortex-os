@@ -141,7 +141,7 @@ sed 's|start-hyprland </dev/null|vortex-sesion|' "$cfg/greetd.toml" | install -D
 # una instalación sin «Iniciar sesión automáticamente» arrancaba en negro: «vortex-greeter: no existe el
 # fichero» (issue #3, ISO 4.5.2). Lo mismo que copia «vortex inicio-sistema» (pantalla_inicio en bin/vortex).
 g="$RAIZ/config/greeter"
-install -Dm644 -t "$raiz/usr/share/vortex/greeter" "$g/shell.qml" "$g/hyprland.lua" "$g/logo.svg"
+install -Dm644 -t "$raiz/usr/share/vortex/greeter" "$g/shell.qml" "$g/textos.json" "$g/hyprland.lua" "$g/logo.svg"
 install -Dm755 -t "$raiz/usr/share/vortex/greeter" "$g/entrar" "$g/entrar-bloqueado"
 install -Dm755 "$g/vortex-greeter" "$raiz/usr/local/bin/vortex-greeter"
 # Lo demás que esa pantalla necesita, igual que «vortex inicio-sistema»: su carpeta de caché (el usuario
@@ -258,6 +258,8 @@ fi
 # Para que «vortex actualizar» pueda hacer «git pull», la copia lleva un repo limpio: un clon de
 # lo que tiene commit, con origin público (HTTPS) y sin la config local de quien construye. Solo
 # si el árbol coincide con HEAD y ese commit ya está publicado; si no, sale sin .git y se avisa.
+# VORTEX_ISO_POR_PUBLICAR=1: este mismo commit se publica antes de repartir la ISO (se arma primero para
+# probarla). Lleva su .git y se actualiza como cualquiera; si al final se publica otro commit, hay que rehacerla.
 URL_PUBLICO="https://github.com/MikePianoXD777/vortex-os.git"
 git_raiz() { git -c safe.directory="$RAIZ" -C "$RAIZ" --no-optional-locks "$@"; }
 if ! command -v git >/dev/null || ! git_raiz rev-parse --git-dir >/dev/null 2>&1; then
@@ -269,6 +271,10 @@ elif ! rama="$(git_raiz symbolic-ref --short HEAD 2>/dev/null)"; then
 else
   cabeza="$(git_raiz rev-parse HEAD)"
   remoto="$(GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote "$URL_PUBLICO" "refs/heads/$rama" 2>/dev/null | cut -f1 || true)"
+  if [[ -n "${VORTEX_ISO_POR_PUBLICAR:-}" ]]; then
+    echo "Aviso: publica el commit ${cabeza:0:7} en la rama $rama ANTES de repartir esta ISO." >&2
+    remoto="$cabeza"
+  fi
   if [[ -z "$remoto" ]]; then
     echo "Aviso: no pude consultar $URL_PUBLICO (¿sin red o sin publicar?); la ISO sale sin .git." >&2
   elif [[ "$remoto" != "$cabeza" ]] && ! git_raiz merge-base --is-ancestor "$cabeza" "$remoto" 2>/dev/null; then
@@ -291,7 +297,7 @@ fi
 # Una ISO de prueba con código que todavía no está publicado: lo instalado no debe correr «vortex actualizar» solo al
 # entrar, porque lo «último» de internet es más viejo que lo que trae y lo regresaría. Se marca únicamente si main
 # público es un commit de antes de este (sin red, o si no se conoce ese commit, se queda como siempre).
-if git_raiz rev-parse --git-dir >/dev/null 2>&1; then
+if [[ -z "${VORTEX_ISO_POR_PUBLICAR:-}" ]] && git_raiz rev-parse --git-dir >/dev/null 2>&1; then
   publicado="$(GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote "$URL_PUBLICO" refs/heads/main 2>/dev/null | cut -f1 || true)"
   if [[ -n "$publicado" && "$publicado" != "$(git_raiz rev-parse HEAD)" ]] &&
     git_raiz merge-base --is-ancestor "$publicado" HEAD 2>/dev/null; then

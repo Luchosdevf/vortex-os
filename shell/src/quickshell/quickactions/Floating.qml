@@ -1896,6 +1896,7 @@ Variants {
                                         Behavior on opacity { enabled: !floatingWidget.disableAnim; NumberAnimation { duration: 250 } }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: floatingWidget.s(14)
@@ -1917,6 +1918,7 @@ Variants {
                                         Behavior on opacity { enabled: !floatingWidget.disableAnim; NumberAnimation { duration: 250 } }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             text: floatingWidget.getTabName(index)
                                             font.family: ThemeBackend.fontFamily

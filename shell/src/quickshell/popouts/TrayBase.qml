@@ -569,6 +569,7 @@ PanelWindow {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.left: itemIcon.visible ? itemIcon.right : parent.left
                                 anchors.leftMargin: trayMenuWindow.s(8)
                                 anchors.right: arrowText.visible ? arrowText.left : parent.right
@@ -583,6 +584,7 @@ PanelWindow {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: arrowText
                                 anchors.right: parent.right
                                 anchors.rightMargin: trayMenuWindow.s(8)
@@ -858,6 +860,7 @@ PanelWindow {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.left: subItemIcon.visible ? subItemIcon.right : parent.left
                                     anchors.leftMargin: trayMenuWindow.s(8)
                                     anchors.right: subArrowText.visible ? subArrowText.left : parent.right
@@ -872,6 +875,7 @@ PanelWindow {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: subArrowText
                                     anchors.right: parent.right
                                     anchors.rightMargin: trayMenuWindow.s(8)

@@ -24,43 +24,29 @@ Item {
     property real bgOpacity: 1.0
     property color shadowColor: Qt.rgba(0, 0, 0, 0.22)
 
+    // Vortex: la ola se mueve con un temporizador (30 cuadros por segundo) mientras el valor cambia de verdad. Con una
+    // animación de Qt se redibujaban todas las ventanas del shell, y con un dato nuevo cada 2 s no paraba nunca.
+    property real olaHasta: 0
+    property real olaValor: -1
     Timer {
-        id: waveSettleTimer
-        interval: 1600
-        repeat: false
-        onTriggered: waveAnimation.stop()
-    }
-
-    NumberAnimation {
-        id: waveAnimation
-        target: root
-        property: "internalWavePhase"
-        from: 0
-        to: Math.PI * 2
-        loops: Animation.Infinite
-        duration: 1800
+        id: ola
+        interval: 33
+        repeat: true
+        onTriggered: {
+            root.internalWavePhase = (root.internalWavePhase + Math.PI * 2 * interval / 1800) % (Math.PI * 2);
+            if (Date.now() >= root.olaHasta) stop();
+        }
     }
 
     onValueChanged: {
-        if (root.visible && root.isLive && root.fillRatio > 0.001 && root.fillRatio < 0.999) {
-            if (!waveAnimation.running) waveAnimation.start();
-            waveSettleTimer.restart();
-        }
+        if (!root.visible || !root.isLive || root.fillRatio <= 0.001 || root.fillRatio >= 0.999) return;
+        if (Math.abs(root.value - root.olaValor) < 0.01) return;
+        root.olaValor = root.value;
+        root.olaHasta = Date.now() + 1600;
+        ola.start();
     }
-
-    onVisibleChanged: {
-        if (!visible) {
-            waveAnimation.stop();
-            waveSettleTimer.stop();
-        }
-    }
-
-    onIsLiveChanged: {
-        if (!isLive) {
-            waveAnimation.stop();
-            waveSettleTimer.stop();
-        }
-    }
+    onVisibleChanged: if (!visible) ola.stop()
+    onIsLiveChanged: if (!isLive) ola.stop()
 
     property bool compact: false
 
@@ -190,6 +176,7 @@ Item {
             spacing: root.s(4)
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: root.fontFamily
                 font.weight: Font.DemiBold
@@ -200,6 +187,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: root.fontFamily
                 font.weight: Font.DemiBold
@@ -210,6 +198,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.bottomMargin: root.s(1)
@@ -222,6 +211,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.bottom: parent.bottom
             anchors.right: parent.right
             font.family: root.fontFamily
@@ -267,6 +257,7 @@ Item {
                 spacing: root.s(4)
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: root.fontFamily
                     font.weight: Font.DemiBold
@@ -277,6 +268,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: root.fontFamily
                     font.weight: Font.DemiBold
@@ -287,6 +279,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.bottomMargin: root.s(1)
@@ -299,6 +292,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
                 font.family: root.fontFamily

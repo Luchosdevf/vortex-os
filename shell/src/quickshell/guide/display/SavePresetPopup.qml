@@ -196,6 +196,7 @@ Popup {
             Layout.fillWidth: true
 
             Text {
+                textFormat: Text.PlainText
                 text: I18n.t("guide.display.widgets.save_preset.title", "Save Preset")
                 color: ThemeBackend.text
                 font.family: ThemeBackend.fontFamily

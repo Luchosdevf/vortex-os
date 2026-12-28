@@ -139,6 +139,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 250 } }
 
         Text {
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignHCenter
             text: "󰸉"
             font.family: ThemeBackend.iconFont
@@ -147,6 +148,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignHCenter
             text: I18n.t("guide.display.lockscreen.background.follows_hint", "Follows wallpaper")
             font.family: ThemeBackend.fontFamily
@@ -204,6 +206,7 @@ Item {
             spacing: rootObj.s(1)
 
             Text {
+                textFormat: Text.PlainText
                 text: preview.shownPath === "" ? I18n.t("guide.display.lockscreen.background.none", "No background selected") : (preview.shownPath.split("/").pop() || preview.shownPath)
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)
@@ -215,6 +218,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: preview.shownPath.replace(Quickshell.env("HOME"), "~")
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(10)

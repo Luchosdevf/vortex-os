@@ -14,6 +14,8 @@ Item {
     signal pedirCarpeta()
     signal nuevoProyecto()
     signal refrescar()
+    signal renombrado(string de, string a)
+    signal enPapelera(string ruta)
     signal aviso(string texto)
 
     readonly property var visibles: {
@@ -74,6 +76,7 @@ Item {
             width: parent.width
             height: 40
             Text {
+                textFormat: Text.PlainText
                 x: 14
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 130
@@ -123,6 +126,7 @@ Item {
         width: parent.width - 32
         spacing: 12
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: "No hay ninguna carpeta abierta. Abre una para ver sus archivos, o empieza un proyecto nuevo de Vex."
             color: Tema.suave
@@ -174,6 +178,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: fila.modelData.nombre
                     color: fila.actual ? Tema.texto : (fila.modelData.carpeta ? "#d8d8d8" : Tema.suave)
@@ -258,7 +263,7 @@ Item {
                 var nueva = e.ruta.substring(0, e.ruta.lastIndexOf("/") + 1) + campoRenombrar.text.trim()
                 var err = codify.renombrar(e.ruta, nueva)
                 dialogoRenombrar.close()
-                if (err !== "") raiz.aviso(err); else raiz.refrescar()
+                if (err !== "") raiz.aviso(err); else { raiz.renombrado(e.ruta, nueva); raiz.refrescar() }
             }
         }
     }
@@ -272,9 +277,10 @@ Item {
             peligro: true
             texto: "A la papelera"
             onClic: {
-                var err = codify.papelera(dialogoPapelera.entrada.ruta)
+                var ruta = dialogoPapelera.entrada.ruta
+                var err = codify.papelera(ruta)
                 dialogoPapelera.close()
-                if (err !== "") raiz.aviso(err); else raiz.refrescar()
+                if (err !== "") raiz.aviso(err); else { raiz.enPapelera(ruta); raiz.refrescar() }
             }
         }
     }

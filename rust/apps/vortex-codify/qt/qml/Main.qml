@@ -8,8 +8,9 @@ import QtQuick.Dialogs
 
 ApplicationWindow {
     id: ventana
-    width: 1440
-    height: 900
+    // Nunca más grande que la pantalla: en modo KDE flota con este tamaño (la barra y el título aparte).
+    width: Math.min(1440, Screen.width - 40)
+    height: Math.min(900, Screen.height - 110)
     minimumWidth: 940
     minimumHeight: 580
     visible: true
@@ -127,6 +128,51 @@ ApplicationWindow {
         if (pestanas.count === 0)
             pestanas.append({ tipo: "bienvenida", ruta: "", titulo: "Bienvenida", modificado: false })
         refrescarActual()
+    }
+    // Las pestañas de lo que se renombró o se fue a la papelera (también dentro de una carpeta): si se
+    // quedaban con la ruta vieja, «Guardar» volvía a crear el archivo y los cambios iban a esa copia.
+    function esDe(p, ruta) { return p.tipo === "archivo" && (p.ruta === ruta || p.ruta.indexOf(ruta + "/") === 0) }
+    function moverPestanas(de, a) {
+        for (var i = 0; i < pestanas.count; i++) {
+            var p = pestanas.get(i)
+            if (!esDe(p, de))
+                continue
+            var nueva = a + p.ruta.substring(de.length)
+            var l = contenidos.itemAt(i)
+            pestanas.setProperty(i, "ruta", nueva)
+            pestanas.setProperty(i, "titulo", nombreDe(nueva))
+            if (l && l.item) {
+                l.item.ruta = nueva
+                l.item.leng = JSON.parse(codify.lenguaje(nueva))
+            }
+        }
+        refrescarActual()
+    }
+    function soltarPestanas(ruta) {
+        for (var i = pestanas.count - 1; i >= 0; i--) {
+            var p = pestanas.get(i)
+            if (!esDe(p, ruta))
+                continue
+            var l = contenidos.itemAt(i)
+            if (p.modificado && l && l.item) {   // con cambios sin guardar: se queda, sin ruta
+                l.item.nombre = nombreDe(p.ruta)
+                l.item.ruta = ""
+                pestanas.setProperty(i, "ruta", "")
+            } else {
+                quitarPestana(i)
+            }
+        }
+        refrescarActual()
+    }
+    // Para `tests/interfaz.rs`: renombra el archivo abierto, escribe y guarda.
+    function probarRenombrar(carpeta) {
+        abrirArchivo(carpeta + "/hola.py")
+        if (codify.renombrar(carpeta + "/hola.py", carpeta + "/adios.py") !== "")
+            return
+        moverPestanas(carpeta + "/hola.py", carpeta + "/adios.py")
+        ponerTextoActual("print('adios')\n")
+        editor.modificado = true
+        guardarActual()
     }
     function mostrarBloques() { abrirPestana("bloques", "", "Bloques") }
     function abrirGuia(id) {
@@ -383,6 +429,7 @@ ApplicationWindow {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
+                textFormat: Text.PlainText
                 text: "Vortex Codify"
                 color: Tema.texto
                 font.pixelSize: 14
@@ -390,6 +437,7 @@ ApplicationWindow {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
+                textFormat: Text.PlainText
                 visible: codify.carpeta !== ""
                 text: "/  " + ventana.nombreDe(codify.carpeta)
                 color: Tema.tenue
@@ -410,8 +458,8 @@ ApplicationWindow {
                 anchors.centerIn: parent
                 spacing: 8
                 Icono { nombre: "buscar"; width: 14; height: 14; color: Tema.suave; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Buscar archivos y acciones"; color: Tema.suave; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Ctrl+P"; color: Tema.tenue; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                Text { textFormat: Text.PlainText; text: "Buscar archivos y acciones"; color: Tema.suave; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                Text { textFormat: Text.PlainText; text: "Ctrl+P"; color: Tema.tenue; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
             }
             MouseArea {
                 id: zonaBuscar
@@ -541,6 +589,8 @@ ApplicationWindow {
             onPedirCarpeta: dialogoCarpeta.open()
             onNuevoProyecto: dialogoProyecto.open()
             onRefrescar: ventana.refrescarArbol()
+            onRenombrado: function (de, a) { ventana.moverPestanas(de, a) }
+            onEnPapelera: function (ruta) { ventana.soltarPestanas(ruta) }
             onAviso: function (t) { ventana.mostrarAviso(t) }
         }
         ListaGuias {
@@ -629,6 +679,7 @@ ApplicationWindow {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: pes.titulo
                             color: pes.esActual ? Tema.texto : Tema.suave
                             font.pixelSize: 13
@@ -816,12 +867,14 @@ ApplicationWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 16
             Text {
+                textFormat: Text.PlainText
                 text: codify.corriendo ? "▶ Corriendo…" : (codify.carpeta !== "" ? "▣ " + ventana.nombreDe(codify.carpeta) : "▣ Sin carpeta")
                 color: barraEstado.tinta
                 font.pixelSize: 12
                 font.weight: codify.corriendo ? Font.DemiBold : Font.Normal
             }
             Text {
+                textFormat: Text.PlainText
                 readonly property int n: ventana.editor ? ventana.editor.problemas.length : (ventana.tipoActual === "bloques" ? vistaBloques.lienzo.problemas.length : 0)
                 text: n === 0 ? "✓ Sin problemas" : "⊗ " + n + (n === 1 ? " problema" : " problemas")
                 color: codify.corriendo ? Tema.sobreResalte : (n === 0 ? Tema.tenue : Tema.peligro)
@@ -839,21 +892,23 @@ ApplicationWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 18
             Text {
+                textFormat: Text.PlainText
                 visible: ventana.editor !== null
                 text: ventana.editor ? "Lín " + ventana.editor.linea + ", Col " + ventana.editor.columna : ""
                 color: barraEstado.tinta
                 font.pixelSize: 12
             }
-            Text { visible: ventana.editor !== null; text: "Espacios: 4"; color: barraEstado.tinta; font.pixelSize: 12 }
-            Text { visible: ventana.editor !== null; text: "UTF-8"; color: barraEstado.tinta; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; visible: ventana.editor !== null; text: "Espacios: 4"; color: barraEstado.tinta; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; visible: ventana.editor !== null; text: "UTF-8"; color: barraEstado.tinta; font.pixelSize: 12 }
             Text {
+                textFormat: Text.PlainText
                 visible: ventana.editor !== null
                 text: ventana.editor ? (ventana.editor.leng.nombre !== "" ? ventana.editor.leng.nombre : "Texto") : ""
                 color: codify.corriendo ? Tema.sobreResalte : Tema.texto
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
             }
-            Text { text: "Vex " + codify.version; color: barraEstado.tinta; font.pixelSize: 12 }
+            Text { textFormat: Text.PlainText; text: "Vex " + codify.version; color: barraEstado.tinta; font.pixelSize: 12 }
         }
     }
 
@@ -873,6 +928,7 @@ ApplicationWindow {
         z: 50
         Behavior on opacity { NumberAnimation { duration: 160 } }
         Text {
+            textFormat: Text.PlainText
             id: textoAviso
             anchors.centerIn: parent
             width: parent.width - 48

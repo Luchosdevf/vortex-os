@@ -56,6 +56,7 @@ Flickable {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: !appLabel.info.icon
                 text: appLabel.info.name ? appLabel.info.name.charAt(0).toUpperCase() : "?"
@@ -67,6 +68,7 @@ Flickable {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             elide: Text.ElideRight
             font.family: ThemeBackend.fontFamily
@@ -122,6 +124,7 @@ Flickable {
         Layout.margins: view.rootObj.s(12)
 
         Text {
+            textFormat: Text.PlainText
             id: hintText
             anchors.centerIn: parent
             font.family: ThemeBackend.fontFamily

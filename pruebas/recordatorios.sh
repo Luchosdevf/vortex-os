@@ -43,6 +43,12 @@ caso("recuérdame a las 11 pm cerrar la puerta", a(0, 23), "cerrar la puerta");
 caso("recuérdame pagar la luz a las 8 mañana", a(1, 8), "pagar la luz");
 caso("remind me at 6pm to call mom", a(0, 18), "call mom");
 caso("remind me tomorrow at 7:15 am to go running", a(1, 7, 15), "go running");
+caso("recuérdame a las 6 y media sacar al perro", a(0, 18, 30), "sacar al perro");
+caso("recuérdame a las 9 y cuarto de la mañana la junta", a(1, 9, 15), "junta");
+caso("recuérdame a las 12 de la noche felicitar a Ana", a(1, 0), "felicitar a Ana");
+caso("recuérdame a la 1 de la noche apagar la compu", a(1, 1), "apagar la compu");
+caso("recuérdame a las 8 de la noche cenar", a(0, 20), "cenar");
+caso("recuérdame en 1 hora y 20 minutos sacar la ropa", AHORA + 80 * 60000, "sacar la ropa");
 
 console.log("== lo que no es recordatorio");
 probar("«en 20 min» sin «recuérdame» no cuenta", interpretar("en 20 min sacar la pizza", AHORA) === null);

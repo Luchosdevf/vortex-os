@@ -23,7 +23,7 @@ if ! command -v magick >/dev/null || ! command -v pdfinfo >/dev/null; then
   exit 0
 fi
 T="$(mktemp -d "${TMPDIR:-/tmp}/vortex-pdf.XXXXXX")"
-trap '[[ -n "${GUARDAR:-}" ]] && cp -r "$T/pag" "$T/fotos" "$GUARDAR"/; rm -rf "$T"' EXIT
+trap '[[ -n "${GUARDAR:-}" ]] && cp -R "$T/pag" "$T/fotos" "$GUARDAR"/; rm -rf "$T"' EXIT
 mkdir -p "$T/home" "$T/cfg" "$T/bin" "$T/fotos" "$T/pag"
 export HOME="$T/home" XDG_CONFIG_HOME="$T/cfg" PATH="$T/bin:$PATH" AVISOS="$T/avisos"
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${@: -2:1}" >>"$AVISOS"\nprintf "%%s\\n" "${RESPUESTA:-}"\n' >"$T/bin/notify-send"
@@ -77,6 +77,23 @@ probar "con una sola foto se llama como ella, y no pisa el anterior" \
 antes="$(ls "$T/fotos" | wc -l)"
 probar "una foto que no se puede leer: avisa y no deja PDF" \
   "! \"$VP\" '$T/fotos/mala.jpg' 2>/dev/null && tail -1 '$AVISOS' | grep -qx 'No se pudo hacer el PDF' && [[ \$(ls '$T/fotos' | wc -l) == $antes ]]"
+
+# ImageMagick lee «%d» y parecidos como plantillas: un nombre así es normal en fotos bajadas (%20).
+mkdir -p "$T/fotos/100%d listo"
+cp "$T/fotos/a-llena.jpg" "$T/fotos/100%d listo/Foto%20de%20mate.jpg"
+# shellcheck disable=SC2034
+pct="$("$VP" "$T/fotos/100%d listo/Foto%20de%20mate.jpg")"
+probar "con «%» en la foto y en la carpeta, el PDF queda junto a ella" \
+  "[[ \"\$pct\" == '$T/fotos/100%d listo/Foto%20de%20mate.pdf' ]] && pdfinfo \"\$pct\" | grep -qE '^Pages: +1$'"
+# El último paso falla (disco lleno): desde Thunar no hay terminal, así que tiene que avisar.
+real="$(command -v magick)"
+printf '#!/usr/bin/env bash\n[[ "${!#}" == *.pdf ]] && { echo "No space left on device" >&2; exit 1; }\nexec %q "$@"\n' "$real" >"$T/bin/magick"
+chmod +x "$T/bin/magick"
+: >"$AVISOS"
+antes="$(ls -A "$T/fotos" | wc -l)"
+probar "si no se puede escribir el PDF, avisa y no deja restos" \
+  "! \"$VP\" '$T/fotos/a-llena.jpg' 2>/dev/null && grep -qx 'No se pudo hacer el PDF' '$AVISOS' && [[ \$(ls -A '$T/fotos' | wc -l) == $antes ]]"
+rm "$T/bin/magick"
 
 echo "== La acción de Thunar"
 U="$T/cfg/Thunar/uca.xml"

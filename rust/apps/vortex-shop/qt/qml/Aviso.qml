@@ -43,6 +43,7 @@ Rectangle {
             color: raiz.error ? Tema.peligro : Tema.texto
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width - 22 - 34 - parent.spacing * 2
             anchors.verticalCenter: parent.verticalCenter
             text: raiz.texto

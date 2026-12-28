@@ -137,6 +137,7 @@ Item {
                 height: implicitHeight
 
                 Text {
+                    textFormat: Text.PlainText
                     id: hourText
                     x: 0
                     anchors.verticalCenter: parsedTime.hasSeconds ? parent.verticalCenter : undefined
@@ -151,6 +152,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: minuteText
                     visible: !parsedTime.hasSeconds && parsedTime.hasMinutes
                     x: hourText.width + (widget ? widget.s(1) : 1)
@@ -165,6 +167,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: ampmText
                     visible: !parsedTime.hasSeconds && parsedTime.ampm !== ""
                     x: parsedTime.hasMinutes
@@ -201,6 +204,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: parsedTime.ampm !== ""
                             text: parsedTime.ampm
                             font.family: materialFaceRoot.clockFont
@@ -243,6 +247,7 @@ Item {
                 spacing: widget ? widget.s(widget.isCompact ? 2 : 3) : 3
 
                 Text {
+                    textFormat: Text.PlainText
                     id: dayText
                     anchors.verticalCenter: parent.verticalCenter
                     text: parsedDate.day
@@ -260,6 +265,7 @@ Item {
                     spacing: 0
 
                     Text {
+                        textFormat: Text.PlainText
                         visible: parsedDate.weekday !== ""
                         text: parsedDate.weekday
                         font.family: materialFaceRoot.clockFont
@@ -271,6 +277,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         visible: parsedDate.month !== ""
                         text: parsedDate.month
                         font.family: materialFaceRoot.clockFont
@@ -319,6 +326,7 @@ Item {
                 height: implicitHeight
 
                 Text {
+                    textFormat: Text.PlainText
                     id: sideHourText
                     x: 0
                     anchors.verticalCenter: parsedTime.hasSeconds ? parent.verticalCenter : undefined
@@ -338,6 +346,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: sideMinuteText
                     visible: !parsedTime.hasSeconds && parsedTime.hasMinutes
                     x: widget ? widget.s(widget.isCompact ? 4 : 5) : 5
@@ -352,6 +361,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: sideAmpmText
                     visible: !parsedTime.hasSeconds && parsedTime.ampm !== ""
                     x: parsedTime.hasMinutes
@@ -376,6 +386,7 @@ Item {
                     spacing: widget ? widget.s(widget.isCompact ? 0 : 0.5) : 0.5
 
                     Text {
+                        textFormat: Text.PlainText
                         text: parsedTime.minutes
                         font.family: materialFaceRoot.clockFont
                         font.pixelSize: widget ? widget.s(widget.isCompact ? 9 : 10) : 10
@@ -386,6 +397,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         x: widget ? widget.s(widget.isCompact ? 1 : 1.5) : 1.5
                         text: parsedTime.seconds
                         font.family: materialFaceRoot.clockFont
@@ -397,6 +409,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         visible: parsedTime.ampm !== ""
                         x: widget ? widget.s(widget.isCompact ? 1 : 1.5) : 1.5
                         text: parsedTime.ampm
@@ -426,6 +439,7 @@ Item {
                 spacing: 0
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: widget ? widget.dayStr : (typeof DateTime !== "undefined" ? DateTime.day : "18")
                     font.family: materialFaceRoot.clockFont
@@ -436,6 +450,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: widget ? widget.monthStr : (typeof DateTime !== "undefined" ? DateTime.monthShort : "Sep")
                     font.family: materialFaceRoot.clockFont

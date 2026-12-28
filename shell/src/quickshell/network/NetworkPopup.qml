@@ -9,6 +9,7 @@ import Quickshell.Bluetooth
 import Quickshell.Networking
 import "../"
 import "../reusables"
+import "../reusables/Texto.js" as Texto
 
 Item {
     id: popupWindowRoot
@@ -221,6 +222,8 @@ Item {
                 popupWindowRoot.failedId = targetId;
                 failClearTimer.restart();
                 Sounds.playSfx("network/error.wav");
+                if (popupWindowRoot.activeMode === "bt")
+                    popupWindowRoot.avisarBt("network.status.bt_no_conecta", "No se pudo conectar con %1.", targetId);
             }
             popupWindowRoot.connectingId = "";
         }
@@ -254,6 +257,7 @@ Item {
                 d.trusted = true;
                 if (!d.paired && !d.bonded) {
                     popupWindowRoot.pendingPairThenConnect = mac;
+                    popupWindowRoot.btEmparejando = mac;
                     d.pair();
                 } else {
                     d.connect();
@@ -314,6 +318,9 @@ Item {
                     function onBatteryChanged() { popupWindowRoot.requestBtRebuild(); }
                     function onBatteryAvailableChanged() { popupWindowRoot.requestBtRebuild(); }
                     function onStateChanged() { popupWindowRoot.requestBtRebuild(); }
+                    function onPairingChanged() {
+                        if (device && !device.pairing && popupWindowRoot.btEmparejando === device.address) btPairCheckTimer.restart();
+                    }
                     function onPairedChanged() {
                         popupWindowRoot.requestBtRebuild();
                         if (device && device.paired && popupWindowRoot.pendingPairThenConnect === device.address) {
@@ -347,6 +354,7 @@ Item {
             enabled: popupWindowRoot.visible
             ignoreUnknownSignals: true
             function onWifiEnabledChanged() { popupWindowRoot.rebuildWifiData(); }
+            function onWifiHardwareEnabledChanged() { popupWindowRoot.rebuildWifiData(); }
             function onDevicesChanged() {
                 popupWindowRoot.findDevices();
                 popupWindowRoot.rebuildEthData();
@@ -506,7 +514,8 @@ Item {
 
     Shortcut {
         sequence: "Tab"
-        enabled: popupWindowRoot.visible
+        // En la red oculta Tab pasa del nombre a la contraseña; aquí cerraba el formulario y borraba lo escrito.
+        enabled: popupWindowRoot.visible && popupWindowRoot.pendingWifiId !== "action_hidden"
         onActivated: {
             if (popupWindowRoot.pendingWifiId !== "") {
                 popupWindowRoot.pendingWifiId = ""; popupWindowRoot.pendingWifiSsid = "";
@@ -668,6 +677,34 @@ Item {
 
     property var btOpsInFlight: ({})
     property string pendingPairThenConnect: ""
+    // El intento en curso, que no se borra al cerrar el panel: si falla, hay que poder decirlo igual.
+    property string btEmparejando: ""
+    // Sin esto, un emparejar, conectar o encender que falla solo dejaba de girar y no se sabía por qué.
+    function avisarBt(clave, respaldo, mac) {
+        let d = mac ? popupWindowRoot.btDeviceMap[mac] : null;
+        let nombre = d ? (d.deviceName || d.name || mac) : (mac || "");
+        nombre = nombre.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "-i", "bluetooth", "Bluetooth",
+            I18n.t(clave, respaldo).split("%1").join(nombre)]);
+    }
+    // BlueZ puede contestar al emparejar un poco antes de decir que quedó emparejado.
+    Timer {
+        id: btPairCheckTimer
+        interval: 700
+        onTriggered: {
+            let mac = popupWindowRoot.btEmparejando;
+            popupWindowRoot.btEmparejando = "";
+            let d = popupWindowRoot.getBtDevicesList().find(x => x && x.address === mac);
+            if (!d || d.paired || d.bonded) return;
+            popupWindowRoot.pendingPairThenConnect = "";
+            let b = popupWindowRoot.busyTasks; delete b[mac]; popupWindowRoot.busyTasks = Object.assign({}, b);
+            popupWindowRoot.connectingId = "";
+            popupWindowRoot.failedId = mac;
+            failClearTimer.restart();
+            Sounds.playSfx("network/error.wav");
+            popupWindowRoot.avisarBt("network.status.bt_no_empareja", "No se pudo emparejar con %1.", mac);
+        }
+    }
     property string connectAfterLinkDrop: ""
 
     function connectPairedDevice(mac) {
@@ -713,13 +750,21 @@ Item {
         return true;
     }
 
-    Timer { id: busyTimeout; interval: 15000; onTriggered: { popupWindowRoot.busyTasks = ({}); popupWindowRoot.disconnectingDevices = ({}); popupWindowRoot.connectingId = ""; } }
+    Timer { id: busyTimeout; interval: 15000; onTriggered: {
+        if (popupWindowRoot.activeMode === "bt")
+            for (let mac in popupWindowRoot.disconnectingDevices)
+                if (popupWindowRoot.btConnected.some(x => x.mac === mac))
+                    popupWindowRoot.avisarBt("network.status.bt_no_desconecta", "No se pudo desconectar %1.", mac);
+        popupWindowRoot.busyTasks = ({}); popupWindowRoot.disconnectingDevices = ({}); popupWindowRoot.connectingId = ""; } }
     Timer { id: failClearTimer; interval: 4000; onTriggered: popupWindowRoot.failedId = "" }
 
     Timer { id: ethPendingReset; interval: 8000; onTriggered: { popupWindowRoot.ethPowerPending = false; popupWindowRoot.expectedEthPower = ""; } }
     Timer { id: wifiPendingReset; interval: 8000; onTriggered: { popupWindowRoot.wifiPowerPending = false; popupWindowRoot.expectedWifiPower = ""; } }
-    Timer { id: btPendingReset; interval: 8000; onTriggered: { popupWindowRoot.btPowerPending = false; popupWindowRoot.expectedBtPower = ""; } }
+    Timer { id: btPendingReset; interval: 8000; onTriggered: { popupWindowRoot.btPowerPending = false; popupWindowRoot.expectedBtPower = ""; popupWindowRoot.rebuildBtData(false); } }
     Timer { id: powerMinSpinTimer; interval: 800; onTriggered: { if (popupWindowRoot.activeMode === "eth") popupWindowRoot.rebuildEthData(); else if (popupWindowRoot.activeMode === "wifi") popupWindowRoot.rebuildWifiData(); else popupWindowRoot.rebuildBtData(false); } }
+
+    // Con el panel a la vista, los fallos se enseñan aquí; cerrado, avisa RedAvisos.
+    Binding { target: RedAvisos; property: "panelAbierto"; value: popupWindowRoot.visible }
 
     property bool showInfoView: false
     onShowInfoViewChanged: {
@@ -735,6 +780,17 @@ Item {
     // La red que se intentó conectar desde aquí y si el último intento falló (para volver a pedir la contraseña).
     property string wifiAttemptSsid: ""
     property bool wifiPassFailed: false
+    property bool wifiPassShort: false
+    onPendingWifiIdChanged: wifiPassShort = false
+
+    // WPA y WPA2 piden 8 caracteres o más: con menos, NetworkManager rechaza el perfil y no avisaba nadie.
+    function claveCorta(ssid, clave) {
+        let nets = wifiDevice && wifiDevice.networks ? wifiDevice.networks.values : [];
+        let net = nets.find(x => x && x.name === ssid);
+        let tipo = net ? wifiSecurityLabel(net.security) : "";
+        wifiPassShort = (tipo === "WPA" || tipo === "WPA2") && clave.length < 8;
+        return wifiPassShort;
+    }
 
     // Los nombres de arriba se comparan en otros sitios: solo al enseñarlos se traducen.
     function securityText(s) {
@@ -787,6 +843,7 @@ Item {
                     if (net && net.name === macOrSsid) { targetNet = net; break; }
                 }
                 if (targetNet) {
+                    RedAvisos.vigilar(targetNet);
                     if (password && password !== "") targetNet.connectWithPsk(password);
                     else targetNet.connect();
                 }
@@ -892,6 +949,7 @@ Item {
     }
 
     onCurrentConnChanged: {
+        adorno.despierta();
         showInfoView = currentConn;
         if (currentConn) updateInfoNodes();
     }
@@ -1057,7 +1115,7 @@ Item {
     }
 
     readonly property bool currentPower: activeMode === "eth" ? popupWindowRoot.ethPower === "on" : (activeMode === "wifi" ? popupWindowRoot.wifiPower === "on" : popupWindowRoot.btPower === "on")
-    onCurrentPowerChanged: { syncCores(); }
+    onCurrentPowerChanged: { syncCores(); adorno.despierta(); }
 
     readonly property bool currentPowerPending: activeMode === "eth" ? popupWindowRoot.ethPowerPending : (activeMode === "wifi" ? popupWindowRoot.wifiPowerPending : popupWindowRoot.btPowerPending)
     readonly property bool currentConn: activeMode === "eth" ? popupWindowRoot.isEthConn : (activeMode === "wifi" ? popupWindowRoot.isWifiConn : popupWindowRoot.isBtConn)
@@ -1197,7 +1255,7 @@ Item {
         if (!popupWindowRoot.wifiPresent) { popupWindowRoot.wifiConnected = null; popupWindowRoot.validateActiveMode(); return; }
 
         popupWindowRoot.wifiDeviceName = (popupWindowRoot.wifiDevice && (popupWindowRoot.wifiDevice.name || popupWindowRoot.wifiDevice.interfaceName || popupWindowRoot.wifiDevice.interface)) ? (popupWindowRoot.wifiDevice.name || popupWindowRoot.wifiDevice.interfaceName || popupWindowRoot.wifiDevice.interface) : "";
-        let fetchedPower = Networking.wifiEnabled ? "on" : "off";
+        let fetchedPower = Networking.wifiEnabled && Networking.wifiHardwareEnabled ? "on" : "off";
 
         if (popupWindowRoot.wifiPowerPending) {
             popupWindowRoot.wifiPower = popupWindowRoot.expectedWifiPower;
@@ -1230,7 +1288,7 @@ Item {
                     id: net.name,
                     ssid: net.name,
                     mac: "",
-                    name: net.name,
+                    name: Texto.unaLinea(net.name),
                     icon: "󰤨",
                     security: secStr,
                     signal: sig.toString(),
@@ -1259,11 +1317,17 @@ Item {
 
         // La lista muestra 30: si hay más redes, se quedan las de mejor señal (antes, las primeras del
         // abecedario), dejando lugar para «Equipo actual».
-        if (newNetworks.length > 29) {
+        if (newNetworks.length > 28) {
             newNetworks.sort((a, b) => ((a.action === "") === (b.action === "")) ? Number(b.signal) - Number(a.signal) : (a.action === "" ? -1 : 1));
-            newNetworks = newNetworks.slice(0, 29);
+            newNetworks = newNetworks.slice(0, 28);
         }
         newNetworks.sort((a, b) => (a && b && a.id && b.id) ? a.id.localeCompare(b.id) : 0);
+
+        // La red que no anuncia su nombre no sale sola: su renglón está siempre a la vista.
+        if (popupWindowRoot.wifiPower === "on") {
+            let oculta = I18n.t("network.actions.hidden", "Red oculta…");
+            newNetworks.push({ id: "action_hidden", ssid: oculta, mac: "", name: oculta, icon: "󰤪", security: "", signal: "0", action: "", isActionable: true });
+        }
 
         if (isNowWifiConn && popupWindowRoot.activeMode === "wifi") {
             newNetworks.push({ id: "action_settings", ssid: I18n.t("network.status.current_device") || "Current Device", mac: "", name: I18n.t("network.status.current_device") || "Current Device", icon: "󰒓", action: "", isInfoNode: false, isActionable: true, cmdStr: "TOGGLE_VIEW", parentIndex: -1 });
@@ -1376,7 +1440,7 @@ Item {
             if (connected) {
                 newBtConnected.push({
                     id: mac,
-                    name: name,
+                    name: Texto.unaLinea(name),
                     mac: mac,
                     icon: icon,
                     battery: battery.toString(),
@@ -1387,7 +1451,7 @@ Item {
 
                 newDevices.push({
                     id: mac,
-                    name: name,
+                    name: Texto.unaLinea(name),
                     mac: mac,
                     icon: icon,
                     action: paired ? "Connect" : "Pair",
@@ -1494,10 +1558,9 @@ Item {
         }
     }
 
-    property real globalOrbitAngle: 0
-    NumberAnimation on globalOrbitAngle {
-        from: 0; to: Math.PI * 2; duration: 400000; loops: Animation.Infinite; running: popupWindowRoot.visible
-    }
+    // Vortex: los brillos del fondo y los rayos se mueven unos segundos al abrir y al cambiar la red.
+    property Rato adorno: Rato { visto: popupWindowRoot.visible }
+    property real globalOrbitAngle: adorno.t * Math.PI * 2 / 400000
 
     property real lightningStrikeProg: popupWindowRoot.animWin(popupWindowRoot.introState, 0.40, 0.85)
 
@@ -1615,13 +1678,7 @@ Item {
                 visible: popupWindowRoot.visible && opacity > 0.01
                 Behavior on opacity { enabled: popupWindowRoot.visible; NumberAnimation { duration: 400 } }
 
-                property real animTime: 0.0
-                NumberAnimation on animTime {
-                    running: popupWindowRoot.visible && nodeLinesCanvas.opacity > 0.01 && popupWindowRoot.currentPower
-                    loops: Animation.Infinite
-                    from: 0; to: 1000
-                    duration: 1000000
-                }
+                property real animTime: popupWindowRoot.adorno.t / 1000
 
                 property vector2d itemSize: Qt.vector2d(width, height)
                 property real time: animTime

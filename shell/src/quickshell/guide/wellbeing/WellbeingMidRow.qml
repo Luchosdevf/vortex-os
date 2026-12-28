@@ -32,6 +32,7 @@ RowLayout {
         transform: Translate { x: rootObj.s(-30) * (1 - middleSection.tab.introMidLeft) }
 
         Text {
+            textFormat: Text.PlainText
             id: weekTitle
             anchors.top: parent.top
             anchors.left: parent.left
@@ -99,6 +100,7 @@ RowLayout {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.top
                             anchors.bottomMargin: rootObj.s(4)
@@ -123,6 +125,7 @@ RowLayout {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: dayLbl
                         anchors.bottom: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -167,6 +170,7 @@ RowLayout {
                 spacing: rootObj.s(6)
 
                 Text {
+                    textFormat: Text.PlainText
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.DemiBold
                     font.pixelSize: rootObj.s(13)

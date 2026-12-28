@@ -32,6 +32,10 @@ Item {
     }
     onPantallaChanged: { progreso = 0; entrada.restart(); avance.restart(); fondo.poner(rutaDe(pantalla)) }
 
+    Connections {   // la portada del fondo puede llegar después (la que trae el archivo adentro)
+        target: vp
+        function onPortadaLista(r) { if (raiz.abierto && r === raiz.rutaDe(raiz.pantalla)) fondo.poner(r) }
+    }
     function irAPantalla(i) { pantalla = Math.max(0, Math.min(total - 1, i)) }
     function siguiente() { if (pantalla < total - 1) pantalla++; else progreso = 1 }
     function anterior() { if (pantalla > 0) pantalla-- ; else { progreso = 0; avance.restart() } }
@@ -132,8 +136,8 @@ Item {
             anchors.centerIn: parent
             spacing: 12
             Icono { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 64; Layout.preferredHeight: 64; nombre: "chispa"; color: "white" }
-            Text { Layout.alignment: Qt.AlignHCenter; text: "Tu año apenas empieza"; color: "white"; font.pixelSize: 40; font.weight: Font.ExtraBold }
-            Text { Layout.alignment: Qt.AlignHCenter; text: "Escucha un poco más de música y aquí verás tu año."; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 18 }
+            Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; text: "Tu año apenas empieza"; color: "white"; font.pixelSize: 40; font.weight: Font.ExtraBold }
+            Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; text: "Escucha un poco más de música y aquí verás tu año."; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 18 }
         }
 
         // 0 · portada del año
@@ -144,6 +148,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 14
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "TU"
                     color: Qt.rgba(1, 1, 1, 0.85)
@@ -151,6 +156,7 @@ Item {
                     opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 50 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: raiz.w.anio || ""
                     color: "white"
@@ -160,6 +166,7 @@ Item {
                     transform: Translate { y: (1 - raiz.paso(1)) * 90 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "en Vortex Player"
                     color: Qt.rgba(1, 1, 1, 0.85)
@@ -178,12 +185,14 @@ Item {
                 spacing: 8
                 width: parent.width
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     text: "Este año escuchaste"
                     color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 26; font.weight: Font.DemiBold
                     opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 40 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "wMinutos"
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     text: raiz.entero((raiz.w.minutos || 0) * raiz.paso(1))
@@ -193,12 +202,14 @@ Item {
                     scale: 0.8 + 0.2 * raiz.paso(1)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     text: "minutos de música"
                     color: "white"; font.pixelSize: 38; font.weight: Font.Bold
                     opacity: raiz.paso(3); transform: Translate { y: (1 - raiz.paso(3)) * 30 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                     topPadding: 12
                     text: "en " + (raiz.w.dias || 0) + (raiz.w.dias === 1 ? " día" : " días") + " distintos · " + raiz.entero(raiz.w.distintas || 0) + " canciones diferentes"
@@ -228,10 +239,10 @@ Item {
                     width: Math.max(300, raiz.width - 80 - 330 - 56 - 80)
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
-                    Text { text: "TU CANCIÓN N.º 1"; color: Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 4; opacity: raiz.paso(1); transform: Translate { x: (1 - raiz.paso(1)) * -60 } }
-                    Text { width: parent.width; text: raiz.canciones.length > 0 ? raiz.canciones[0].titulo : ""; color: "white"; font.pixelSize: 60; font.weight: Font.Black; font.letterSpacing: -1.5; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; opacity: raiz.paso(2); transform: Translate { x: (1 - raiz.paso(2)) * -90 } }
-                    Text { width: parent.width; text: raiz.canciones.length > 0 ? raiz.canciones[0].artista : ""; color: Qt.rgba(1, 1, 1, 0.88); font.pixelSize: 26; font.weight: Font.DemiBold; elide: Text.ElideRight; opacity: raiz.paso(3); transform: Translate { x: (1 - raiz.paso(3)) * -60 } }
-                    Text { topPadding: 14; text: raiz.canciones.length > 0 ? "La escuchaste " + raiz.canciones[0].veces + (raiz.canciones[0].veces === 1 ? " vez" : " veces") : ""; color: "white"; font.pixelSize: 30; font.weight: Font.Bold; opacity: raiz.paso(5); scale: 0.8 + 0.2 * raiz.paso(5); transformOrigin: Item.Left }
+                    Text { textFormat: Text.PlainText; text: "TU CANCIÓN N.º 1"; color: Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 16; font.weight: Font.Bold; font.letterSpacing: 4; opacity: raiz.paso(1); transform: Translate { x: (1 - raiz.paso(1)) * -60 } }
+                    Text { textFormat: Text.PlainText; width: parent.width; text: raiz.canciones.length > 0 ? raiz.canciones[0].titulo : ""; color: "white"; font.pixelSize: 60; font.weight: Font.Black; font.letterSpacing: -1.5; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; opacity: raiz.paso(2); transform: Translate { x: (1 - raiz.paso(2)) * -90 } }
+                    Text { textFormat: Text.PlainText; width: parent.width; text: raiz.canciones.length > 0 ? raiz.canciones[0].artista : ""; color: Qt.rgba(1, 1, 1, 0.88); font.pixelSize: 26; font.weight: Font.DemiBold; elide: Text.ElideRight; opacity: raiz.paso(3); transform: Translate { x: (1 - raiz.paso(3)) * -60 } }
+                    Text { textFormat: Text.PlainText; topPadding: 14; text: raiz.canciones.length > 0 ? "La escuchaste " + raiz.canciones[0].veces + (raiz.canciones[0].veces === 1 ? " vez" : " veces") : ""; color: "white"; font.pixelSize: 30; font.weight: Font.Bold; opacity: raiz.paso(5); scale: 0.8 + 0.2 * raiz.paso(5); transformOrigin: Item.Left }
                 }
             }
         }
@@ -244,7 +255,7 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(parent.width, 820)
                 spacing: 12
-                Text { text: "Tus 5 canciones del año"; color: "white"; font.pixelSize: 44; font.weight: Font.Black; font.letterSpacing: -1; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 30 } bottomPadding: 10 }
+                Text { textFormat: Text.PlainText; text: "Tus 5 canciones del año"; color: "white"; font.pixelSize: 44; font.weight: Font.Black; font.letterSpacing: -1; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 30 } bottomPadding: 10 }
                 Repeater {
                     model: raiz.canciones.slice(0, 5)
                     Rectangle {
@@ -258,14 +269,14 @@ Item {
                         transform: Translate { x: (1 - raiz.paso(index + 1)) * 140 }
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 20; spacing: 16
-                            Text { text: index + 1; color: "white"; font.pixelSize: 34; font.weight: Font.Black; Layout.preferredWidth: 36; horizontalAlignment: Text.AlignHCenter }
+                            Text { textFormat: Text.PlainText; text: index + 1; color: "white"; font.pixelSize: 34; font.weight: Font.Black; Layout.preferredWidth: 36; horizontalAlignment: Text.AlignHCenter }
                             Portada { Layout.preferredWidth: 52; Layout.preferredHeight: 52; radio: 8; ruta: modelData.ruta }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 0
-                                Text { Layout.fillWidth: true; text: modelData.titulo; color: "white"; font.pixelSize: 20; font.weight: Font.Bold; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.artista; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 14; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.titulo; color: "white"; font.pixelSize: 20; font.weight: Font.Bold; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.artista; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 14; elide: Text.ElideRight }
                             }
-                            Text { text: modelData.veces + (modelData.veces === 1 ? " vez" : " veces"); color: Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 15; font.weight: Font.DemiBold }
+                            Text { textFormat: Text.PlainText; text: modelData.veces + (modelData.veces === 1 ? " vez" : " veces"); color: Qt.rgba(1, 1, 1, 0.8); font.pixelSize: 15; font.weight: Font.DemiBold }
                         }
                     }
                 }
@@ -280,7 +291,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 34
                 width: parent.width
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tus artistas del año"; color: "white"; font.pixelSize: 44; font.weight: Font.Black; font.letterSpacing: -1; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 30 } }
+                Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tus artistas del año"; color: "white"; font.pixelSize: 44; font.weight: Font.Black; font.letterSpacing: -1; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 30 } }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 30
@@ -298,10 +309,10 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 Rectangle { anchors.fill: parent; anchors.topMargin: 8; radius: width / 2; color: Qt.rgba(0, 0, 0, 0.4) }
                                 Portada { anchors.fill: parent; radio: width / 2; ruta: modelData.ruta || "" }
-                                Text { anchors.right: parent.right; anchors.bottom: parent.bottom; text: index + 1; color: "white"; font.pixelSize: 26; font.weight: Font.Black; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.6) }
+                                Text { textFormat: Text.PlainText; anchors.right: parent.right; anchors.bottom: parent.bottom; text: index + 1; color: "white"; font.pixelSize: 26; font.weight: Font.Black; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.6) }
                             }
-                            Text { width: index === 0 ? 190 : 140; horizontalAlignment: Text.AlignHCenter; text: modelData.artista; color: "white"; font.pixelSize: index === 0 ? 22 : 17; font.weight: Font.Bold; elide: Text.ElideRight }
-                            Text { width: index === 0 ? 190 : 140; horizontalAlignment: Text.AlignHCenter; text: Tema.minutos(modelData.minutos); color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 14 }
+                            Text { textFormat: Text.PlainText; width: index === 0 ? 190 : 140; horizontalAlignment: Text.AlignHCenter; text: modelData.artista; color: "white"; font.pixelSize: index === 0 ? 22 : 17; font.weight: Font.Bold; elide: Text.ElideRight }
+                            Text { textFormat: Text.PlainText; width: index === 0 ? 190 : 140; horizontalAlignment: Text.AlignHCenter; text: Tema.minutos(modelData.minutos); color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 14 }
                         }
                     }
                 }
@@ -316,9 +327,9 @@ Item {
                 anchors.centerIn: parent
                 width: parent.width
                 spacing: 6
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tu mes con más música fue"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 26; font.weight: Font.DemiBold; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 40 } }
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: (raiz.w.mesNombre || "").toUpperCase(); color: "white"; font.pixelSize: 140; font.weight: Font.Black; font.letterSpacing: -3; opacity: raiz.paso(1); scale: 0.7 + 0.3 * raiz.paso(1) }
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Tema.minutos(raiz.w.mesTopMinutos || 0) + " de música"; color: "white"; font.pixelSize: 28; font.weight: Font.Bold; opacity: raiz.paso(3) }
+                Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tu mes con más música fue"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 26; font.weight: Font.DemiBold; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 40 } }
+                Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: (raiz.w.mesNombre || "").toUpperCase(); color: "white"; font.pixelSize: 140; font.weight: Font.Black; font.letterSpacing: -3; opacity: raiz.paso(1); scale: 0.7 + 0.3 * raiz.paso(1) }
+                Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Tema.minutos(raiz.w.mesTopMinutos || 0) + " de música"; color: "white"; font.pixelSize: 28; font.weight: Font.Bold; opacity: raiz.paso(3) }
                 // los 12 meses
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -341,7 +352,7 @@ Item {
                                     color: index + 1 === raiz.w.mesTop ? "white" : Qt.rgba(1, 1, 1, 0.38)
                                 }
                             }
-                            Text { width: 34; horizontalAlignment: Text.AlignHCenter; text: ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"][index]; color: index + 1 === raiz.w.mesTop ? "white" : Qt.rgba(1, 1, 1, 0.6); font.pixelSize: 14; font.weight: Font.Bold }
+                            Text { textFormat: Text.PlainText; width: 34; horizontalAlignment: Text.AlignHCenter; text: ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"][index]; color: index + 1 === raiz.w.mesTop ? "white" : Qt.rgba(1, 1, 1, 0.6); font.pixelSize: 14; font.weight: Font.Bold }
                         }
                     }
                 }
@@ -356,9 +367,9 @@ Item {
                 anchors.centerIn: parent
                 width: parent.width
                 spacing: 8
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tu hora favorita para escuchar"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 26; font.weight: Font.DemiBold; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 40 } }
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: raiz.w.horaTexto || ""; color: "white"; font.pixelSize: 190; font.weight: Font.Black; font.letterSpacing: -5; opacity: raiz.paso(1); scale: 0.7 + 0.3 * raiz.paso(1) }
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: raiz.momentoDelDia(); color: "white"; font.pixelSize: 46; font.weight: Font.Bold; opacity: raiz.paso(3); transform: Translate { y: (1 - raiz.paso(3)) * 30 } }
+                Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tu hora favorita para escuchar"; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 26; font.weight: Font.DemiBold; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 40 } }
+                Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: raiz.w.horaTexto || ""; color: "white"; font.pixelSize: 190; font.weight: Font.Black; font.letterSpacing: -5; opacity: raiz.paso(1); scale: 0.7 + 0.3 * raiz.paso(1) }
+                Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: raiz.momentoDelDia(); color: "white"; font.pixelSize: 46; font.weight: Font.Bold; opacity: raiz.paso(3); transform: Translate { y: (1 - raiz.paso(3)) * 30 } }
             }
         }
 
@@ -370,7 +381,7 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(parent.width, 780)
                 spacing: 16
-                Text { text: "Tu " + (raiz.w.anio || "") + ", en resumen"; color: "white"; font.pixelSize: 44; font.weight: Font.Black; font.letterSpacing: -1; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 30 } }
+                Text { textFormat: Text.PlainText; text: "Tu " + (raiz.w.anio || "") + ", en resumen"; color: "white"; font.pixelSize: 44; font.weight: Font.Black; font.letterSpacing: -1; opacity: raiz.paso(0); transform: Translate { y: (1 - raiz.paso(0)) * 30 } }
                 Grid {
                     width: parent.width
                     columns: 2
@@ -393,8 +404,8 @@ Item {
                             scale: 0.9 + 0.1 * raiz.paso(index + 1)
                             Column {
                                 anchors.fill: parent; anchors.margins: 16; spacing: 4
-                                Text { text: modelData.t; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 13; font.weight: Font.DemiBold; font.letterSpacing: 1 }
-                                Text { width: parent.width; text: modelData.v; color: "white"; font.pixelSize: 28; font.weight: Font.Black; elide: Text.ElideRight }
+                                Text { textFormat: Text.PlainText; text: modelData.t; color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 13; font.weight: Font.DemiBold; font.letterSpacing: 1 }
+                                Text { textFormat: Text.PlainText; width: parent.width; text: modelData.v; color: "white"; font.pixelSize: 28; font.weight: Font.Black; elide: Text.ElideRight }
                             }
                         }
                     }

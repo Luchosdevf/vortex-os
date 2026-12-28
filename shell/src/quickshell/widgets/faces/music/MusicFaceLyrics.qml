@@ -320,6 +320,7 @@ Item {
             z: 5
 
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 text: "󰎈"
                 font.family: ThemeBackend.iconFont
@@ -329,6 +330,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 text: {
                     if (!Lyrics.isMediaActive) return I18n.t("music.nothing_playing");

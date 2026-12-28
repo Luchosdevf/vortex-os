@@ -234,6 +234,7 @@ Popup {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: row.modelData.icon !== "" ? row.modelData.icon : "󰏘"
                                 font.family: ThemeBackend.fontFamily
@@ -248,6 +249,7 @@ Popup {
                             spacing: pickerPopup.s(1)
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: row.modelData.name
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: pickerPopup.s(11)
@@ -259,6 +261,7 @@ Popup {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: row.modelData.outputs.length > 0 ? row.modelData.outputs[0] : row.modelData.id
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: pickerPopup.s(9)
@@ -288,6 +291,7 @@ Popup {
                     visible: idsModel.count === 0
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: AppTheming.loaded ? I18n.t("guide.dock.picker.empty") : I18n.t("guide.theme.apps.loading")
                         font.family: ThemeBackend.fontFamily

@@ -37,6 +37,7 @@ QtObject {
                 spacing: Scaler.s(8)
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.t("lock.redactor.setting.show_text", "Show text")
                     font.family: ThemeBackend.fontFamily

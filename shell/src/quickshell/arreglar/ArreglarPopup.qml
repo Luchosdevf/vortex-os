@@ -195,6 +195,7 @@ Item {
                                     : window.problemas > 0 ? ThemeBackend.red
                                     : window.avisos > 0 ? ThemeBackend.peach : ThemeBackend.green, 0.2)
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: !window.cargado || revisarProc.running ? "󰔟" : window.problemas > 0 ? "󰀦" : "󰄬"
                         font.family: ThemeBackend.iconFont
@@ -209,6 +210,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: window.t("title", "Something's not working?")
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(22)
@@ -216,6 +218,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: !window.cargado ? window.t("checking", "Checking your computer…")
@@ -265,6 +268,7 @@ Item {
                                 spacing: window.s(12)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: window.iconoDe(fila.r.id)
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: window.s(22)
@@ -275,6 +279,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: window.s(2)
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: fila.r.titulo
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: window.s(14)
@@ -282,6 +287,7 @@ Item {
                                         color: ThemeBackend.text
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         wrapMode: Text.WordWrap
                                         text: fila.r.detalle
@@ -291,6 +297,7 @@ Item {
                                     }
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: fila.r.estado === "bien"
                                     text: "󰄬"
                                     font.family: ThemeBackend.iconFont
@@ -305,6 +312,7 @@ Item {
                                     opacity: window.arreglando !== "" && window.arreglando !== fila.r.arreglo ? 0.5 : 1
                                     color: zona.containsMouse ? Qt.lighter(window.colorDe(fila.r.estado), 1.1) : window.colorDe(fila.r.estado)
                                     Text {
+                                        textFormat: Text.PlainText
                                         id: etiqueta
                                         anchors.centerIn: parent
                                         text: window.arreglando === fila.r.arreglo ? window.t("fixing", "Fixing…")
@@ -318,6 +326,7 @@ Item {
                                         font.weight: Font.Bold
                                         color: ThemeBackend.crust
                                     }
+                                    FocoTeclado { enabled: window.arreglando === ""; onActivado: window.arreglar(fila.r.arreglo) }
                                     MouseArea {
                                         id: zona
                                         anchors.fill: parent
@@ -334,6 +343,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: window.mensaje !== ""
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -349,6 +359,7 @@ Item {
                 spacing: window.s(10)
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: window.t("hint", "If it keeps failing, restarting the computer fixes most things.")
@@ -362,6 +373,7 @@ Item {
                     radius: height / 2
                     color: zonaReporte.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1
                     Text {
+                        textFormat: Text.PlainText
                         id: reporte
                         anchors.centerIn: parent
                         text: "󰈙  " + (reporteProc.running ? window.t("report_making", "Creating…") : window.t("report", "Create report"))
@@ -370,6 +382,7 @@ Item {
                         font.weight: Font.DemiBold
                         color: ThemeBackend.text
                     }
+                    FocoTeclado { onActivado: window.crearReporte() }
                     MouseArea {
                         id: zonaReporte
                         anchors.fill: parent
@@ -384,6 +397,7 @@ Item {
                     radius: height / 2
                     color: zonaOtra.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1
                     Text {
+                        textFormat: Text.PlainText
                         id: otraVez
                         anchors.centerIn: parent
                         text: "󰑐  " + window.t("again", "Check again")
@@ -392,6 +406,7 @@ Item {
                         font.weight: Font.DemiBold
                         color: ThemeBackend.text
                     }
+                    FocoTeclado { onActivado: { window.mensaje = ""; window.revisar(); } }
                     MouseArea {
                         id: zonaOtra
                         anchors.fill: parent

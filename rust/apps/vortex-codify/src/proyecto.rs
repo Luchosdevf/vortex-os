@@ -102,11 +102,22 @@ pub fn leer(ruta: &Path) -> Result<String, String> {
             ruta.display()
         ));
     }
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    // Latin-1 y compañía: abrirlo cambiando las letras raras por «�» y guardar (Codify guarda antes de
+    // correr) se las borraba del disco para siempre.
+    String::from_utf8(bytes).map_err(|_| {
+        format!(
+            "{} no está en UTF-8: no lo abro para no estropear sus acentos al guardar.",
+            ruta.display()
+        )
+    })
 }
 
 /// Guarda sin dejar el archivo a medias: escribe uno temporal al lado y lo pone en su lugar.
 pub fn guardar(ruta: &Path, texto: &str) -> Result<(), String> {
+    // Si es un enlace (un ~/.bashrc que apunta a tus dotfiles), se escribe en el archivo al que apunta:
+    // renombrar encima del enlace lo cambiaba por un archivo suelto.
+    let real = std::fs::canonicalize(ruta);
+    let ruta = real.as_deref().unwrap_or(ruta);
     let carpeta = ruta.parent().unwrap_or(Path::new("."));
     let nombre = ruta
         .file_name()
@@ -286,6 +297,15 @@ mod pruebas {
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1);
         std::fs::write(d.join("bin"), [0u8, 1, 2, 3]).unwrap();
         assert!(leer(&d.join("bin")).unwrap_err().contains("binario"));
+        // Latin-1: no se abre (al guardar se perderían los acentos).
+        std::fs::write(d.join("viejo.py"), b"# a\xF1o\n").unwrap();
+        assert!(leer(&d.join("viejo.py")).unwrap_err().contains("UTF-8"));
+        // Guardar un enlace escribe en su destino y el enlace sigue siendo enlace.
+        let enlace = d.join("enlace.vx");
+        std::os::unix::fs::symlink(&f, &enlace).unwrap();
+        guardar(&enlace, "muestra(3)\n").unwrap();
+        assert!(enlace.symlink_metadata().unwrap().file_type().is_symlink());
+        assert_eq!(leer(&f).unwrap(), "muestra(3)\n");
         assert!(crear_archivo(&f, "").unwrap_err().contains("Ya existe"));
         crear_archivo(&d.join("nueva/otra.py"), "print(1)").unwrap();
         assert!(d.join("nueva/otra.py").is_file());

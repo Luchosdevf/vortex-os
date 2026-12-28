@@ -177,6 +177,7 @@ Item {
         opacity: enabled ? 1 : 0.5
         color: zonaBoton.containsMouse ? Qt.lighter(fondo, 1.15) : fondo
         Text {
+            textFormat: Text.PlainText
             id: etiquetaBoton
             anchors.centerIn: parent
             text: boton.texto
@@ -185,6 +186,7 @@ Item {
             font.weight: Font.Bold
             color: boton.letra
         }
+        FocoTeclado { onActivado: boton.pulsado() }
         MouseArea {
             id: zonaBoton
             anchors.fill: parent
@@ -230,6 +232,7 @@ Item {
                     radius: width / 2
                     color: Qt.alpha(ThemeBackend.mauve, 0.2)
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: window.trabajando || listaProc.running ? "󰔟" : "󰁯"
                         font.family: ThemeBackend.iconFont
@@ -242,6 +245,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: window.s(2)
                     Text {
+                        textFormat: Text.PlainText
                         text: "Vortexine Restore"
                         font.family: ThemeBackend.titleFont
                         font.pixelSize: window.s(22)
@@ -249,6 +253,7 @@ Item {
                         color: ThemeBackend.text
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: window.t("intro", "Restore points of your desktop: if something breaks, go back to an earlier one, all of it or just one part.")
@@ -273,6 +278,7 @@ Item {
 
                     TextInput {
                         id: notaInput
+                        activeFocusOnTab: true
                         anchors.fill: parent
                         anchors.leftMargin: window.s(16)
                         anchors.rightMargin: window.s(16)
@@ -284,6 +290,7 @@ Item {
                         maximumLength: 80
                         onAccepted: window.crear()
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             visible: notaInput.text === ""
                             text: window.t("note_placeholder", "Note (optional), e.g. «before changing the bar»")
@@ -315,6 +322,7 @@ Item {
                     spacing: window.s(8)
 
                     Text {
+                        textFormat: Text.PlainText
                         visible: window.cargado && window.puntos.length === 0
                         width: lista.width
                         wrapMode: Text.WordWrap
@@ -358,6 +366,7 @@ Item {
                                         RowLayout {
                                             spacing: window.s(8)
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: window.fecha(fila.p.fecha)
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: window.s(12)
@@ -370,6 +379,7 @@ Item {
                                                 radius: height / 2
                                                 color: Qt.alpha(window.colorTipo(fila.p.tipo), 0.18)
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     id: tipoTxt
                                                     anchors.centerIn: parent
                                                     text: window.nombreTipo(fila.p.tipo)
@@ -380,6 +390,7 @@ Item {
                                                 }
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 visible: fila.index === 0
                                                 text: window.t("latest", "· the newest")
                                                 font.family: ThemeBackend.fontFamily
@@ -388,6 +399,7 @@ Item {
                                             }
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
                                             text: fila.p.nota
@@ -397,6 +409,7 @@ Item {
                                             color: ThemeBackend.text
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             visible: fila.p.partes.length > 0
                                             wrapMode: Text.WordWrap
@@ -414,6 +427,7 @@ Item {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: fila.abierta
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
@@ -445,6 +459,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: window.mensaje !== ""
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
@@ -456,6 +471,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: window.t("hint", "If the desktop doesn't start: press Ctrl+Alt+F3, log in with your user and type «vortex emergencia».")

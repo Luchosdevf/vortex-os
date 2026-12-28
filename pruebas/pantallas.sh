@@ -95,6 +95,23 @@ correr
 probar "tampoco toca nada si vienen de otro escritorio (hypr-comunes.lua)" "[[ ! -s '$T/registro' ]]"
 rm -f "$COMUNES"
 
+echo "== la escala elegida"
+cat >"$T/dos.json" <<'J'
+[
+ {"name":"eDP-1","width":2880,"height":1800,"refreshRate":120.00000,"scale":1.00,"x":0,"y":0,"availableModes":["2880x1800@120.00Hz"]},
+ {"name":"DP-1","width":1920,"height":1080,"refreshRate":60.00000,"scale":1.00,"x":2880,"y":0,"availableModes":["1920x1080@60.00Hz"]}
+]
+J
+mv "$T/monitores.json" "$T/varios.json" && cp "$T/dos.json" "$T/monitores.json"
+echo '{"display":{"monitors":{"eDP-1":{"scale":1.5}}}}' >"$AJUSTES"
+correr
+probar "repone la escala de Ajustes tras arrancar o recargar" "grep -qxF 'hl.monitor({ output = \"eDP-1\", mode = \"2880x1800@120.00\", position = \"0x0\", scale = 1.5 })' '$T/registro'"
+probar "y la pantalla de al lado se recorre, sin hueco" "grep -qxF 'hl.monitor({ output = \"DP-1\", mode = \"1920x1080@60.00\", position = \"1920x0\", scale = 1.00 })' '$T/registro'"
+echo '{"display":{"monitors":{"eDP-1":{"scale":"grande"},"DP-1":{"scale":99}}}}' >"$AJUSTES"
+correr
+probar "una escala que no es un número razonable se ignora" "[[ ! -s '$T/registro' ]]"
+mv "$T/varios.json" "$T/monitores.json"; rm -f "$AJUSTES"
+
 echo "== cuando algo falla"
 sed 's/DP-1/FALLA-1/' "$T/monitores.json" >"$T/m2" && mv "$T/m2" "$T/monitores.json"
 correr

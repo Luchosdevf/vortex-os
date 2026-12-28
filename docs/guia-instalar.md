@@ -144,7 +144,7 @@ Con la USB conectada:
    internet, así que más apps = más tiempo. Las demás las instalas después con un clic desde **Vortexine's Shop**.
 8. **Reimagined:** es la edición de paga y es opcional. Si no la tienes, dale **Siguiente**: Vortexine's OS es gratis
    y completo.
-9. **Resumen:** revisa que diga el disco correcto → **Instalar** → **Install Now**.
+9. **Resumen:** revisa que diga el disco correcto → **Instalar** → **Instalar ahora** (en las ISO de antes de la 5.2.1 dice «Install Now»).
 10. Espera. Puede tardar de 10 a 40 minutos, según tu internet. No apagues la PC. Si se va el Wi-Fi, vuelve a
     conectarte: el instalador espera 15 minutos y sigue donde se quedó.
 11. Cuando diga **Listo**, deja marcado «Reiniciar ahora» → **Hecho**. **Quita la USB** cuando la pantalla se
@@ -184,8 +184,14 @@ Desde ahí, cada vez que salga **«Hay actualizaciones»**, das clic en **Actual
   PC de escritorio, uno de atrás).
 - **La PC prende directo en Windows:** no le diste a tiempo a la tecla. Apágala y presiónala muchas veces desde
   que la prendes (tabla del paso 4).
-- **La PC no arranca desde la USB o sale un error de «Secure Boot» / «Security violation»:** Secure
-  Boot sigue prendido. Apágalo (inicio del paso 4).
+- **La PC no arranca desde la USB o sale «Secure Boot», «Security violation» o «Security Boot Fail»** (común en
+  Acer): Secure Boot sigue prendido. Apágalo (inicio del paso 4).
+- **El instalador no ve el disco de tu PC** (solo sale la USB): tu BIOS usa un modo de disco que Linux no ve
+  (**Intel RST**, **RAID** o **VMD**). En la BIOS, busca «SATA Mode» o «VMD» y ponlo en **AHCI** (o apaga VMD).
+  **Ojo si quieres conservar Windows:** al cambiarlo Windows puede dejar de arrancar; regresa la opción a como
+  estaba y pide ayuda antes de instalar.
+- **La instalación falló:** se abre una ventana que dice qué pasó y qué hacer. Tómale foto; puedes intentarlo
+  otra vez.
 - **Windows pide una «clave de recuperación de BitLocker»** (si elegiste B): es la llave de tu disco. Está en
   <https://account.microsoft.com/devices/recoverykey>, con la cuenta Microsoft de esa PC.
 - **Después de instalar, la PC se va directo a la BIOS (o dice que no hay sistema):** no está rota, solo perdió la

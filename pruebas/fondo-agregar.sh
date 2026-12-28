@@ -52,5 +52,28 @@ vortex fondo-agregar "$T/descargas/nota.txt" 2>/dev/null && mal "aceptó un .txt
 vortex fondo-agregar "$T/descargas/foto.webp" 2>/dev/null
 [[ -f "$T/fondos/foto.webp" ]] && bien "también imágenes" || mal "no copió la imagen"
 
+# Disco lleno a media copia: ni queda un video cortado en la carpeta ni se calla (desde Super+W no hay terminal).
+printf '#!/bin/sh\nfor d; do :; done\nprintf medio >"$d"\nexit 1\n' >"$T/bin/cp"; chmod +x "$T/bin/cp"
+echo entero >"$T/descargas/grande.mp4"
+: >"$T/registro"; : >"$T/avisos"
+vortex fondo-agregar "$T/descargas/grande.mp4" 2>/dev/null && mal "dio por buena una copia fallida" || bien "copia fallida: sale con error"
+[[ ! -e "$T/fondos/grande.mp4" ]] && bien "y no deja el video a medias" || mal "quedó el video cortado en la carpeta"
+grep -q "No se pudo agregar" "$T/avisos" && bien "y avisa con una notificación" || mal "no avisó"
+rm -f "$T/bin/cp"
+
+# Los fondos nuevos de una versión (fondos_nuevos, en «vortex actualizar»): con el disco lleno no queda un
+# pedazo que la próxima vez cuente como puesto.
+mkdir -p "$T/repo/config/fondos" "$T/conf" "$T/imagenes"
+echo completo >"$T/repo/config/fondos/nuevo.jpg"
+nuevos() {
+  VORTEX_DIR="$T/repo" CONF="$T/conf" HOME="$T/imagenes" XDG_CONFIG_HOME="$T/imagenes/.config" PATH="$T/bin:$PATH" bash -c "set -euo pipefail; bien() { :; }; $(sed -n '/^fondos_nuevos() {$/,/^}$/p' "$AQUI/bin/vortex"); fondos_nuevos || true"
+}
+printf '#!/bin/sh\nfor d; do :; done\nprintf c >"${d%%/}/nuevo.jpg"\nexit 1\n' >"$T/bin/cp"
+chmod +x "$T/bin/cp"
+nuevos
+rm -f "$T/bin/cp"
+nuevos
+[[ "$(cat "$T/imagenes/Pictures/Fondos/nuevo.jpg" 2>/dev/null)" == completo ]] && bien "fondo nuevo cortado: se vuelve a copiar" || mal "quedó el fondo nuevo cortado"
+
 echo
 ((FALLOS == 0)) && echo "Todo bien" || { echo "$FALLOS fallos"; exit 1; }

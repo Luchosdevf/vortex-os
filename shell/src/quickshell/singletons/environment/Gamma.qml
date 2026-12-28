@@ -16,6 +16,7 @@ Item {
     property var appliedStates: ({})
     property var currentJob: null
     property bool isBusy: false
+    property bool avisado: false
     property bool initialSettingsApplied: false
 
     function getCoordinates() {
@@ -157,7 +158,17 @@ Item {
                 return;
             } else {
                 delete appliedStates[key];
+                // Sin control de gamma (máquina virtual, programa que falta) el interruptor quedaba encendido
+                // sin hacer nada y sin decirlo.
+                if (finishedJob.enabled && !avisado) {
+                    avisado = true;
+                    Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "-i", "dialog-warning",
+                        I18n.t("guide.display.gamma.title", "Blue light filter"),
+                        I18n.t("guide.general.toggle_failed", "It couldn't be changed")]);
+                }
             }
+        } else {
+            avisado = false;
         }
 
         currentJob = null;

@@ -111,6 +111,9 @@ void recorrer(QGuiApplication &app, QObject *ventana, const QString &carpeta, co
     pasos.push_back({[=] {
         (*datos)[QStringLiteral("lenguaje_py")] = prop("lenguajeActual").toString();
         capturar(QStringLiteral("8-python"));
+        llamar("probarRenombrar", carpeta);
+    }, 500});
+    pasos.push_back({[=] {
         (*datos)[QStringLiteral("errores")] = QJsonArray::fromStringList(errores);
         (*datos)[QStringLiteral("vmhwm")] = memoria("VmHWM");
         (*datos)[QStringLiteral("rss")] = memoria("VmRSS");

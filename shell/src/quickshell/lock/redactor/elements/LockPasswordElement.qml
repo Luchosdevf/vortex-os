@@ -22,6 +22,8 @@ Item {
     PasswordInput {
         id: field
         anchors.fill: parent
+        permiteVer: false
+        permitePegar: false
         lockBoxColor: Qt.lighter(ThemeBackend.surface0, 1.55)
         baseColor: el.fieldColor
         hoverColor: el.fieldColor

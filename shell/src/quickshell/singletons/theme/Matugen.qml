@@ -107,7 +107,9 @@ Item {
         let onColorFor = function(hex) {
             let crustHex = (colorsObj.crust !== undefined) ? colorsObj.crust.toString() : "#11111b";
             let textHex = (colorsObj.text !== undefined) ? colorsObj.text.toString() : "#cdd6f4";
-            return lum(hex ? hex.toString() : "") > 0.5 ? crustHex : textHex;
+            // La que más contraste: en los temas claros, «crust» es la clara y «text» la oscura.
+            let fondo = lum(hex ? hex.toString() : "");
+            return Math.abs(lum(crustHex) - fondo) > Math.abs(lum(textHex) - fondo) ? crustHex : textHex;
         };
 
         let wrap = function(hex) {
@@ -305,6 +307,14 @@ Item {
         ];
         root.generationStarted();
         matugenProcess.running = true;
+    }
+
+    // Una actualización puede traer plantillas nuevas para las apps: se ponen al arrancar, sin esperar a que
+    // cambies de tema. Si están al día, el motor no toca nada.
+    Timer {
+        interval: 6000
+        running: true
+        onTriggered: AppTheming.apply()
     }
 
     Process {

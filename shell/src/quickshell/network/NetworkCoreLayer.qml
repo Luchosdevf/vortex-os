@@ -9,6 +9,7 @@ import Quickshell.Bluetooth
 import Quickshell.Networking
 import "../"
 import "../reusables"
+import "../reusables/Texto.js" as Texto
 
 Item {
     required property var window
@@ -210,7 +211,7 @@ Item {
                     Behavior on opacity { enabled: window.visible; NumberAnimation { duration: 250 } }
 
                     SequentialAnimation on scale {
-                        loops: Animation.Infinite; running: window.visible && (window.currentConn || showPassword)
+                        running: window.visible && (window.currentConn || showPassword) // Vortex: un latido y quieto
                         NumberAnimation { to: 1.1; duration: 2000; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 1.0; duration: 2000; easing.type: Easing.InOutSine }
                     }
@@ -269,6 +270,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(40) - (window.s(12) * coreContainer.multiShift)
@@ -288,8 +290,8 @@ Item {
                     visible: showEthDisconnected
                     opacity: visible ? 1.0 : 0.0
                     Behavior on opacity { enabled: window.visible; NumberAnimation { duration: 250 } }
-                    Text { Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(40); color: ThemeBackend.tenue; text: "󰈂" }
-                    Text { Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(13); color: ThemeBackend.tenue; text: window.currentPowerPending ? (window.expectedEthPower === "on" ? (I18n.t("network.status.powering_on") || "Powering on...") : (I18n.t("network.status.powering_off") || "Powering off...")) : (I18n.t("network.status.disconnected") || "Disconnected") }
+                    Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(40); color: ThemeBackend.tenue; text: "󰈂" }
+                    Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(13); color: ThemeBackend.tenue; text: window.currentPowerPending ? (window.expectedEthPower === "on" ? (I18n.t("network.status.powering_on") || "Powering on...") : (I18n.t("network.status.powering_off") || "Powering off...")) : (I18n.t("network.status.disconnected") || "Disconnected") }
                 }
 
                 Item {
@@ -305,21 +307,53 @@ Item {
                         anchors.centerIn: parent
                         spacing: window.s(6)
 
-                        Text { Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(28); color: coreGlass.active ? ThemeBackend.text : ThemeBackend.crust; text: "󰤨" }
+                        Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignHCenter; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(28); color: coreGlass.active ? ThemeBackend.text : ThemeBackend.crust; text: "󰤨" }
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: pwdLayer.width - window.s(30)
                             font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(12)
-                            color: coreGlass.active ? ThemeBackend.text : ThemeBackend.crust; text: window.pendingWifiSsid; elide: Text.ElideRight
+                            color: coreGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                            text: pwdLayer.esOculta ? I18n.t("network.actions.hidden", "Red oculta…") : window.pendingWifiSsid; elide: Text.ElideRight
                             textFormat: Text.PlainText
                         }
 
+                        // Red oculta: el nombre se escribe a mano.
+                        Rectangle {
+                            visible: pwdLayer.esOculta
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: pwdLayer.width - window.s(30); height: window.s(32)
+                            radius: ThemeBackend.borderRadius
+                            color: ThemeBackend.surface0
+                            border.color: hiddenNameField.activeFocus ? (coreGlass.active ? ThemeBackend.text : ThemeBackend.crust) : "transparent"
+                            border.width: 1
+                            TextInput {
+                                id: hiddenNameField
+                                anchors.fill: parent
+                                anchors.leftMargin: window.s(12); anchors.rightMargin: window.s(12)
+                                verticalAlignment: TextInput.AlignVCenter
+                                font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(12); color: ThemeBackend.text
+                                clip: true; maximumLength: 32
+                                KeyNavigation.tab: wifiPasswordField
+                                onAccepted: wifiPasswordField.forceActiveFocus()
+                                Keys.onEscapePressed: { window.pendingWifiId = ""; window.forceActiveFocus(); }
+                            }
+                            Text {
+                                textFormat: Text.PlainText
+                                anchors.fill: hiddenNameField; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                visible: hiddenNameField.text === ""
+                                font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(11); color: ThemeBackend.tenue
+                                text: I18n.t("network.status.hidden_name", "Nombre de la red")
+                            }
+                        }
+
                         Text {
+                            textFormat: Text.PlainText
                             Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: pwdLayer.width - window.s(30)
-                            visible: window.wifiPassFailed
+                            visible: window.wifiPassFailed || window.wifiPassShort
                             font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(10)
                             color: coreGlass.active ? ThemeBackend.text : ThemeBackend.crust
-                            text: I18n.t("network.status.wrong_password", "Contraseña incorrecta")
+                            text: window.wifiPassShort ? I18n.t("network.status.wifi_corta", "La contraseña tiene al menos 8 caracteres.")
+                                : I18n.t("network.status.wrong_password", "Contraseña incorrecta")
                             elide: Text.ElideRight
                         }
 
@@ -340,7 +374,17 @@ Item {
                                 font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(12); color: ThemeBackend.text
                                 echoMode: TextInput.Password; clip: true
                                 onAccepted: {
-                                    if (text.trim() !== "") {
+                                    if (pwdLayer.esOculta) {
+                                        // Sin contraseña es una red abierta; con menos de 8, WPA no la admite.
+                                        if (hiddenNameField.text === "") { hiddenNameField.forceActiveFocus(); return; }
+                                        window.wifiPassShort = text !== "" && text.length < 8;
+                                        if (window.wifiPassShort) return;
+                                        RedAvisos.conectarOculta(hiddenNameField.text, text);
+                                        window.pendingWifiId = ""; text = "";
+                                        window.forceActiveFocus();
+                                        return;
+                                    }
+                                    if (text.trim() !== "" && !window.claveCorta(window.pendingWifiSsid, text)) {
                                         window.connectDevice(window.activeMode, window.pendingWifiId, window.pendingWifiSsid, text);
                                         window.pendingWifiId = ""; window.pendingWifiSsid = ""; text = "";
                                         window.forceActiveFocus();
@@ -348,11 +392,19 @@ Item {
                                 }
                                 Keys.onEscapePressed: { window.pendingWifiId = ""; window.pendingWifiSsid = ""; text = ""; window.forceActiveFocus(); }
                             }
+                            Text {
+                                textFormat: Text.PlainText
+                                anchors.fill: wifiPasswordField; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                visible: pwdLayer.esOculta && wifiPasswordField.text === ""
+                                font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(11); color: ThemeBackend.tenue
+                                text: I18n.t("network.status.hidden_pass", "Contraseña (vacía si es abierta)")
+                            }
                         }
                     }
 
-                    Timer { id: deferFocusTimer; interval: 50; onTriggered: wifiPasswordField.forceActiveFocus() }
-                    onVisibleChanged: { if (visible) { wifiPasswordField.text = ""; deferFocusTimer.start(); } }
+                    readonly property bool esOculta: window.pendingWifiId === "action_hidden"
+                    Timer { id: deferFocusTimer; interval: 50; onTriggered: (pwdLayer.esOculta ? hiddenNameField : wifiPasswordField).forceActiveFocus() }
+                    onVisibleChanged: { if (visible) { wifiPasswordField.text = ""; hiddenNameField.text = ""; deferFocusTimer.start(); } }
                 }
 
                 Item {
@@ -370,6 +422,7 @@ Item {
                         spacing: window.s(3)
 
                         Text {
+                            textFormat: Text.PlainText
                             id: coreIconText
                             Layout.alignment: Qt.AlignHCenter
                             font.family: ThemeBackend.fontFamily
@@ -380,6 +433,7 @@ Item {
                         }
                         LoadingDots { Layout.alignment: Qt.AlignHCenter; visible: isMyDisconnecting; dotCol: ThemeBackend.tenue }
                         Text {
+                            textFormat: Text.PlainText
                             id: coreNameText
                             Layout.alignment: Qt.AlignHCenter
                             Layout.maximumWidth: window.s(130) - (window.s(40) * coreContainer.multiShift)
@@ -387,11 +441,12 @@ Item {
                             font.family: ThemeBackend.fontFamily; font.weight: Font.Black
                             font.pixelSize: window.s(14) - (window.s(3) * coreContainer.multiShift)
                             color: isMyDisconnecting ? ThemeBackend.tenue : (coreGlass.active ? ThemeBackend.text : ThemeBackend.crust)
-                            text: coreContainer.myDevice ? (window.activeMode === "wifi" ? (coreContainer.myDevice.ssid || "") : (coreContainer.myDevice.name || "")) : ""
+                            text: coreContainer.myDevice ? Texto.unaLinea(window.activeMode === "wifi" ? coreContainer.myDevice.ssid : coreContainer.myDevice.name) : ""
                             elide: Text.ElideRight
                             Behavior on color { enabled: window.visible; ColorAnimation { duration: 250 } }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             id: coreStatusText
                             Layout.alignment: Qt.AlignHCenter
                             font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(10)
@@ -419,6 +474,7 @@ Item {
                             y: (centralCore.height / 2) - (height / 2) - (centralCore.height - waveClipItem.height)
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignHCenter
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: window.s(40) - (window.s(12) * coreContainer.multiShift)
@@ -427,16 +483,18 @@ Item {
                             }
                             LoadingDots { Layout.alignment: Qt.AlignHCenter; visible: isMyDisconnecting; dotCol: ThemeBackend.text }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignHCenter
                                 Layout.maximumWidth: window.s(130) - (window.s(40) * coreContainer.multiShift)
                                 horizontalAlignment: Text.AlignHCenter
                                 font.family: ThemeBackend.fontFamily; font.weight: Font.Black
                                 font.pixelSize: window.s(14) - (window.s(3) * coreContainer.multiShift)
                                 color: ThemeBackend.text
-                                text: coreContainer.myDevice ? (window.activeMode === "wifi" ? (coreContainer.myDevice.ssid || "") : (coreContainer.myDevice.name || "")) : ""
+                                text: coreContainer.myDevice ? Texto.unaLinea(window.activeMode === "wifi" ? coreContainer.myDevice.ssid : coreContainer.myDevice.name) : ""
                                 elide: Text.ElideRight
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignHCenter
                                 font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(10)
                                 color: ThemeBackend.text

@@ -10,13 +10,16 @@
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QThread>
+#include <QtCore/QStringList>
 #include <QtCore/QTimer>
 #include <QtCore/QUrl>
 #include <QtGui/QFont>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QIcon>
 #include <QtQml/QQmlApplicationEngine>
+#include <QtQml/QJSValue>
 #include <QtQml/QQmlContext>
+#include <QtQml/QQmlExpression>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtQuickControls2/QQuickStyle>
@@ -39,7 +42,14 @@ QVariant json_a_variante(rust::Str texto)
 
 rust::String variante_a_json(const QVariant &valor)
 {
-    const QByteArray j = QJsonDocument(QJsonArray{QJsonValue::fromVariant(valor)}).toJson(QJsonDocument::Compact);
+    // Desde QML un objeto o una lista pueden llegar como QJSValue, y lo que dan el selector de archivos y
+    // arrastrar es una list<url>: QJsonValue no sabe leer ninguna de las dos (salía null).
+    QVariant v = valor;
+    if (v.metaType() == QMetaType::fromType<QJSValue>())
+        v = v.value<QJSValue>().toVariant();
+    if (v.metaType() == QMetaType::fromType<QList<QUrl>>())
+        v = QUrl::toStringList(v.value<QList<QUrl>>());
+    const QByteArray j = QJsonDocument(QJsonArray{QJsonValue::fromVariant(v)}).toJson(QJsonDocument::Compact);
     const QByteArray sin = j.mid(1, j.size() - 2); // «[valor]» → «valor»
     return rust::String(sin.constData(), static_cast<std::size_t>(sin.size()));
 }
@@ -108,6 +118,17 @@ static QString agregar(QObject *cam, const QVariantMap &datos)
     return r;
 }
 
+// Lo que manda la interfaz de verdad: desde QML un objeto o una lista llegan como QJSValue, no como el
+// QVariantMap que se arma a mano en C++.
+static QVariant desde_qml(QObject *ventana, const QString &codigo)
+{
+    QQmlExpression e(qmlContext(ventana), ventana, codigo);
+    const QVariant r = e.evaluate();
+    if (e.hasError())
+        std::printf("QML: %s\n", qPrintable(e.error().toString()));
+    return r;
+}
+
 static void prueba(QGuiApplication &app, QQmlApplicationEngine &motor, QObject *cam, const QStringList &errores)
 {
     auto *v = qobject_cast<QQuickWindow *>(motor.rootObjects().first());
@@ -117,6 +138,8 @@ static void prueba(QGuiApplication &app, QQmlApplicationEngine &motor, QObject *
     d["vacio"] = agregar(cam, {{"nombre", ""}, {"codigo", "x"}, {"ip", "1.2.3.4"}});
     d["sin_codigo"] = agregar(cam, {{"nombre", "A"}, {"ip", "1.2.3.4"}});
     d["ip_mala"] = agregar(cam, {{"nombre", "A"}, {"codigo", "x"}, {"ip", "no es ip!"}});
+    d["desde_qml"] =
+        desde_qml(v, QStringLiteral("cam.agregarCamara({nombre: 'Desde QML', ip: '1.2.3.4'})")).toString();
     d["agregar"] = agregar(cam, {{"nombre", "Patio"}, {"codigo", codigo}, {"ip", "127.0.0.1"}, {"puerto", puerto}});
     agregar(cam, {{"nombre", "Calle"}, {"codigo", "MALO"}, {"ip", "127.0.0.1"}, {"puerto", puerto}});
     const QVariantList camaras = cam->property("camaras").toList();
@@ -185,6 +208,19 @@ static void prueba(QGuiApplication &app, QQmlApplicationEngine &motor, QObject *
         QMetaObject::invokeMethod(pag, "elegir", Qt::DirectConnection, Q_ARG(QVariant, QVariant(patio)));
         d["grabado_url"] = pag->property("url").toString().contains("/cam/playback?");
         d["grabado_video"] = esperar([&] { return pag->property("conVideo").toBool(); });
+    }
+
+    // En una ventana baja, el error y «Agregar» del diálogo quedan a la vista sin desplazar.
+    v->setProperty("pagina", "camaras");
+    v->resize(940, 510);
+    desde_qml(v, QStringLiteral("(function () { dialogo.abrir(''); dialogo.guardar(); })()"));
+    esperar([] { return false; }, 500);
+    {
+        auto abajo = [&](const char *nombre) {
+            auto *o = v->findChild<QQuickItem *>(QString::fromLatin1(nombre));
+            return o && o->isVisible() ? o->mapRectToScene(QRectF(0, 0, o->width(), o->height())).bottom() : -1.0;
+        };
+        d["dialogo_bajo"] = QJsonArray{abajo("errorCamara"), abajo("guardarCamara"), v->height()};
     }
 
     // El pico de memoria, para comparar con la de Python.

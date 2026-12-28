@@ -5,6 +5,7 @@
 
 #include "modelo.h"
 #include "prueba.h"
+#include "sin_red.h"
 
 #include <QtCore/QFile>
 #include <QtCore/QJsonArray>
@@ -132,7 +133,9 @@ int vortex_local_ai_correr(rust::Str qml, rust::Str guion)
     fuente.setPixelSize(14);
     QGuiApplication::setFont(fuente);
 
+    static FabricaSinRed sinRed; // vive más que el motor
     QQmlApplicationEngine motor;
+    motor.setNetworkAccessManagerFactory(&sinRed);
     QStringList errores;
     QObject::connect(&motor, &QQmlEngine::warnings, [&](const QList<QQmlError> &ws) {
         for (const auto &w : ws)

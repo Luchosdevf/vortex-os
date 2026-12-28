@@ -41,6 +41,7 @@ Rectangle {
             width: parent.width
             spacing: 6
             Text {
+                textFormat: Text.PlainText
                 id: nombre
                 width: Math.min(implicitWidth, parent.width - (sello.visible ? sello.width + parent.spacing : 0))
                 text: raiz.app.nombre
@@ -57,6 +58,7 @@ Rectangle {
             }
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: raiz.app.resumen !== "" ? raiz.app.resumen : raiz.app.desarrollador
             visible: text !== ""

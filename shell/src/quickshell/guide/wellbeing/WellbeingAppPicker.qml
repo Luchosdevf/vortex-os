@@ -151,6 +151,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 visible: rowIcon.status !== Image.Ready
                                 text: row.modelData.name ? row.modelData.name.charAt(0).toUpperCase() : "?"
@@ -167,6 +168,7 @@ Item {
                             spacing: rootObj.s(1)
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: row.modelData.name
@@ -177,6 +179,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: row.modelData.comment || row.modelData.class
@@ -199,6 +202,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     visible: picker.filteredApps.length === 0
                     text: I18n.t("guide.wellbeing.settings.picker_empty", "No matching applications")

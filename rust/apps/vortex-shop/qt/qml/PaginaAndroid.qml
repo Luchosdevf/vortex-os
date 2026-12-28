@@ -48,6 +48,7 @@ Pagina {
             spacing: 14
             Icono { Layout.preferredWidth: 22; Layout.preferredHeight: 22; nombre: "info"; color: Tema.suave; trazo: 1.8 }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: (raiz.est.nvidia === true
                        ? "Tu tarjeta es NVIDIA: Android todavía no puede usarla"
@@ -92,12 +93,14 @@ Pagina {
                     Layout.fillWidth: true
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         text: raiz.preparando ? "Preparando Android…" : "Preparar Android"
                         color: Tema.texto
                         font.pixelSize: 20
                         font.weight: Font.DemiBold
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: raiz.preparando ? tienda.androidPaso
                             : "Se hace una sola vez: baja Android con la Play Store (unos 1,5 GB) y lo deja listo. Te pide tu contraseña al empezar."
@@ -208,6 +211,7 @@ Pagina {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 width: Math.max(0, raiz.width - puntoPaso.width - filaPaso.spacing - 8)
                 text: tienda.androidPaso + "  ·  La primera vez Android tarda unos segundos en prender."
                 color: Tema.suave
@@ -235,12 +239,14 @@ Pagina {
             anchors.margins: 20
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 text: "Un paso más para la Play Store"
                 color: Tema.texto
                 font.pixelSize: 16
                 font.weight: Font.DemiBold
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "Google pide registrar este Android una vez. 1) Abre la Play Store e inicia sesión. 2) Pide tu número aquí. 3) Pégalo en la página de Google y dale a «Registrar». Puede tardar unos minutos en funcionar."
                 color: Tema.suave
@@ -252,6 +258,7 @@ Pagina {
                 visible: tienda.androidId !== ""
                 spacing: 10
                 Text {
+                    textFormat: Text.PlainText
                     text: tienda.androidId
                     color: Tema.texto
                     font.pixelSize: 18
@@ -302,6 +309,7 @@ Pagina {
                     nombre: modelData.nombre
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: iconoJ.right
                     anchors.leftMargin: 14
                     anchors.right: botonesJ.left
@@ -370,8 +378,8 @@ Pagina {
                         anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
-                        Text { width: parent.width; text: modelData.nombre; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Text { width: parent.width; text: modelData.genero; color: Tema.suave; font.pixelSize: 13; elide: Text.ElideRight }
+                        Text { textFormat: Text.PlainText; width: parent.width; text: modelData.nombre; color: Tema.texto; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Text { textFormat: Text.PlainText; width: parent.width; text: modelData.genero; color: Tema.suave; font.pixelSize: 13; elide: Text.ElideRight }
                     }
                     Icono {
                         id: flechaP

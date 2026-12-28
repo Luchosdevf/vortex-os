@@ -39,7 +39,39 @@ Item {
         Quickshell.execDetached(["notify-send", "-a", "Vortexine's OS", "-i", icono, titulo, texto]);
     }
 
+    // Portal cautivo (hotel, café): un solo aviso por conexión, con el botón que abre el inicio de sesión. La
+    // conexión se reconoce por sus direcciones; al quedarse sin red se olvida, y la siguiente vuelve a avisar.
+    property string portalAvisado: ""
+    readonly property string paginaPrueba: "http://nmcheck.gnome.org/check_network_status.txt"
+
+    function direcciones(estado) {
+        let ifs = estado.interfaces || {};
+        return Object.keys(ifs).filter(n => !/^(lo|docker|br-|veth|virbr|vnet|tun|tap|wg|tailscale|zt)/.test(n) && ifs[n] && ifs[n].ipv4)
+            .sort().map(n => n + " " + ifs[n].ipv4).join(",");
+    }
+
+    function revisarPortal(estado) {
+        let red = direcciones(estado);
+        if (red === "") { root.portalAvisado = ""; return; }
+        if (estado.connectivity !== "portal" || red === root.portalAvisado) return;
+        root.portalAvisado = red;
+        avisoPortal.running = false;
+        avisoPortal.running = true;
+    }
+
+    Process {
+        id: avisoPortal
+        command: ["notify-send", "-a", "Vortexine's OS", "-i", "network-wireless",
+            "-A", "abrir=" + I18n.t("network.actions.sign_in", "Iniciar sesión"),
+            I18n.t("sysnotif.network.portal_title", "Esta red pide iniciar sesión"),
+            I18n.t("sysnotif.network.portal_body", "Hasta que inicies sesión en su página no habrá internet.")]
+        stdout: StdioCollector {
+            onStreamFinished: if (this.text.trim() === "abrir") Quickshell.execDetached(["xdg-open", root.paginaPrueba])
+        }
+    }
+
     function cambio(estado) {
+        revisarPortal(estado);
         let c = estado.connectivity || "unknown";
         if (c === "unknown") return; // NetworkManager sin revisar la conexión: no se sabe
         let hay = c === "full";
@@ -50,11 +82,13 @@ Item {
         }
         if (root.conInternet && !hay) {
             root.conInternet = false;
-            if (hayRed(estado)) { // conectado a una red, pero sin internet
+            if (hayRed(estado) && c !== "portal") { // conectado a una red, pero sin internet
                 root.caidaDesde = Date.now();
                 root.avisoSeFue = false;
                 esperaCaida.restart();
             }
+        } else if (c === "portal") {
+            esperaCaida.stop(); // ya se avisó de que hay que iniciar sesión
         } else if (!root.conInternet && hay) {
             root.conInternet = true;
             esperaCaida.stop();

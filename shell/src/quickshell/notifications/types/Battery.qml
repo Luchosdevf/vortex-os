@@ -67,6 +67,7 @@ Notification {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: !faceRoot.hasKind
                 text: "󰁹"
@@ -79,6 +80,7 @@ Notification {
 
     headerArea: [
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             horizontalAlignment: I18n.textAlignment
             text: I18n.t("notifications.types.battery.title", "Battery")

@@ -32,6 +32,7 @@ for f in Lock LockScreen LockSurface LockDashboard LockClock LockPowerControls; 
 done
 copiar lock/redactor/elements/LockPasswordElement.qml lock/redactor/elements/LockPasswordElement.qml
 copiar reusables/inputs/PasswordInput.qml reusables/inputs/PasswordInput.qml
+copiar reusables/behavior/Suave.qml reusables/Suave.qml
 copiar polkit/Polkit.qml polkit/Polkit.qml
 sed -i "/WlrLayershell/d; /^import QtQuick.Effects/d; /layer.enabled: true/,/^        }$/d; /^    anchors {$/,/^    }$/d" "$T/q/polkit/Polkit.qml"
 copiar polkit/PolkitService.qml polkit/PolkitService.qml

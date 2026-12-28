@@ -19,6 +19,7 @@ Row {
             Component {
                 id: letras
                 Text {
+                    textFormat: Text.PlainText
                     text: modelData.t.trim()
                     visible: text !== ""
                     color: fila.colorTexto
